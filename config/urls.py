@@ -6,7 +6,9 @@ from web.sitemaps import Pages, Routes, Articles, FreightRates
 from cgr import views as cgr_views
 from faq import views as faq_views
 from faq.sitemaps import FAQPages, FAQCategories, FAQQuestions
+from faq_ai.feishu import webhook as faq_feishu_webhook
 urlpatterns = [
+    path('integrations/feishu/faq/', faq_feishu_webhook, name='faq-feishu-webhook'),
     path('faq/', faq_views.listing, name='faq-index'),
     path('faq/category/<slug:slug>/', faq_views.listing, name='faq-category'),
     path('faq/preview/<int:pk>/', faq_views.preview, name='faq-preview'),

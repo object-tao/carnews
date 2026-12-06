@@ -1,0 +1,15 @@
+{% extends "admin/change_form.html" %}
+{% block after_field_sets %}{{ block.super }}
+{% if job %}<p><a href="{% url 'admin:faq_ai_generation_add' %}?from={{ job.pk }}">修改业务文字并重新生成</a></p>
+{% if job.status == 'queued' or job.status == 'processing' %}<p role="status">任务正在处理中，请稍后刷新本页。</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block after_related_objects %}{{ block.super }}{% endblock %}
+{% block submit_buttons_bottom %}
+{% if job %}<div class="submit-row">
+{% if job.status == 'ready' or job.status == 'review' %}<button type="submit" formaction="{% url 'admin:faq_ai_generation_operate' job.pk %}" name="action" value="draft">保存草稿并编辑</button>
+{% if can_publish_faq and not job.issues and not job.duplicate_ids %}<button type="submit" formaction="{% url 'admin:faq_ai_generation_operate' job.pk %}" name="action" value="publish">发布FAQ</button>{% endif %}{% endif %}
+{% if job.status == 'failed' %}<button type="submit" formaction="{% url 'admin:faq_ai_generation_operate' job.pk %}" name="action" value="retry">重试生成</button>{% endif %}
+{% if job.chat_id %}<button type="submit" formaction="{% url 'admin:faq_ai_generation_operate' job.pk %}" name="action" value="resend">重发飞书卡片</button>{% endif %}
+</div>{% endif %}
+{% endblock %}

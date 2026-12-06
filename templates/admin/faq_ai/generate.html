@@ -1,0 +1,9 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'faq-ai-admin.css' %}">{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">后台</a> › <a href="{% url 'admin:faq_ai_generation_changelist' %}">FAQ生成记录</a> › AI生成FAQ</div>{% endblock %}
+{% block content %}
+{% if not ready %}<p class="errornote">豆包尚未启用或缺少密钥/模型配置。您可以保存任务；请先完成“接口与生成设置”，再处理生成任务。</p>{% endif %}
+<p>一条业务报价生成一篇FAQ。生成结果可修改地名和措辞；价格按提交内容直接展示，默认美元/车。</p>
+<form method="post" class="faq-ai-form">{% csrf_token %}{{ form.non_field_errors }}<fieldset class="module aligned">{% for field in form %}<div class="form-row">{{ field.errors }}{% if field.name == 'auto_publish' %}<label class="faq-ai-checkbox">{{ field }} {{ field.label }}</label>{% else %}{{ field.label_tag }}{{ field }}{% endif %}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}</fieldset><div class="submit-row"><input type="submit" value="生成FAQ" class="default"></div></form>
+{% endblock %}
