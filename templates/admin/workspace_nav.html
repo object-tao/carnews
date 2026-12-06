@@ -1,0 +1,14 @@
+{% load static admin_workspace %}
+{% workspace_navigation available_apps request as navigation %}
+{% include 'admin/workspace_icons.html' %}
+<button type="button" class="qa-menu-backdrop" aria-label="关闭导航菜单" tabindex="-1"></button>
+<nav id="qa-sidebar" aria-label="后台主导航">
+<a class="qa-brand" href="{% url 'admin:index' %}"><span class="qa-brand-icon"><img src="{% static 'logo.png' %}" alt="深圳昆腾"></span><span><strong>Quantum · 深圳昆腾</strong><small>卡车 / 卡航内容管理</small></span></a>
+<button type="button" class="qa-sidebar-close" aria-label="关闭导航菜单">×</button>
+<div class="qa-nav-label">工作空间</div>
+<a class="qa-nav-item qa-workspace-link{% if request.path == '/admin/' %} active{% endif %}" href="{% url 'admin:index' %}" {% if request.path == '/admin/' %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#qa-icon-grid"></use></svg><span>内容工作台</span><span class="qa-nav-arrow">↗</span></a>
+<label class="qa-nav-search"><svg aria-hidden="true"><use href="#qa-icon-search"></use></svg><input id="qa-nav-search" type="search" placeholder="查找后台功能" aria-label="查找后台功能"></label>
+<div class="qa-nav-groups">{% for group in navigation %}<section class="qa-nav-group"><h2>{{ group.name }}</h2>{% for item in group.items %}<a class="qa-nav-item{% if item.active %} active{% endif %}" href="{{ item.url }}" data-nav-label="{{ item.name }}" {% if item.active %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#qa-icon-{{ item.icon }}"></use></svg><span>{{ item.name }}</span></a>{% endfor %}</section>{% endfor %}</div>
+<p class="qa-nav-empty" hidden>没有找到相关功能</p>
+<div class="qa-sidebar-foot"><span class="qa-brand-line">从中国，连接更广阔的市场。</span><small>QUANTUM · ROAD LOGISTICS</small></div>
+</nav>

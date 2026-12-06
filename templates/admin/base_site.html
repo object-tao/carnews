@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% load static i18n %}
+{% block title %}{{ title }} · Quantum 内容管理{% endblock %}
+{% block bodyclass %}quantum-admin {{ block.super }}{% endblock %}
+{% block dark-mode-vars %}{% endblock %}
+{% block responsive %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin-workspace.css' %}"><script src="{% static 'admin-workspace.js' %}" defer></script>{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="icon" href="{% static 'logo.png' %}">{% endblock %}
+{% block branding %}<div class="qa-top-context"><span>工作空间</span><span class="qa-divider">/</span><strong>{% if request.path == '/admin/' %}内容工作台{% else %}{{ title }}{% endif %}</strong></div>{% endblock %}
+{% block header %}<header id="header">
+<button type="button" class="qa-menu-toggle" aria-label="打开导航菜单" aria-controls="qa-sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
+<div id="branding">{% block branding_header %}<div class="qa-top-context"><span>工作空间</span><span class="qa-divider">/</span><strong>{% if request.path == '/admin/' %}内容工作台{% else %}{{ title }}{% endif %}</strong></div>{% endblock %}</div>
+{% block usertools %}{% if has_permission %}<div id="user-tools"><div class="qa-account"><strong>{% firstof user.get_full_name user.get_username %}</strong><span>{% if user.is_superuser %}超级管理员{% else %}内容管理员{% endif %}</span></div>
+{% if perms.faq.add_question %}<a class="qa-header-action qa-create" href="{% url 'admin:faq_ai_generation_add' %}"><span aria-hidden="true">＋</span> 生成 FAQ</a>{% endif %}
+<a class="qa-header-action qa-visit" href="{{ site_url|default:'/' }}" target="_blank" rel="noopener">查看网站 ↗</a>
+{% if user.has_usable_password %}<a class="qa-header-action qa-password" href="{% url 'admin:password_change' %}">修改密码</a>{% endif %}
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button class="qa-header-action" type="submit">退出 ↗</button></form>
+</div>{% endif %}{% endblock %}</header>{% endblock %}
+{% block nav-sidebar %}{% include 'admin/workspace_nav.html' %}{% endblock %}
+{% block footer %}<div class="qa-footer"><span>Quantum · 深圳昆腾</span><span>国际公路运输 · 内容管理工作台</span></div>{% endblock %}

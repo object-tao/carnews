@@ -1,0 +1,7 @@
+{% extends 'admin/base_site.html' %}{% load static i18n %}
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+{% block usertools %}{% endblock %}{% block nav-sidebar %}{% endblock %}{% block nav-breadcrumbs %}{% endblock %}{% block content_title %}{% endblock %}
+{% block content %}<div class="qa-login-card"><a class="qa-login-brand" href="/"><img src="{% static 'logo.png' %}" alt="深圳昆腾"><span><strong>Quantum · 深圳昆腾</strong><small>卡车 / 卡航内容管理</small></span></a><p class="qa-eyebrow">WELCOME BACK</p><h1>登录内容工作台</h1><p class="qa-login-description">维护资讯与知识，让专业内容持续积累。</p>
+{% if form.errors %}<p class="errornote">{{ form.non_field_errors|default:'请核对下方账号信息后重试。' }}</p>{% endif %}
+{% if user.is_authenticated %}<p class="errornote">当前账号没有后台访问权限，请使用管理员账号登录。</p>{% endif %}
+<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}<div class="form-row">{{ form.username.errors }}{{ form.username.label_tag }}{{ form.username }}</div><div class="form-row">{{ form.password.errors }}{{ form.password.label_tag }}{{ form.password }}<input type="hidden" name="next" value="{{ next }}"></div>{% url 'admin_password_reset' as reset_url %}{% if reset_url %}<a href="{{ reset_url }}">忘记密码？</a>{% endif %}<div class="submit-row"><input type="submit" value="登录工作台"></div></form><a class="qa-login-home" href="/">← 返回网站首页</a></div>{% endblock %}
