@@ -52,6 +52,9 @@ class ArticleAdmin(admin.ModelAdmin):
         if 'published' in form.changed_data and hasattr(obj, 'cgr_report'):
             obj.cgr_report.publication_hold = not obj.published
             obj.cgr_report.save(update_fields=['publication_hold'])
+        if 'published' in form.changed_data and hasattr(obj, 'europe_report'):
+            obj.europe_report.publication_hold = not obj.published
+            obj.europe_report.save(update_fields=['publication_hold'])
 @admin.register(FreightRate)
 class FreightRateAdmin(admin.ModelAdmin):
     list_display = ['origin','destination','vehicle','price_min','price_max','currency','valid_until','validity_label','published']

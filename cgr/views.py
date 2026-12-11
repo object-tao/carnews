@@ -93,20 +93,21 @@ def report_context(request, report):
 def dashboard(request):
     from web.models import Article
     from django.db.models.functions import Coalesce
-    countries = [('cn', '中国'), ('kz', '哈萨克斯坦')] + [(key, label) for key, label in COUNTRIES if key != 'cn']
+    countries = [('cn', '中国'), ('kz', '哈萨克斯坦')] + [(key, label) for key, label in COUNTRIES if key != 'cn'] + [('pl','波兰'),('lv','拉脱维亚'),('by','白俄罗斯')]
     country = request.GET.get('country', '')
     source = request.GET.get('source', '')
     selected = request.GET.get('date', '')
     q = request.GET.get('q', '').strip()[:100]
-    if country and country not in dict(countries) or source not in ['', 'horgos', 'cgr']:
+    if country and country not in dict(countries) or source not in ['', 'horgos', 'cgr','europe']:
         return HttpResponseBadRequest('筛选参数无效。')
     articles = Article.objects.filter(published=True, published_at__lte=timezone.now()).filter(
-        Q(cgr_report__run__status='success') | Q(horgos_report__run__status='success'))
+        Q(cgr_report__run__status='success') | Q(horgos_report__run__status='success') | Q(europe_report__isnull=False))
     if source == 'horgos': articles = articles.filter(horgos_report__isnull=False)
     if source == 'cgr': articles = articles.filter(cgr_report__isnull=False)
+    if source == 'europe': articles = articles.filter(europe_report__isnull=False)
     if country: articles = articles.filter(countries__name=dict(countries)[country])
     if q: articles = articles.filter(Q(title__icontains=q) | Q(summary__icontains=q))
-    articles = articles.annotate(report_date=Coalesce('cgr_report__date', 'horgos_report__date'))
+    articles = articles.annotate(report_date=Coalesce('cgr_report__date', 'horgos_report__date','europe_report__date'))
     if selected:
         try: articles = articles.filter(report_date=date.fromisoformat(selected))
         except ValueError: return HttpResponseBadRequest('报告日期格式应为 YYYY-MM-DD。')
@@ -114,8 +115,8 @@ def dashboard(request):
     params = request.GET.copy()
     params.pop('history_page', None)
     return render(request, 'cgr/dashboard.html', {
-        'title': '口岸动态：霍尔果斯车辆与哈萨克斯坦口岸预约日报',
-        'description': '按国家、来源和日期查阅口岸每日汇总文章，了解霍尔果斯车辆预约与放行、哈萨克斯坦口岸预约概况。',
+        'title': '口岸动态：欧洲入境排队、霍尔果斯车辆与哈萨克斯坦预约日报',
+        'description': '按国家、来源和日期查阅口岸汇总文章，了解欧洲入境排队、霍尔果斯车辆预约与放行及哈萨克斯坦口岸预约概况。',
         'history': Paginator(articles, 10).get_page(request.GET.get('history_page')),
         'history_query': params.urlencode(), 'country_options': countries,
         'country': country, 'source': source, 'selected_date': selected, 'q': q,

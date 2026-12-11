@@ -92,6 +92,9 @@ def article(request,slug):
         context.update(report_context(item.horgos_report))
         template='horgos/report.html'
         schema['citation']='中国电子口岸'
+    if hasattr(item, 'europe_report'):
+        context['europe_report']=item.europe_report
+        schema['citation']=list(item.europe_report.observations.values_list('source_url',flat=True).distinct())
     context['schema']=json.dumps(schema,ensure_ascii=False).replace(chr(60),chr(92)+'u003c')
     return render(request,template,context)
 def download(request,slug):

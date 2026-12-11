@@ -4,7 +4,11 @@ from .models import Route
 from .views import public_articles, public_rates
 class Pages(Sitemap):
     protocol='https'
-    def items(self): return ['home','about','contact','routes','news','resources','prices','border-updates']
+    def items(self):
+        from europe_borders.models import Observation
+        pages=['home','about','contact','routes','news','resources','prices','border-updates']
+        if Observation.objects.filter(checkpoint__enabled=True).exists(): pages.append('europe-border-updates')
+        return pages
     def location(self,item): return reverse(item)
 class Routes(Sitemap):
     protocol='https'

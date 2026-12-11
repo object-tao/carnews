@@ -1,0 +1,10 @@
+[Unit]
+Description=Poll Europe border daily publication schedule
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+Unit=kunteng-truck-europe.service
+
+[Install]
+WantedBy=timers.target

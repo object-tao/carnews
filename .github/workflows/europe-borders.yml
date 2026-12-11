@@ -1,0 +1,23 @@
+name: Collect Europe border queues
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: europe-border-relay
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: vars.EUROPE_MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect official bulletin and deliver signed snapshot
+        env:
+          EUROPE_RELAY_TOKEN: ${{ secrets.EUROPE_RELAY_TOKEN }}
+        run: python3 -m europe_borders.relay

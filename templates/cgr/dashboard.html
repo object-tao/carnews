@@ -2,14 +2,15 @@
 {% block content %}
 <section class="page-head page-banner page-banner-news cgr-head">
   {% include "page-banner-image.html" with banner="news" %}
-  <div class="page-banner-content"><span class="eyebrow">BORDER RESERVATION MONITOR</span><h1>口岸动态</h1><p>霍尔果斯车辆预约与放行、哈萨克斯坦与周边国家口岸预约概况。按国家与日期，查阅每日汇总报告。</p></div>
+  <div class="page-banner-content"><span class="eyebrow">BORDER RESERVATION MONITOR</span><h1>口岸动态</h1><p>欧洲入境排队、霍尔果斯车辆预约与放行、哈萨克斯坦与周边国家口岸预约概况。按国家与日期查阅每日汇总报告。</p></div>
 </section>
 <section class="section cgr-section">
 {% include 'news-tabs.html' %}
+<p><a class="text-link" href="{% url 'europe-border-updates' %}">欧洲入境口岸排队：查看最新数据与历史记录 ↗</a></p>
 <form method="get" class="search library-search" role="search"><label for="border-q">查找口岸日报</label><div>
 <input id="border-q" name="q" value="{{ q }}" maxlength="100" placeholder="口岸或报告关键词">
 <select name="country" aria-label="国家筛选"><option value="">全部国家 / 地区</option>{% for code,label in country_options %}<option value="{{ code }}" {% if country == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-<select name="source" aria-label="数据来源"><option value="">全部口岸数据</option><option value="horgos" {% if source == 'horgos' %}selected{% endif %}>霍尔果斯车辆统计</option><option value="cgr" {% if source == 'cgr' %}selected{% endif %}>哈萨克斯坦预约统计</option></select>
+<select name="source" aria-label="数据来源"><option value="">全部口岸数据</option><option value="horgos" {% if source == 'horgos' %}selected{% endif %}>霍尔果斯车辆统计</option><option value="cgr" {% if source == 'cgr' %}selected{% endif %}>哈萨克斯坦预约统计</option><option value="europe" {% if source == 'europe' %}selected{% endif %}>欧洲入境排队统计</option></select>
 <input type="date" name="date" value="{{ selected_date }}" aria-label="报告日期"><button class="button" type="submit">查询 →</button>
 </div></form>
 <section class="cgr-history" id="history" aria-labelledby="cgr-history-title">

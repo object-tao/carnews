@@ -4,9 +4,9 @@ from django.apps import apps
 from django.urls import reverse
 
 register = template.Library()
-ORDER = ['faq_ai', 'web', 'faq', 'cgr', 'horgos', 'auth']
-LABELS = {'faq_ai': 'AI 与飞书', 'web': '内容与资源', 'faq': '卡车 / 卡航 FAQ', 'cgr': '口岸动态', 'horgos': '霍尔果斯采集', 'auth': '用户与权限'}
-ICONS = {'faq_ai': 'spark', 'web': 'document', 'faq': 'message', 'cgr': 'globe', 'horgos': 'truck', 'auth': 'users'}
+ORDER = ['faq_ai', 'web', 'faq', 'europe_borders', 'cgr', 'horgos', 'auth']
+LABELS = {'faq_ai': 'AI 与飞书', 'web': '内容与资源', 'faq': '卡车 / 卡航 FAQ', 'europe_borders':'欧洲入境口岸', 'cgr': '口岸动态', 'horgos': '霍尔果斯采集', 'auth': '用户与权限'}
+ICONS = {'faq_ai': 'spark', 'web': 'document', 'faq': 'message', 'europe_borders':'globe', 'cgr': 'globe', 'horgos': 'truck', 'auth': 'users'}
 
 
 @register.simple_tag
