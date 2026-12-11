@@ -18,4 +18,3 @@ ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/opt/kunteng-truck/shared/data
 MemoryMax=256M
-
