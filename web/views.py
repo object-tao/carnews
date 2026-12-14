@@ -1,35 +1,45 @@
 import json
 import re
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse, JsonResponse, FileResponse, Http404
 from django.db.models import F, Q
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.conf import settings
 from .models import Route, Article, Country, ResourceType, FreightRate
+from .seo import public_page,canonical,breadcrumb_schema,organization,schema_json,absolute
 
 def public_articles():
     return Article.objects.filter(published=True, published_at__lte=timezone.now())
 def home(request):
-    return render(request,'home.html',{'title':'国际公路整车运输','routes':Route.objects.filter(published=True)[:4],'articles':public_articles()[:3]})
+    return render(request,'home.html',{'title':'国际公路整车运输｜中亚、欧洲及英国卡车服务','routes':Route.objects.filter(published=True)[:4],'articles':public_articles()[:3]})
 def about(request): return render(request,'about.html',{'title':'关于我们'})
 def contact(request): return render(request,'contact.html',{'title':'联系我们'})
 def routes(request):
     region = request.GET.get('region','')
+    if region and region not in dict(Route.REGIONS): raise Http404
     items = Route.objects.filter(published=True)
     if region: items=items.filter(region=region)
-    return render(request,'routes.html',{'title':'运输线路','routes':items,'regions':Route.REGIONS,'region':region})
+    return render(request,'routes.html',{'title':(dict(Route.REGIONS)[region]+'国际公路整车运输线路') if region else '国际公路整车运输线路','routes':items,'regions':Route.REGIONS,'region':region,'noindex':bool(region or not items.exists()),'canonical':canonical(request,['region'])})
 def route(request, slug):
     item=get_object_or_404(Route,published=True,slug=slug)
-    return render(request,'route.html',{'title':item.title,'description':item.summary,'item':item,'related_resources':item.resources.filter(published=True,published_at__lte=timezone.now()),'rates':public_rates().filter(route=item)[:3]})
+    from faq.models import Question
+    crumbs=[('首页','/'),('运输线路','/routes/'),(item.title,item.get_absolute_url())]
+    schema={'@context':'https://schema.org','@type':'Service','name':item.title,'description':item.summary,'url':absolute(item.get_absolute_url()),'serviceType':'国际公路货物整车运输','areaServed':item.countries,'provider':{'@id':absolute('/#organization')}}
+    return render(request,'route.html',{'title':item.title,'description':item.summary,'item':item,'breadcrumbs':crumbs,'breadcrumb_schema':breadcrumb_schema(crumbs),'route_schema':schema_json(schema),'related_resources':item.resources.filter(published=True,published_at__lte=timezone.now()),'related_faqs':Question.objects.public().filter(related_routes=item).distinct()[:6],'rates':public_rates().filter(route=item)[:3]})
 def articles(request, kind):
     if kind not in ['news','resources']: raise Http404
     items = public_articles().filter(kind=kind).select_related('resource_type').prefetch_related('countries')
-    if kind == 'news': items = items.exclude(category__in=['参考运价', '口岸动态'])
     q = request.GET.get('q','').strip()[:100]
     category = request.GET.get('category','')
     country = request.GET.get('country','')
     resource_type = request.GET.get('type','') if kind == 'resources' else ''
+    if resource_type and resource_type!='routes' and not ResourceType.objects.filter(slug=resource_type).exists(): raise Http404
+    if country.startswith('cgr-'):
+        from cgr.catalog import COUNTRIES
+        code=country.removeprefix('cgr-')
+        if code in dict(COUNTRIES): return redirect('/news/border-updates/?country='+code,permanent=True)
+    if country and not Country.objects.filter(slug=country).exists(): raise Http404
     category_items = items.filter(resource_type__slug=resource_type) if resource_type and resource_type != 'routes' else items
     categories = sorted(set(category_items.values_list('category',flat=True)))
     knowledge_guide = None
@@ -65,9 +75,12 @@ def articles(request, kind):
     filter_query = filter_params.urlencode()
     params['type'] = resource_type
     page_query = params.urlencode()
-    page = Paginator(items,9).get_page(request.GET.get('page'))
+    page = public_page(items,request.GET.get('page'),9)
+    base_title='行业资讯' if kind=='news' else '资源库'
+    if resource_type: base_title+=' · '+('线路介绍' if resource_type=='routes' else ResourceType.objects.get(slug=resource_type).name)
     return render(request,'articles.html',{
-        'title':'行业资讯' if kind=='news' else '资源库', 'page':page,'q':q,'kind':kind,
+        'title':base_title+(f' · 第{page.number}页' if page.number>1 else ''), 'page':page,'q':q,'kind':kind,
+        'canonical':canonical(request,['type','country','category','q','page']),'noindex':bool(q or category or country or resource_type or not (page.paginator.count or (kind=='resources' and not resource_type and route_items.exists()))),
         'category':category,'categories':categories,'countries':Country.objects.all(),'country':country,
         'resource_types':ResourceType.objects.all(),'resource_type':resource_type,'knowledge_guide':knowledge_guide,
         'vehicle_guide':vehicle_guide,
@@ -85,7 +98,19 @@ def article(request,slug):
     keywords=list(dict.fromkeys(word.strip() for word in re.split('[,，]',item.seo_keywords) if word.strip()))
     schema={'@context':'https://schema.org','@type':'Article','headline':item.title,'description':item.summary,'datePublished':item.published_at.isoformat(),'dateModified':item.updated_at.isoformat(),'author':{'@type':'Organization','name':item.author},'mainEntityOfPage':settings.SITE_URL+item.get_absolute_url(),'inLanguage':'zh-CN','articleSection':item.category}
     if keywords: schema['keywords']=keywords
+    from .models import SiteSettings
+    schema['publisher']=organization(SiteSettings.objects.first() or SiteSettings())
+    if item.image: schema['image']=absolute('/article-images/'+item.slug+'/')
+    references=list(item.references.values_list('url',flat=True))
+    if item.source: references.append(item.source)
+    if references: schema['citation']=list(dict.fromkeys(references))
+    parent_name,parent_url=('资源库','/resources/') if item.kind=='resources' else ('行业资讯','/news/')
+    if item.category=='参考运价': parent_name,parent_url='参考运价','/prices/'
+    elif item.category=='口岸动态': parent_name,parent_url='口岸动态','/news/border-updates/'
+    crumbs=[('首页','/'),(parent_name,parent_url),(item.title,item.get_absolute_url())]
     context={'title':item.seo_title or item.title,'description':item.summary,'keywords':', '.join(keywords),'is_article':True,'item':item,'related_resources':item.related_resources.filter(published=True,published_at__lte=timezone.now()),'related_routes':item.related_routes.filter(published=True)}
+    context.update(breadcrumbs=crumbs,breadcrumb_schema=breadcrumb_schema(crumbs),historical_rate=item.category=='参考运价' and item.quote_date and item.quote_date<timezone.localdate())
+    if item.image: context['share_image']=schema['image']
     template='article.html'
     if hasattr(item, 'horgos_report'):
         from horgos.presentation import report_context
@@ -102,7 +127,15 @@ def download(request,slug):
     if not item.attachment: raise Http404
     return FileResponse(item.attachment.open('rb'),as_attachment=True,filename=item.attachment.name.rsplit('/',1)[-1])
 def robots(request):
-    return HttpResponse('User-agent: *\nDisallow: /admin/\nDisallow: /media/\nSitemap: '+settings.SITE_URL+'/sitemap.xml\n',content_type='text/plain')
+    private=['/admin/','/media/','/integrations/','/faq/preview/','/border-reports/','/europe-border-reports/','/healthz/']
+    return HttpResponse('User-agent: *\n'+''.join('Disallow: '+path+'\n' for path in private)+'Sitemap: '+settings.SITE_URL+'/sitemap.xml\n',content_type='text/plain')
+
+def llms(request):
+    text='# Quantum 深圳昆腾国际公路整车运输\n\n深圳市昆腾电子商务有限公司。服务中国出发至中亚、欧洲及英国、俄罗斯与白俄罗斯、东南亚的国际公路货物整车运输。\n\n## 公开栏目\n'
+    links=[('运输线路','/routes/'),('行业资讯','/news/'),('口岸动态','/news/border-updates/'),('欧洲入境口岸排队','/news/border-updates/europe/'),('参考运价','/prices/'),('运输资料库','/resources/'),('卡车与卡航 FAQ','/faq/'),('关于我们','/about/'),('业务咨询','/contact/')]
+    text+=''.join(f'- [{name}]({absolute(path)})\n' for name,path in links)
+    text+='\n## 引用说明\n引用报价、口岸数据和国别研究资料时，请同时保留日期、单位、适用条件和来源链接。历史运价不代表当前正式报价；不同口岸统计分别表示预约、放行或排队数量，不能互相替代。以各页面可见正文为准，缺失数据不能视为零。\n'
+    return HttpResponse(text,content_type='text/plain; charset=utf-8')
 def health(request):
     from django.db import connection
     with connection.cursor() as c: c.execute('SELECT 1')
@@ -123,6 +156,8 @@ def freight_rates(request):
     q = request.GET.get('q','').strip()[:100]
     country = request.GET.get('country','')
     status = request.GET.get('status','')
+    if country and not Country.objects.filter(slug=country).exists(): raise Http404
+    if status not in ['','valid','expired','upcoming','reports']: raise Http404
     today = timezone.localdate()
     if q:
         items = items.filter(Q(origin__icontains=q)|Q(destination__icontains=q)|Q(vehicle__icontains=q)|Q(cargo__icontains=q)|Q(route__title__icontains=q))
@@ -139,7 +174,9 @@ def freight_rates(request):
     params.pop('page',None)
     report_params = request.GET.copy()
     report_params.pop('report_page',None)
-    return render(request,'rates.html',{'title':'参考运价','page':Paginator(items,9).get_page(request.GET.get('page')),'report_page':Paginator(reports,9).get_page(request.GET.get('report_page')),'q':q,'country':country,'countries':Country.objects.all(),'status':status,'page_query':params.urlencode(),'report_page_query':report_params.urlencode()})
+    page=public_page(items,request.GET.get('page'),9)
+    report_page=public_page(reports,request.GET.get('report_page'),9)
+    return render(request,'rates.html',{'title':'国际公路整车参考运价','page':page,'report_page':report_page,'q':q,'country':country,'countries':Country.objects.all(),'status':status,'page_query':params.urlencode(),'report_page_query':report_params.urlencode(),'canonical':canonical(request,['country','status','q','page','report_page']),'noindex':bool(q or country or status or not (page.paginator.count or report_page.paginator.count))})
 
 def freight_rate(request,slug):
     item = get_object_or_404(public_rates(),slug=slug)

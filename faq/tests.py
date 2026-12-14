@@ -171,10 +171,11 @@ class FAQTests(TestCase):
         hidden.countries.add(country)
         other = self.question(category=Category.objects.get(slug='pricing-and-fees'), published=True)
         other.countries.add(country)
+        for i in range(12): self.question(question=f'询价分页样本{i}',published=True)
         response = self.client.get(self.category.get_absolute_url()+'?q=询价&sort=recommended&page=2')
         countries = response.context['countries']
         self.assertEqual([(c.slug, c.total) for c in countries], [('qa-uzbekistan', 1)])
-        self.assertEqual(response.context['country_total'], 2)
+        self.assertEqual(response.context['country_total'], 14)
         self.assertIn('q=', countries[0].filter_url)
         self.assertIn('sort=recommended', countries[0].filter_url)
         self.assertNotIn('page=', countries[0].filter_url)

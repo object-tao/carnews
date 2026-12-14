@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from .models import Checkpoint,CollectionRun,DailyReport,Observation
 from .service import active_ports,latest_observations,settings_row
+from web.seo import public_page,canonical
 
 
 def dashboard(request):
@@ -38,10 +39,10 @@ def dashboard(request):
     params=request.GET.copy();params.pop('page',None)
     return render(request,'europe_borders/dashboard.html',{
         'title':'欧洲入境口岸排队：波兰、拉脱维亚方向货车动态','description':'查看白俄罗斯驶入波兰、拉脱维亚方向的官方口岸货车排队通报、来源更新时间和历史日报。',
-        'rows':rows,'history':Paginator(history,20).get_page(request.GET.get('page')),'reports':reports[:15],
+        'rows':rows,'history':public_page(history,request.GET.get('page'),20),'reports':reports[:15],
         'country_options':country_options,'country':country,'selected_date':selected,'query':params.urlencode(),
         'paused':not config.enabled,'latest_run':latest_run,'collection_delayed':not latest_run or latest_run.received_at<now-timedelta(hours=2),'noindex':bool(country or selected or request.GET.get('page') or not any(row['observation'] for row in rows)),
-        'canonical':'https://truck.diwuzhou.cn'+reverse('europe-border-updates'),
+        'canonical':canonical(request,['country','date','page']),
     })
 
 

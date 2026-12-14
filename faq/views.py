@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from web.models import Country
 from web.templatetags.content import article_body
 from .models import Category, Question
+from web.seo import public_page
 
 
 def schema_json(value): return json.dumps(value, ensure_ascii=False).replace('<', '\\u003c')
@@ -35,7 +36,7 @@ def listing(request, slug=None):
         items = items.filter(Q(question__icontains=q) | Q(short_answer__icontains=q) | Q(body__icontains=q) | Q(alternative_questions__icontains=q))
     if country: items = items.filter(countries__slug=country)
     items = items.distinct().order_by(*(['-featured', 'order', '-updated_at', '-pk'] if sort == 'recommended' else ['-updated_at', '-pk']))
-    page = Paginator(items, 12).get_page(request.GET.get('page'))
+    page = public_page(items, request.GET.get('page'),12)
     params = request.GET.copy()
     params.pop('page', None)
     canonical = absolute(request.path) + (f'?page={page.number}' if page.number > 1 else '')

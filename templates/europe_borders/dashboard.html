@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load static %}
 {% block styles %}<link rel="stylesheet" href="{% static 'europe-borders.css' %}">{% endblock %}
-{% block head_meta %}{% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+
 {% block content %}
 <section class="page-head page-banner page-banner-news"><div class="page-banner-content"><span class="eyebrow">EUROPE / BORDER QUEUES</span><h1>欧洲入境口岸排队</h1><p>白俄罗斯驶入波兰、拉脱维亚方向的官方货车排队通报。按口岸查看来源时点与历史变化。</p></div>{% include 'page-banner-image.html' with banner='news' %}</section>
 <section class="section europe-monitor">{% include 'news-tabs.html' %}

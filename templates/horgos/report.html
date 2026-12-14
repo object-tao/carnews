@@ -3,7 +3,7 @@
 {% block content %}
 <section class="page-head article-head horgos-head">
   <div class="article-container">
-    <a class="breadcrumb" href="{% url 'border-updates' %}">行业资讯 / 口岸动态</a>
+    {% include 'breadcrumbs.html' %}
     <div class="horgos-kicker"><span></span> HORGOS · 口岸观察</div>
     <h1>{{ item.title }}</h1>
     <p>{{ item.summary }}</p>

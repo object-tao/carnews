@@ -9,6 +9,7 @@ from faq.sitemaps import FAQPages, FAQCategories, FAQQuestions
 from faq_ai.feishu import webhook as faq_feishu_webhook
 from europe_borders import views as europe_views, integration as europe_integration
 urlpatterns = [
+    path('llms.txt',views.llms,name='llms'),
     path('news/border-updates/europe/', europe_views.dashboard, name='europe-border-updates'),
     path('europe-border-reports/<int:pk>/preview/', europe_views.preview, name='europe-border-preview'),
     path('integrations/europe-border/config/', europe_integration.relay_config, name='europe-relay-config'),

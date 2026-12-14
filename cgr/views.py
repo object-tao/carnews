@@ -92,6 +92,7 @@ def report_context(request, report):
 
 def dashboard(request):
     from web.models import Article
+    from web.seo import public_page,canonical
     from django.db.models.functions import Coalesce
     countries = [('cn', '中国'), ('kz', '哈萨克斯坦')] + [(key, label) for key, label in COUNTRIES if key != 'cn'] + [('pl','波兰'),('lv','拉脱维亚'),('by','白俄罗斯')]
     country = request.GET.get('country', '')
@@ -114,10 +115,11 @@ def dashboard(request):
     articles = articles.distinct().order_by('-report_date', '-published_at', '-pk')
     params = request.GET.copy()
     params.pop('history_page', None)
+    history=public_page(articles,request.GET.get('history_page'),10)
     return render(request, 'cgr/dashboard.html', {
         'title': '口岸动态：欧洲入境排队、霍尔果斯车辆与哈萨克斯坦预约日报',
         'description': '按国家、来源和日期查阅口岸汇总文章，了解欧洲入境排队、霍尔果斯车辆预约与放行及哈萨克斯坦口岸预约概况。',
-        'history': Paginator(articles, 10).get_page(request.GET.get('history_page')),
+        'history': history,'canonical':canonical(request,['source','country','date','q','history_page']),'noindex':bool(source or country or selected or q or not history.paginator.count),
         'history_query': params.urlencode(), 'country_options': countries,
         'country': country, 'source': source, 'selected_date': selected, 'q': q,
     })
@@ -135,8 +137,13 @@ def detail(request, report):
               'mainEntityOfPage': settings.SITE_URL + item.get_absolute_url(),
               'author': {'@type': 'Organization', 'name': item.author}, 'citation': SOURCE_URL,
               'keywords': item.seo_keywords.split(',')}
+    from web.models import SiteSettings
+    from web.seo import organization,breadcrumb_schema
+    schema['publisher']=organization(SiteSettings.objects.first() or SiteSettings())
+    crumbs=[('首页','/'),('口岸动态','/news/border-updates/'),(item.title,item.get_absolute_url())]
+    context.update(breadcrumbs=crumbs,breadcrumb_schema=breadcrumb_schema(crumbs))
     context.update(title=item.seo_title or item.title, description=item.summary, keywords=item.seo_keywords,
-                   is_article=True, schema=json.dumps(schema, ensure_ascii=False).replace('<', '\\u003c'))
+                   is_article=True, schema=json.dumps(schema, ensure_ascii=False).replace('<', '\\u003c'),noindex=bool(any(request.GET.get(key) for key in ['country','port','day','q','page']) or may_preview(request)),canonical=settings.SITE_URL+item.get_absolute_url())
     response = render(request, 'cgr/report.html', context)
     if may_preview(request):
         response['X-Robots-Tag'] = 'noindex, nofollow'

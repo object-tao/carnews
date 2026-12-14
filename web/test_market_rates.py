@@ -45,7 +45,7 @@ class MarketReportTests(TestCase):
         self.assertContains(self.client.get('/prices/?country=uzbekistan&q=塔什干'),item.title)
         self.assertNotContains(self.client.get('/prices/?country=belarus'),item.title)
         self.assertNotContains(self.client.get('/prices/?status=valid'),item.title)
-        self.assertNotContains(self.client.get('/news/'),item.title)
+        self.assertContains(self.client.get('/news/'),item.title)
         self.assertContains(self.client.get('/sitemap.xml'),item.get_absolute_url())
         response=self.client.get(item.get_absolute_url())
         self.assertContains(response,'<title>'+item.seo_title+' · 深圳昆腾</title>',html=True)

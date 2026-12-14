@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load static %}
-{% block head_meta %}{% if noindex %}<meta name="robots" content="noindex,nofollow">{% endif %}<meta property="og:type" content="article"><meta property="og:title" content="{{ title }}"><meta property="og:description" content="{{ description }}"><meta property="og:url" content="{{ canonical }}">{% endblock %}
+
 {% block styles %}<link rel="stylesheet" href="{% static 'faq.css' %}">{% endblock %}
 {% block content %}
 <section class="faq-detail-head"><div class="faq-shell faq-reading-width">
