@@ -28,10 +28,14 @@ def dispatch_collection(*,now=None,force=False):
         if not token: raise ValueError('待配置本仓库专用 Actions 读写 Token；GitHub 原有定时任务继续作为补充。')
         request=Request(API,data=json.dumps({'ref':'main'}).encode(),headers={
             'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json',
-            'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json',
+            'X-GitHub-Api-Version':'2026-03-10','Content-Type':'application/json',
             'User-Agent':'Quantum-Europe-Scheduler/1.0'},method='POST')
         with build_opener(NoRedirect()).open(request,timeout=25) as response:
-            if response.status!=204: raise ValueError('GitHub 未确认采集任务启动。')
+            if response.status==200:
+                acknowledgement=json.loads(response.read(16000))
+                if not isinstance(acknowledgement,dict) or type(acknowledgement.get('workflow_run_id')) is not int or acknowledgement['workflow_run_id']<=0:
+                    raise ValueError('GitHub 未返回有效的采集任务编号。')
+            elif response.status!=204: raise ValueError('GitHub 未确认采集任务启动。')
         config.last_dispatch_at=now
         config.dispatch_message='服务器已启动境外采集任务，等待签名回传。'
         result='dispatched'

@@ -118,6 +118,17 @@ class EuropeTests(TestCase):
         self.assertEqual(dispatch_collection(now=self.now+timedelta(hours=1,minutes=20)),'recent')
 
     @patch('europe_borders.dispatch.build_opener')
+    def test_dispatch_accepts_current_github_run_acknowledgement(self,opener):
+        from .dispatch import dispatch_collection
+        response=opener.return_value.open.return_value.__enter__.return_value
+        response.status=200
+        response.read.return_value=b'{"workflow_run_id":123456}'
+        with override_settings(EUROPE_DISPATCH_TOKEN='test-only'):
+            self.assertEqual(dispatch_collection(now=self.now,force=True),'dispatched')
+            response.read.return_value=b'{"message":"invalid acknowledgement"}'
+            self.assertEqual(dispatch_collection(now=self.now+timedelta(hours=1),force=True),'unconfigured')
+
+    @patch('europe_borders.dispatch.build_opener')
     def test_dispatch_errors_are_redacted_and_old_data_preserved(self,opener):
         from urllib.error import HTTPError
         from .dispatch import dispatch_collection,API
