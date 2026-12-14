@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin,messages
 from django.conf import settings
 from django.urls import reverse
@@ -5,20 +6,54 @@ from django.utils import timezone
 from django.utils.html import format_html
 from .models import Checkpoint,CollectionRun,CollectorSettings,DailyReport,Observation
 from .service import publish_daily
+from .credentials import encrypt
+from .dispatch import dispatch_collection
 
 WORKFLOW='https://github.com/object-tao/carnews/actions/workflows/europe-borders.yml'
 
 
+class SettingsForm(forms.ModelForm):
+    dispatch_token=forms.CharField(label='GitHub 专用调度 Token',required=False,widget=forms.PasswordInput(render_value=False),max_length=500,help_text='仅选择 object-tao/carnews 仓库，Repository permissions → Actions: Read and write。加密保存，留空保留；请设置到期提醒并及时更换。')
+    clear_dispatch_token=forms.BooleanField(label='清除已保存的调度 Token',required=False)
+    class Meta:
+        model=CollectorSettings
+        fields=['enabled','auto_publish','daily_time','max_source_age_hours']
+    def clean_dispatch_token(self):
+        value=self.cleaned_data['dispatch_token'].strip()
+        if value and not value.startswith('github_pat_'): raise forms.ValidationError('请使用只授权本仓库的 Fine-grained Token，避免使用个人账号的广泛权限凭证。')
+        return value
+    def save(self,commit=True):
+        obj=super().save(commit=False)
+        if self.cleaned_data.get('clear_dispatch_token'): obj.encrypted_dispatch_token=''
+        if self.cleaned_data.get('dispatch_token'): obj.encrypted_dispatch_token=encrypt(self.cleaned_data['dispatch_token'])
+        if commit: obj.save()
+        return obj
+
+
 @admin.register(CollectorSettings)
 class SettingsAdmin(admin.ModelAdmin):
+    form=SettingsForm
+    change_form_template='admin/europe_borders/settings.html'
     list_display=['__str__','enabled','auto_publish','connection_status']
-    readonly_fields=['connection_status','manual_collection']
+    readonly_fields=['connection_status','manual_collection','last_dispatch_at','last_dispatch_attempt_at','dispatch_message']
     actions=['publish_latest']
-    fields=['enabled','auto_publish','daily_time','max_source_age_hours','connection_status','manual_collection']
-    def has_add_permission(self,request): return not CollectorSettings.objects.exists()
+    fields=['enabled','auto_publish','daily_time','max_source_age_hours','connection_status','dispatch_token','clear_dispatch_token','last_dispatch_at','last_dispatch_attempt_at','dispatch_message','manual_collection']
+    def has_view_permission(self,request,obj=None): return request.user.is_superuser
+    def has_change_permission(self,request,obj=None): return request.user.is_superuser
+    def has_add_permission(self,request): return request.user.is_superuser and not CollectorSettings.objects.exists()
     def has_delete_permission(self,request,obj=None): return False
     @admin.display(description='采集链路')
-    def connection_status(self,obj): return '签名回传已配置；每小时由仓库定时采集，阿里云存库与生成日报。' if settings.EUROPE_RELAY_TOKEN else '回传凭证待服务器配置。'
+    def connection_status(self,obj):
+        relay='签名回传已配置' if settings.EUROPE_RELAY_TOKEN else '签名回传未配置'
+        dispatch='服务器主动调度已配置' if settings.EUROPE_DISPATCH_TOKEN or obj.encrypted_dispatch_token else '服务器主动调度待填写专用 Token；当前仅 GitHub 补充定时任务'
+        latest=CollectionRun.objects.first()
+        return f'{relay}；{dispatch}。最近来源检查：{latest.get_status_display() if latest else "暂无"}。'
+    def response_change(self,request,obj):
+        if '_collect_now' in request.POST:
+            result=dispatch_collection(force=True)
+            obj.refresh_from_db()
+            self.message_user(request,obj.dispatch_message or result,messages.SUCCESS if result=='dispatched' else messages.WARNING)
+        return super().response_change(request,obj)
     @admin.display(description='手动补采')
     def manual_collection(self,obj): return format_html('<a href="{}" target="_blank" rel="noopener">打开采集任务 ↗</a>，在 GitHub 点击 Run workflow。采集完成后返回本后台查看日志。',WORKFLOW)
     @admin.action(description='用最新有效快照生成今日日报',permissions=['change'])

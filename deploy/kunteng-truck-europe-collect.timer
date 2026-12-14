@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Europe hourly collection dispatch every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/5:00
+Persistent=true
+RandomizedDelaySec=10
+Unit=kunteng-truck-europe-collect.service
+
+[Install]
+WantedBy=timers.target

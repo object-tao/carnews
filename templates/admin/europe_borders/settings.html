@@ -1,0 +1,3 @@
+{% extends "admin/change_form.html" %}
+{% block after_field_sets %}{{ block.super }}<fieldset class="module aligned"><h2>设置服务器每小时主动调度</h2><div class="form-row"><p>在 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 创建专用凭证。资源所有者选择 object-tao，仅选择 carnews 仓库，Repository permissions 中 Actions 设为 Read and write，其他权限保持默认。将生成的 Token 填入上方并保存。</p><p>服务器每5分钟检查是否到达下一轮采集；距上次来源检查满55分钟后启动一次境外采集任务。GitHub 原定时任务保留作为补充；北京时间18:00后仅发布通过时效校验的数据。源站未更新时保留原始日期。</p></div></fieldset>{% endblock %}
+{% block submit_buttons_bottom %}{{ block.super }}<div class="submit-row"><input type="submit" name="_collect_now" value="保存并立即启动采集"></div>{% endblock %}

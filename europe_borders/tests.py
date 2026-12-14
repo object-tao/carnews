@@ -6,6 +6,7 @@ import json
 from tempfile import TemporaryDirectory
 import time
 from uuid import uuid4
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase,override_settings
 from django.urls import reverse
@@ -83,9 +84,67 @@ class EuropeTests(TestCase):
         self.assertEqual(failed.status,'failed')
         self.assertEqual(Observation.objects.count(),2)
         failed=self.collect(page(stamp=STAMP-timedelta(days=3)))
-        self.assertEqual(failed.status,'failed')
-        self.assertEqual(Observation.objects.count(),2)
+        self.assertEqual(failed.status,'stale')
+        self.assertEqual(Observation.objects.count(),4)
         self.assertIsNone(publish_daily(now=self.now,force=True))
+
+    def test_old_bulletin_is_a_successful_check_without_a_fresh_report(self):
+        self.collect()
+        later=self.now+timedelta(days=3)
+        stale=self.collect(now=later)
+        self.assertEqual(stale.status,'stale')
+        self.assertEqual(Observation.objects.count(),2)
+        self.assertEqual(stale.observations.count(),2)
+        self.assertEqual(Observation.objects.first().last_seen,later)
+        self.assertIsNone(publish_daily(now=later,force=True))
+        self.assertEqual(Article.objects.count(),0)
+        self.assertContains(self.client.get(reverse('europe-border-updates')),'最近执行检查')
+
+    @patch('europe_borders.dispatch.build_opener')
+    def test_server_dispatch_throttle_and_repository_bound_request(self,opener):
+        from .dispatch import dispatch_collection,API
+        from .credentials import encrypt
+        self.config.encrypted_dispatch_token=encrypt('github_pat_test-only')
+        self.config.save()
+        opener.return_value.open.return_value.__enter__.return_value.status=204
+        self.assertEqual(dispatch_collection(now=self.now),'dispatched')
+        request=opener.return_value.open.call_args.args[0]
+        self.assertEqual(request.full_url,API)
+        self.assertEqual(json.loads(request.data),{'ref':'main'})
+        self.assertEqual(dispatch_collection(now=self.now+timedelta(minutes=10)),'pending')
+        self.assertEqual(opener.return_value.open.call_count,1)
+        self.assertEqual(dispatch_collection(now=self.now+timedelta(hours=1)),'dispatched')
+        self.collect(now=self.now+timedelta(hours=1))
+        self.assertEqual(dispatch_collection(now=self.now+timedelta(hours=1,minutes=20)),'recent')
+
+    @patch('europe_borders.dispatch.build_opener')
+    def test_dispatch_errors_are_redacted_and_old_data_preserved(self,opener):
+        from urllib.error import HTTPError
+        from .dispatch import dispatch_collection,API
+        self.collect()
+        with override_settings(EUROPE_DISPATCH_TOKEN='test-secret-must-not-appear'):
+            opener.return_value.open.side_effect=HTTPError(API,403,'test-secret-must-not-appear',{},None)
+            self.assertEqual(dispatch_collection(now=self.now,force=True),'failed')
+        self.config.refresh_from_db()
+        self.assertIn('403',self.config.dispatch_message)
+        self.assertNotIn('test-secret',self.config.dispatch_message)
+        self.assertEqual(Observation.objects.count(),2)
+
+    def test_dispatch_admin_credential_is_encrypted_write_only(self):
+        from .admin import SettingsForm
+        from .credentials import dispatch_token
+        token='github_pat_test-dedicated-token'
+        form=SettingsForm({'enabled':'on','auto_publish':'on','daily_time':'18:00','max_source_age_hours':36,'dispatch_token':token},instance=self.config)
+        self.assertTrue(form.is_valid(),form.errors)
+        obj=form.save()
+        self.assertNotIn(token,obj.encrypted_dispatch_token)
+        self.assertEqual(dispatch_token(obj),token)
+        self.client.force_login(get_user_model().objects.create_superuser('dispatch-admin',password='test-only'))
+        response=self.client.get('/admin/europe_borders/collectorsettings/1/change/')
+        self.assertContains(response,'保存并立即启动采集')
+        self.assertNotContains(response,token)
+        bad=SettingsForm({'enabled':'on','daily_time':'18:00','max_source_age_hours':36,'dispatch_token':'gho_broad_account_credential'},instance=obj)
+        self.assertFalse(bad.is_valid())
 
     def test_daily_schedule_idempotence_metadata_and_article_country_tags(self):
         self.collect()

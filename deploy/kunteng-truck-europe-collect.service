@@ -1,0 +1,20 @@
+[Unit]
+Description=Quantum Europe hourly source collection dispatcher
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=kunteng-web
+Group=kunteng-web
+WorkingDirectory=/opt/kunteng-truck/current
+EnvironmentFile=/opt/kunteng-truck/shared/app.env
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/opt/kunteng-truck/current/.venv/bin/python manage.py collect_europe_borders
+TimeoutStartSec=45
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/kunteng-truck/shared/data
+MemoryMax=256M

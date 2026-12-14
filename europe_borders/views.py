@@ -40,7 +40,7 @@ def dashboard(request):
         'title':'欧洲入境口岸排队：波兰、拉脱维亚方向货车动态','description':'查看白俄罗斯驶入波兰、拉脱维亚方向的官方口岸货车排队通报、来源更新时间和历史日报。',
         'rows':rows,'history':Paginator(history,20).get_page(request.GET.get('page')),'reports':reports[:15],
         'country_options':country_options,'country':country,'selected_date':selected,'query':params.urlencode(),
-        'paused':not config.enabled,'noindex':bool(country or selected or request.GET.get('page') or not any(row['observation'] for row in rows)),
+        'paused':not config.enabled,'latest_run':latest_run,'collection_delayed':not latest_run or latest_run.received_at<now-timedelta(hours=2),'noindex':bool(country or selected or request.GET.get('page') or not any(row['observation'] for row in rows)),
         'canonical':'https://truck.diwuzhou.cn'+reverse('europe-border-updates'),
     })
 

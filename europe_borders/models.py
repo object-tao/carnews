@@ -9,6 +9,10 @@ class CollectorSettings(models.Model):
     auto_publish = models.BooleanField('日报校验通过后自动发布', default=True)
     daily_time = models.TimeField('日报发布时间（北京时间）', default=time(18,0))
     max_source_age_hours = models.PositiveSmallIntegerField('来源通报最长有效小时数', default=36, validators=[MinValueValidator(1),MaxValueValidator(72)])
+    encrypted_dispatch_token = models.TextField(blank=True, editable=False)
+    last_dispatch_at = models.DateTimeField('最近成功启动采集', null=True, blank=True, editable=False)
+    last_dispatch_attempt_at = models.DateTimeField('最近尝试启动采集', null=True, blank=True, editable=False)
+    dispatch_message = models.CharField('服务器调度状态', max_length=300, blank=True, editable=False)
     class Meta:
         verbose_name = verbose_name_plural = '欧洲口岸采集设置'
     def save(self,*args,**kwargs):
@@ -40,7 +44,7 @@ class Checkpoint(models.Model):
 class CollectionRun(models.Model):
     received_at = models.DateTimeField('服务器接收时间', default=timezone.now)
     fetched_at = models.DateTimeField('实际源站采集时间', null=True, blank=True)
-    status = models.CharField('结果', choices=[('success','全部口岸校验通过'),('partial','部分口岸有数据'),('failed','失败，保留旧数据')], max_length=10)
+    status = models.CharField('结果', choices=[('success','全部口岸校验通过'),('stale','已检查，来源暂无新通报'),('partial','部分口岸有数据'),('failed','失败，保留旧数据')], max_length=10)
     source_hash = models.CharField('源站页面SHA256', max_length=64, blank=True)
     raw_path = models.CharField('私有原始归档', max_length=250, blank=True)
     delivery_id = models.UUIDField('回传任务标识', unique=True)

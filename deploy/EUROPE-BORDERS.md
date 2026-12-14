@@ -4,7 +4,15 @@
 
 ## 数据链路与调度
 
-阿里云直连白俄罗斯站点与Telegram存在网络限制，已通过仓库的Linux采集任务验证官方通报可达。`.github/workflows/europe-borders.yml` 在每小时UTC的17分（对应北京时间每小时17分）采集白俄罗斯边防委员会公开频道 `https://t.me/s/gpkgovby`，经HTTPS签名回传阿里云。GitHub定时任务可能因平台调度延迟，网站展示实际采集时间。
+阿里云直连白俄罗斯站点与Telegram存在网络限制，采集仍由GitHub的Linux任务访问公开频道 `https://t.me/s/gpkgovby`，经HTTPS签名回传阿里云。主调度由阿里云 `kunteng-truck-europe-collect.timer` 承担：每5分钟检查，距上次成功检查或启动满55分钟后主动调用固定仓库、固定工作流的 workflow_dispatch。`.github/workflows/europe-borders.yml` 原每小时17分的GitHub cron保留为补充，不将其视为可靠时钟。请求失败5分钟后重试；已启动的任务55分钟内不重复启动，后台停用设置同时停止主动调度。GitHub runner仍可能排队，页面展示实际执行时间。
+
+### 配置服务器主动调度
+
+管理员打开 `/admin/europe_borders/collectorsettings/1/change/`。在 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 新建凭证，Resource owner 选择 object-tao，Repository access 仅选择 carnews，Repository permissions → Actions: Read and write，其余保持默认。设置合适的到期日并保留续期提醒。将生成的 Token 填入后台“GitHub 专用调度 Token”，点击“保存并立即启动采集”。
+
+凭证用服务器密钥派生的独立密钥加密存库，密码框不回显，只有超级管理员可修改；环境变量 `EUROPE_DISPATCH_TOKEN` 优先。不要使用已有 `repo/workflow` 广泛权限的账号凭证。可清除后台值；环境变量值需由运维移除。GitHub 401/403在后台显示权限或到期提示，不输出凭证或响应体。未配置时会明确显示等待配置，GitHub cron仍可继续。
+
+安装 `deploy/kunteng-truck-europe-collect.service` 和 `.timer`，执行 `systemctl daemon-reload`、`systemctl enable --now kunteng-truck-europe-collect.timer`。手动启动 service 可核对服务器调度日志；Actions启动成功不等于来源采集成功，仍应核对采集日志与签名回传。
 
 采集任务先通过签名接口读取启停设置，停用时不请求源站。抓取不需要豆包、Telegram个人账号或车牌信息。每轮只请求一次公开来源，验证TLS和最终地址。回传HMAC密钥通过仓库Actions Secret `EUROPE_RELAY_TOKEN` 和服务器同名环境变量配置，至少32字符；不得提交到源码。签名覆盖时间戳、HTTP方法、路径和原始请求体；允许5分钟时钟误差。
 
@@ -34,6 +42,8 @@
 - 手动生成日报：在设置列表操作“用最新有效快照生成今日日报”，仍需通过完整性及来源时效校验，并遵循自动发布/暂停设置。
 
 原始页面压缩存于 `shared/data/cgr/europe/raw/`，由已有cgr备份范围覆盖。公开页面只展示目标口岸的汇总数量、时间和来源，不公开整页原文或内部签名凭证。
+
+来源可正常读取但只有超过有效期的旧通报时，本轮记录为 `stale`（已检查，来源暂无新通报），更新检查确认时间而不改写官方发布时间，也不生成当天新日报。抓取失败仍记 `failed`。前台分开展示最近执行检查、来源未更新和采集延迟，避免把官方停更误报成任务未运行。
 
 ## 安装与验收
 

@@ -74,8 +74,8 @@ def ingest(payload, *, body_hash, now=None):
         mapping={port.slug:{'aliases':[name.casefold() for name in port.aliases]} for port in ports}
         if not mapping: raise SourceError('尚未启用监测口岸。')
         rows=parse_bulletins(html,now=now,ports=mapping)
-        rows=[row for row in rows if now-timedelta(hours=config.max_source_age_hours)<=datetime.fromisoformat(row['source_published_at'])<=now+timedelta(minutes=5)]
-        if not rows: raise SourceError('官方来源暂无有效期内的目标口岸通报；保留此前数据。')
+        rows=[row for row in rows if datetime.fromisoformat(row['source_published_at'])<=now+timedelta(minutes=5)]
+        if not rows: raise SourceError('官方来源未提供时间有效的目标口岸通报。')
         known={port.slug:port for port in ports}
         with transaction.atomic():
             if not settings_row().enabled: raise SourceError('管理员已暂停监测，本轮未写入快照。')
@@ -91,6 +91,9 @@ def ingest(payload, *, body_hash, now=None):
             run.observations.set(observations)
             run.status='success' if len(observations)==len(ports) else 'partial'
             run.message=f'已校验{len(observations)}/{len(ports)}个口岸；缺少通行辆数的指标保留为空。'
+            if run.status=='success' and any(obs.source_published_at<now-timedelta(hours=config.max_source_age_hours) for obs in observations):
+                run.status='stale'
+                run.message='已成功检查官方来源，暂未发布有效期内的新通报；旧数据保留原始日期，暂停新日报。'
             run.save()
         return run,True
     except SourceError as exc:
