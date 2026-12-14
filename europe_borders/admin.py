@@ -1,4 +1,5 @@
 from django import forms
+import re
 from django.contrib import admin,messages
 from django.conf import settings
 from django.urls import reverse
@@ -20,7 +21,7 @@ class SettingsForm(forms.ModelForm):
         fields=['enabled','auto_publish','daily_time','max_source_age_hours']
     def clean_dispatch_token(self):
         value=self.cleaned_data['dispatch_token'].strip()
-        if value and not value.startswith('github_pat_'): raise forms.ValidationError('请使用只授权本仓库的 Fine-grained Token，避免使用个人账号的广泛权限凭证。')
+        if value and not re.fullmatch(r'github_pat_[A-Za-z0-9_]+',value): raise forms.ValidationError('请使用只授权本仓库的 Fine-grained Token，避免使用个人账号的广泛权限凭证；不要附带空格或换行。')
         return value
     def save(self,commit=True):
         obj=super().save(commit=False)

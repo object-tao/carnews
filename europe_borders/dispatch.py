@@ -45,8 +45,8 @@ def dispatch_collection(*,now=None,force=False):
     except (URLError,TimeoutError,OSError):
         config.dispatch_message='连接 GitHub 调度接口失败，服务器将在下一轮重试。'
         result='failed'
-    except ValueError as exc:
-        config.dispatch_message=str(exc)
+    except ValueError:
+        config.dispatch_message='专用调度凭证或启动确认无效；请在后台配置有效的本仓库 Actions 读写 Token。'
         result='unconfigured'
     config.save(update_fields=['last_dispatch_at','last_dispatch_attempt_at','dispatch_message'])
     return result

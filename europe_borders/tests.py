@@ -70,6 +70,7 @@ class EuropeTests(TestCase):
         self.assertFalse(created);self.assertEqual(first.pk,same.pk)
         self.collect(now=self.now+timedelta(hours=1))
         self.assertEqual(Observation.objects.count(),2)
+
         self.assertEqual(CollectionRun.objects.count(),2)
         self.assertEqual(first.observations.count(),2)
         changed=page('🚛 Перед Кукурыки (Козловичи) фиксируется 2700 грузовиков.<br>Перед Патерниеки (Григоровщина) фиксируется 400 грузовиков.',post=12346)
@@ -141,10 +142,16 @@ class EuropeTests(TestCase):
         self.assertNotIn('test-secret',self.config.dispatch_message)
         self.assertEqual(Observation.objects.count(),2)
 
+        with override_settings(EUROPE_DISPATCH_TOKEN='invalid-secret-header'):
+            opener.return_value.open.side_effect=ValueError('Invalid header value: invalid-secret-header')
+            self.assertEqual(dispatch_collection(now=self.now,force=True),'unconfigured')
+        self.config.refresh_from_db()
+        self.assertNotIn('invalid-secret-header',self.config.dispatch_message)
+
     def test_dispatch_admin_credential_is_encrypted_write_only(self):
         from .admin import SettingsForm
         from .credentials import dispatch_token
-        token='github_pat_test-dedicated-token'
+        token='github_pat_test_dedicated_token'
         form=SettingsForm({'enabled':'on','auto_publish':'on','daily_time':'18:00','max_source_age_hours':36,'dispatch_token':token},instance=self.config)
         self.assertTrue(form.is_valid(),form.errors)
         obj=form.save()
