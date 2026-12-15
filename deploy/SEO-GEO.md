@@ -41,7 +41,7 @@ python manage.py audit_public_seo
 
 - `python manage.py audit_public_seo` 核对整张地图。运行 `python manage.py sync_search` 只核验。生产加 `--submit` 才发送通知。首次升级可以通过 `--baseline` 指定在旧版应用执行 `snapshot()` 得到的路径与摘要 JSON 文件。安装 deploy 下的 kunteng-truck-search 和 kunteng-truck-traffic 两对 systemd 单元后，启动同名 timer。服务使用 current 目录和本站独立环境文件。
 - 按本站 nginx.conf 设置专用带耗时的访问日志。日志服务仅向降权运行的 Django 命令传入 truck 的日志流。每天北京时间 03 时 37 分及 15 时 37 分按日重算近 14 天，覆盖轮转文件并替换相同窗口，历史汇总保留。旧日志无耗时字段，不能据此判断速度。按来源、用途、核验方式、页面组、GET 或 HEAD 汇总。成功路径在每组内去重，耗时至少 2 秒时仅保留已公开路径。原始 IP、完整 UA、查询和 Referer 不进入报表。
-- 使用 [Google](https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot)、[Bing](https://www.bing.com/toolbox/bingbot.json)、[Apple](https://support.apple.com/en-us/119829)、[OpenAI](https://developers.openai.com/api/docs/bots) 的对应抓取 IP 段核对指定 UA。重算使用当次可获取的 IP 列表，历史身份有局限。无法匹配、无对应表或下载失败时注明未核验。AI 来源请求仅表示已知域名或 UTM 信号，不代表独立访客或实际引用。
+- 使用 [Google](https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot)、[Bing](https://www.bing.com/toolbox/bingbot.json)、[Apple](https://support.apple.com/en-us/119829)、[OpenAI](https://developers.openai.com/api/docs/bots) 的对应抓取 IP 段核对指定 UA。Google 通用爬虫优先使用中国站公布的同名数据文件，异常时回退全球站。对 Baiduspider 先反查官方域名后再正查 IP，单轮限制数量与时间。重算使用当次可获取的 IP 列表，历史身份有局限。无法匹配、无对应表或下载失败时注明未核验。AI 来源请求仅表示已知域名或 UTM 信号，不代表独立访客或实际引用。
 - [抓取与来访](https://truck.diwuzhou.cn/admin/searchops/traffic/)与[每周复盘](https://truck.diwuzhou.cn/admin/searchops/review/)分开查看。每周一至周日按平台和页面组记录站长报表中的已收录数、非品牌曝光点击，以及业务确认的有效询盘与报价数。缺失数据留空，操作复制按钮不算询盘。
 - 使用[引用样本](https://truck.diwuzhou.cn/admin/searchops/citation/)重复测试以下问题，记录当天回答摘要、出现的本站链接和数据是否过期。未引用时留空，避免录入客户资料。
   - 从中国到英国，整车运输询价要提供哪些资料？

@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from ipaddress import ip_address, ip_network
 import json
 import re
+import socket
+import time
 from urllib.request import build_opener
 from urllib.parse import urlsplit, parse_qs
 from zoneinfo import ZoneInfo
@@ -21,7 +23,8 @@ LINE = re.compile(
     r'(?P<code>[0-9]{3}) \S+ "(?P<ref>[^"]*)" "(?P<agent>[^"]*)"(?: (?P<elapsed>[0-9.]+))?$'
 )
 FEEDS = {
-    'Googlebot': 'https://developers.google.com/static/crawling/ipranges/common-crawlers.json',
+    'Googlebot': ('https://developers.google.cn/static/crawling/ipranges/common-crawlers.json',
+                  'https://developers.google.com/static/crawling/ipranges/common-crawlers.json'),
     'bingbot': 'https://www.bing.com/toolbox/bingbot.json',
     'Applebot': 'https://search.developer.apple.com/applebot.json',
     'GPTBot': 'https://openai.com/gptbot.json',
@@ -46,25 +49,48 @@ GROUPS = {'routes': '线路', 'resources': '资源', 'news': '资讯', 'articles
 def ranges():
     feeds = {}
     opener = build_opener(NoRedirect)
-    for agent, url in FEEDS.items():
-        try:
-            with opener.open(url, timeout=6) as response:
-                payload = json.loads(response.read(2_000_000))
-            networks = [ip_network(item.get('ipv4Prefix') or item.get('ipv6Prefix'))
-                        for item in payload['prefixes']]
-            if networks:
-                feeds[agent] = networks
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            # A missing feed is never evidence of a verified crawler.
-            continue
+    for agent, sources in FEEDS.items():
+        for url in (sources,) if isinstance(sources, str) else sources:
+            try:
+                with opener.open(url, timeout=6) as response:
+                    payload = json.loads(response.read(2_000_000))
+                networks = [ip_network(item.get('ipv4Prefix') or item.get('ipv6Prefix'))
+                            for item in payload['prefixes']]
+                if networks:
+                    feeds[agent] = networks
+                    break
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue
+    if 'Googlebot' in feeds:
+        feeds['GoogleOther'] = feeds['Googlebot']
     return feeds
 
 
-def classify(agent, address, ref, target, feeds):
+def baidu_dns(address):
+    # Check only an IP literal from the nginx remote address. Resolve forward
+    # only after the PTR owner is within the official DNS namespace.
+    try:
+        ip = ip_address(address)
+        if not ip.is_global or ip.is_multicast:
+            return False
+        host = socket.gethostbyaddr(str(ip))[0].lower().rstrip('.')
+        if not host.endswith(('.baidu.com', '.baidu.jp')):
+            return False
+        return any(ip_address(row[4][0]) == ip for row in socket.getaddrinfo(host + '.', None))
+    except (OSError, ValueError):
+        return False
+
+
+def classify(agent, address, ref, target, feeds, verify_baidu):
     agent = agent.lower()
     for name, purpose in BOTS.items():
         if re.search(r'(?<![a-z0-9])' + re.escape(name.lower()) + r'(?![a-z0-9])', agent):
-            verified = name in feeds and any(ip_address(address) in network for network in feeds[name])
+            if name == 'Baiduspider' and verify_baidu(address):
+                return name, purpose, '正反向 DNS 匹配'
+            verified = False
+            if name in feeds:
+                ip = ip_address(address)
+                verified = any(ip in network for network in feeds[name])
             return name, purpose, '匹配平台 IP 段' if verified else '身份未核验'
     if re.search('bot|crawler|spider|curl|python|headless', agent):
         return None
@@ -92,6 +118,17 @@ def aggregate(lines, feeds, days=14):
     public = set(Page.objects.exclude(digest='').values_list('path', flat=True))
     stats = defaultdict(lambda: {'success': set(), 'hits': 0, 'client_errors': 0, 'server_errors': 0,
                                  'timed': 0, 'slow': 0, 'slow_paths': {}})
+    # Bound DNS work per import. Keep only an in-memory batch cache.
+    verified_baidu = {}
+    deadline = time.monotonic() + 60
+
+    def verify_baidu(address):
+        if address not in verified_baidu:
+            if len(verified_baidu) >= 256 or time.monotonic() > deadline:
+                return False
+            verified_baidu[address] = baidu_dns(address)
+        return verified_baidu[address]
+
     parsed = 0
     for raw in lines:
         if len(raw) > 16384:
@@ -109,7 +146,7 @@ def aggregate(lines, feeds, days=14):
             path = target.path
             if target.netloc or not (allowed(path) or path in ['/llms.txt', '/sitemap.xml', '/robots.txt']):
                 continue
-            info = classify(v['agent'], v['ip'], v['ref'], target, feeds)
+            info = classify(v['agent'], v['ip'], v['ref'], target, feeds, verify_baidu)
             if not info:
                 continue
             seconds = float(v['elapsed']) if v['elapsed'] else None

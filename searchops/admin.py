@@ -116,7 +116,7 @@ class TrafficAdmin(EvidenceAdmin):
         end = timezone.localdate()
         start = end - timedelta(days=6)
         totals = Traffic.objects.filter(day__range=[start, end]).aggregate(
-            verified=Sum('hits', filter=Q(identity='匹配平台 IP 段'), default=0),
+            verified=Sum('hits', filter=Q(identity__in=['匹配平台 IP 段', '正反向 DNS 匹配']), default=0),
             claimed=Sum('hits', filter=Q(identity='身份未核验'), default=0),
             referrals=Sum('hits', filter=Q(purpose='AI 来源请求'), default=0),
             errors=Sum('server_errors', default=0),

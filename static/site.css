@@ -110,3 +110,6 @@
 .observation-grid .text-link{margin-top:auto}
 @media(max-width:900px){.observation-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.inquiry-fields{grid-template-columns:1fr}}
+
+.route-heading{text-wrap:balance}
+@media(max-width:640px){.route-heading span{display:block}}

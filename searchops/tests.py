@@ -16,7 +16,7 @@ from .management.commands.sync_search import reconcile, submit
 from .models import Citation, Page, Receipt, Traffic
 from .platforms import key
 from .snapshot import snapshot, fingerprint, allowed
-from .traffic import aggregate, replace
+from .traffic import aggregate, replace, baidu_dns, ranges
 
 STORAGE = {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
            'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}}
@@ -138,6 +138,29 @@ class OutboxTests(TestCase):
 
 
 class LogTests(TestCase):
+    @patch('searchops.traffic.socket.getaddrinfo')
+    @patch('searchops.traffic.socket.gethostbyaddr')
+    def test_baidu_checks_reverse_boundary_and_forward_ip(self, reverse, forward):
+        self.assertFalse(baidu_dns('127.0.0.1'))
+        reverse.assert_not_called()
+        reverse.return_value = ('x.baidu.com.example.org', [], [])
+        self.assertFalse(baidu_dns('123.125.66.120'))
+        forward.assert_not_called()
+        reverse.return_value = ('crawler.baidu.com.', [], [])
+        forward.return_value = [(None, None, None, None, ('123.125.66.121', 0))]
+        self.assertFalse(baidu_dns('123.125.66.120'))
+        forward.return_value = [(None, None, None, None, ('123.125.66.120', 0))]
+        self.assertTrue(baidu_dns('123.125.66.120'))
+
+    @patch('searchops.traffic.FEEDS', {'Googlebot': ('first', 'second')})
+    @patch('searchops.traffic.build_opener')
+    def test_google_falls_back_and_shares_common_networks(self, build):
+        build.return_value.open.side_effect = [TimeoutError(), StringIO('{"prefixes":[{"ipv4Prefix":"192.0.2.0/24"}]}')]
+        feeds = ranges()
+        self.assertEqual(feeds['GoogleOther'], [ip_network('192.0.2.0/24')])
+        self.assertEqual(feeds['Googlebot'], feeds['GoogleOther'])
+
+
     def test_log_window_identity_privacy_and_idempotence(self):
         Page.objects.create(path='/routes/asia/', digest='1')
         yesterday = timezone.localdate() - timedelta(days=1)
