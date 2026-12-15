@@ -1,7 +1,8 @@
 from decimal import Decimal
 from io import StringIO
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone as tz
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.management import call_command
@@ -33,7 +34,10 @@ class MarketReportTests(TestCase):
         self.assertFalse(set(rows)&{'莫斯科','明斯克','圣彼得堡','叶卡捷琳堡'})
         self.assertIn('包含运费及境外转关费用',self.entry['body'])
 
-    def test_public_placement_metadata_search_and_privacy(self):
+    # Random timestamp fractions in the Open Graph and JSON-LD dates can
+    # accidentally match a private pricing literal. Keep the whole-HTML check.
+    @patch('django.utils.timezone.now', return_value=datetime(2026, 12, 15, 8, tzinfo=tz.utc))
+    def test_public_placement_metadata_search_and_privacy(self, _now):
         self.load(publish=True)
         item=Article.objects.get(slug=self.entry['slug'])
         self.assertEqual(item.quote_date,date(2026,11,4))
