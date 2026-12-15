@@ -94,10 +94,10 @@ class VehicleImportTests(TestCase):
                 image.close()
             for url in re.findall(r'\]\((/articles/[^)]+)\)',item.body):
                 self.assertEqual(self.client.get(url).status_code,200,url)
-        library=self.client.get('/resources/?type=vehicles')
+        library=self.client.get('/resources/?type=vehicles', follow=True)
         self.assertContains(library,'打开车型选型指南')
         self.assertContains(library,'AI生成车型示意图')
-        self.assertNotContains(self.client.get('/resources/?type=knowledge'),'打开车型选型指南')
+        self.assertNotContains(self.client.get('/resources/?type=knowledge', follow=True),'打开车型选型指南')
         self.assertNotContains(self.client.get('/resources/?type=vehicles&q=PRIVATE VEHICLE'),'Mega升降顶')
         filtered=self.client.get('/resources/',{'type':'vehicles','category':'车型·大件特种'})
         self.assertEqual(filtered.context['page'].paginator.count,7)

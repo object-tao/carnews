@@ -2,12 +2,11 @@ from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 from .models import Route
 from django.db.models import Max,Q
-from .views import public_articles, public_rates
+from .views import public_articles, public_rates, public_topics
 class Pages(Sitemap):
     protocol='https'
     def items(self):
         from europe_borders.models import Observation
-        from web.models import Article
         pages=['home','about','contact']
         if Route.objects.filter(published=True).exists(): pages.append('routes')
         if public_articles().filter(kind='news').exists(): pages.append('news')
@@ -20,14 +19,28 @@ class Pages(Sitemap):
     def lastmod(self,item):
         if item=='routes': return Route.objects.filter(published=True).aggregate(value=Max('updated_at'))['value']
         if item in ['news','resources']: return public_articles().filter(kind=item).aggregate(value=Max('updated_at'))['value']
-        if item in ['prices','border-updates']: return public_articles().filter(category='参考运价' if item=='prices' else '口岸动态').aggregate(value=Max('updated_at'))['value']
+        if item == 'prices':
+            stamps = [qs.aggregate(value=Max('updated_at'))['value'] for qs in
+                      (public_articles().filter(kind='news', category='参考运价'), public_rates())]
+            return max(filter(None, stamps), default=None)
+        if item == 'border-updates':
+            return public_articles().filter(category='口岸动态').aggregate(value=Max('updated_at'))['value']
         if item=='europe-border-updates':
             from europe_borders.models import Observation
-            return Observation.objects.filter(checkpoint__enabled=True).aggregate(value=Max('last_seen'))['value']
+            return Observation.objects.filter(checkpoint__enabled=True).aggregate(value=Max('first_seen'))['value']
+class Topics(Sitemap):
+    protocol = 'https'
+    def items(self): return public_topics()
+    def location(self, item): return reverse('resource-topic', args=[item.slug])
+    def lastmod(self, item): return item.last_update
+
+
 class Routes(Sitemap):
     protocol='https'
     def items(self): return Route.objects.filter(published=True)
-    def lastmod(self,obj): return obj.updated_at
+    def lastmod(self, obj):
+        from .guides import GUIDES, EDITED
+        return max(obj.updated_at, EDITED) if obj.slug in GUIDES else obj.updated_at
 class Articles(Sitemap):
     protocol='https'
     def items(self): return public_articles()

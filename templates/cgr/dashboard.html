@@ -7,6 +7,22 @@
 <section class="section cgr-section">
 {% include 'news-tabs.html' %}
 <p><a class="text-link" href="{% url 'europe-border-updates' %}">欧洲入境口岸排队：查看最新数据与历史记录 ↗</a></p>
+{% if highlights %}
+<section class="observations">
+  <h2>各来源最近一期日报</h2>
+  <p>以下采集时间均为北京时间。原始统计时刻、适用方向和数据来源见各期报告。未披露的数字不能按零计算。</p>
+  <div class="observation-grid">{% for entry in highlights %}
+    <article>
+      <span class="eyebrow">{{ entry.label }}</span>
+      <h3><a href="{{ entry.row.get_absolute_url }}">{{ entry.row.title }} ↗</a></h3>
+      {% if entry.stamp %}<time datetime="{{ entry.stamp|date:'c' }}">采集于 {{ entry.stamp|date:'Y-m-d H:i' }}</time>{% endif %}
+      {% if entry.stale %}<strong>历史资料，请核对最新通报</strong>{% endif %}
+      <p>{{ entry.meaning }}</p>
+      <a class="text-link" href="?source={{ entry.key }}#history">往期日报 →</a>
+    </article>
+  {% endfor %}</div>
+</section>
+{% endif %}
 <form method="get" class="search library-search" role="search"><label for="border-q">查找口岸日报</label><div>
 <input id="border-q" name="q" value="{{ q }}" maxlength="100" placeholder="口岸或报告关键词">
 <select name="country" aria-label="国家筛选"><option value="">全部国家 / 地区</option>{% for code,label in country_options %}<option value="{{ code }}" {% if country == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>

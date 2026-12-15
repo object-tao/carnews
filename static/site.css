@@ -92,3 +92,21 @@
 
 /* Keep the expanded primary navigation usable on tablet widths. */
 @media(min-width:701px) and (max-width:1150px){header{height:auto;min-height:85px;flex-wrap:wrap;padding-top:15px;padding-bottom:15px}.menu{display:block;border:1px solid #cbd0d9;background:white;padding:8px 12px}#nav{display:none;width:100%;padding-top:20px;flex-wrap:wrap}#nav.open{display:flex}#nav a{padding:8px}}
+
+/* Route consultation and the three distinct border data series */
+.route-reading{padding:18px 0;border-block:1px solid #d6dfea}
+.route-reading summary{font-weight:700;cursor:pointer}
+#inquiry{scroll-margin-top:100px;min-width:0}
+.inquiry-fields,.observation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:26px 0}
+.inquiry-fields label{font-weight:600;min-width:0}
+.inquiry-fields .wide{grid-column:1/-1}
+#inquiry :is(input,textarea,select){display:block;width:100%;min-width:0;max-width:100%;margin-top:6px;background:white;border:1px solid #bac8db;padding:12px;color:inherit;font-family:inherit;font-size:16px;line-height:1.6;font-weight:400;border-radius:5px}
+#inquiry [hidden]{display:none}
+.observation-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:40px}
+.observation-grid article{background:white;border-top:3px solid #1b305b;padding:22px;display:flex;align-items:start;flex-direction:column}
+.observation-grid .eyebrow,.observation-grid strong{color:#bd2137}
+.observation-grid h3{margin:12px 0;font-size:20px;line-height:1.5}
+.observation-grid time{color:#47617e;font-size:14px}
+.observation-grid .text-link{margin-top:auto}
+@media(max-width:900px){.observation-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.inquiry-fields{grid-template-columns:1fr}}

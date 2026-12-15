@@ -1,0 +1,11 @@
+[Unit]
+Description=Check published truck pages hourly
+
+[Timer]
+OnCalendar=*-*-* *:17:00 Asia/Shanghai
+Persistent=true
+RandomizedDelaySec=45
+Unit=kunteng-truck-search.service
+
+[Install]
+WantedBy=timers.target

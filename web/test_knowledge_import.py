@@ -69,8 +69,8 @@ class KnowledgeImportTests(TestCase):
         response=self.client.get('/articles/heavy-haul-china-permits/')
         self.assertContains(response,'https://xxgk.mot.gov.cn/jigou/fgs/202108/t20210825_3616568.html')
         self.assertNotContains(response,'当天可通关')
-        self.assertContains(self.client.get('/resources/?type=knowledge'),'打开专题导读')
-        self.assertNotContains(self.client.get('/resources/?type=ports'),'打开专题导读')
+        self.assertContains(self.client.get('/resources/?type=knowledge', follow=True),'打开专题导读')
+        self.assertNotContains(self.client.get('/resources/?type=ports', follow=True),'打开专题导读')
         self.assertNotContains(self.client.get('/resources/?type=knowledge&q=ORIGINAL-PRIVATE-SENTINEL'),'中国公路大件运输许可')
 
     def test_all_internal_article_links_resolve(self):

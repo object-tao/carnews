@@ -11,6 +11,14 @@
 <article class="faq-shell faq-reading-width faq-detail prose">
   {% if item.countries.all %}<div class="country-tags" aria-label="适用国家">{% for c in item.countries.all %}<a href="{% url 'faq-index' %}?country={{ c.slug }}">{{ c.name }}</a>{% endfor %}</div>{% endif %}
   <div class="faq-answer-content">{{ answer_html|safe }}</div>
+  {% if price_source %}
+  <aside class="resource-facts">
+    <h2>{% if historical_price %}历史报价参考{% else %}报价依据{% endif %}</h2>
+    <p>报价日期为 <time datetime="{{ price_source.quote_date|date:'Y-m-d' }}">{{ price_source.quote_date|date:'Y年n月j日' }}</time>。
+    <a href="{{ price_source.get_absolute_url }}">查看该期各车型报价及费用范围</a>。未列明的费用请另行确认，实际价格以出运前确认为准。</p>
+    <a class="text-link" href="/prices/">按日期查阅运价 →</a>　<a class="text-link" href="/contact/{% if related_routes|length == 1 %}?route={{ related_routes.0.slug }}{% endif %}#inquiry">按实际货物询价 →</a>
+  </aside>
+  {% endif %}
   {% if item.image %}<figure class="faq-figure"><img src="{% url 'faq-image' item.slug %}{% if preview %}?preview=1{% endif %}" alt="{{ item.image_caption|default:item.question }}" loading="lazy">{% if item.image_caption %}<figcaption>{{ item.image_caption }}</figcaption>{% endif %}</figure>{% endif %}
   {% if references %}<section class="faq-references"><h2>参考来源</h2><ol>{% for ref in references %}<li><a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">{{ ref.title }} ↗</a>{% if ref.note %}<p>{{ ref.note }}</p>{% endif %}</li>{% endfor %}</ol></section>{% endif %}
   {% if related_routes or related_resources %}<section class="faq-related"><h2>相关运输资料</h2><ul>{% for route in related_routes %}<li><a href="{{ route.get_absolute_url }}">{{ route.title }} →</a></li>{% endfor %}{% for resource in related_resources %}<li><a href="{{ resource.get_absolute_url }}">{{ resource.title }} →</a></li>{% endfor %}</ul></section>{% endif %}

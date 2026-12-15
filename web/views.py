@@ -6,15 +6,32 @@ from django.db.models import F, Q
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.conf import settings
+from .guides import TOPICS, GUIDES, EDITED
 from .models import Route, Article, Country, ResourceType, FreightRate
 from .seo import public_page,canonical,breadcrumb_schema,organization,schema_json,absolute
 
 def public_articles():
-    return Article.objects.filter(published=True, published_at__lte=timezone.now())
+    return Article.objects.filter(published=True, published_at__lte=timezone.now()).filter(
+        Q(cgr_report__isnull=True) | Q(cgr_report__run__status='success'),
+        Q(horgos_report__isnull=True) | Q(horgos_report__run__status='success'),
+    )
+
+
+def public_topics():
+    from django.db.models import Max
+    return ResourceType.objects.filter(
+        slug__in=TOPICS, articles__in=public_articles().filter(kind='resources')
+    ).annotate(last_update=Max('articles__updated_at')).order_by('order', 'pk')
 def home(request):
-    return render(request,'home.html',{'title':'国际公路整车运输｜中亚、欧洲及英国卡车服务','routes':Route.objects.filter(published=True)[:4],'articles':public_articles()[:3]})
+    from searchops.platforms import verification_tags
+    return render(request,'home.html',{'verification_tags':verification_tags(),'title':'国际公路整车运输｜中亚、欧洲及英国卡车服务','routes':Route.objects.filter(published=True)[:4],'articles':public_articles()[:3]})
 def about(request): return render(request,'about.html',{'title':'关于我们'})
-def contact(request): return render(request,'contact.html',{'title':'联系我们'})
+def contact(request):
+    choices = Route.objects.filter(published=True)
+    slug = request.GET.get('route')
+    selected = get_object_or_404(choices, slug=slug) if slug else None
+    return render(request, 'contact.html', {'title': '联系我们', 'routes': choices,
+                                          'selected': selected, 'noindex': bool(slug)})
 def routes(request):
     region = request.GET.get('region','')
     if region and region not in dict(Route.REGIONS): raise Http404
@@ -25,15 +42,42 @@ def route(request, slug):
     item=get_object_or_404(Route,published=True,slug=slug)
     from faq.models import Question
     crumbs=[('首页','/'),('运输线路','/routes/'),(item.title,item.get_absolute_url())]
-    schema={'@context':'https://schema.org','@type':'Service','name':item.title,'description':item.summary,'url':absolute(item.get_absolute_url()),'serviceType':'国际公路货物整车运输','areaServed':item.countries,'provider':{'@id':absolute('/#organization')}}
-    return render(request,'route.html',{'title':item.title,'description':item.summary,'item':item,'breadcrumbs':crumbs,'breadcrumb_schema':breadcrumb_schema(crumbs),'route_schema':schema_json(schema),'related_resources':item.resources.filter(published=True,published_at__lte=timezone.now()),'related_faqs':Question.objects.public().filter(related_routes=item).distinct()[:6],'rates':public_rates().filter(route=item)[:3]})
-def articles(request, kind):
+    guide = GUIDES.get(item.slug)
+    description = guide[0] if guide else item.summary
+    schema = {'@context': 'https://schema.org', '@type': 'Service', 'name': item.title,
+              'description': description, 'url': absolute(item.get_absolute_url()),
+              'serviceType': '国际公路货物整车运输', 'areaServed': item.countries,
+              'provider': {'@id': absolute('/#organization')}}
+    resources = public_articles().filter(kind='resources')
+    reports = public_articles().filter(
+        kind='news', category='参考运价', countries__slug__in=guide[5] if guide else ()
+    ).distinct().order_by(F('quote_date').desc(nulls_last=True), '-published_at', '-pk')
+    return render(request, 'route.html', {
+        'title': item.title + '国际公路整车运输', 'description': description, 'item': item,
+        'edited': max(item.updated_at, EDITED) if guide else item.updated_at,
+        'guide': guide, 'monitor': guide[6] if guide else None,
+        'linked_countries': item.country_tags.filter(articles__in=resources).distinct(),
+        'breadcrumbs': crumbs, 'breadcrumb_schema': breadcrumb_schema(crumbs),
+        'route_schema': schema_json(schema), 'reports': reports[:2],
+        'related_resources': resources.filter(related_routes=item),
+        'topics': public_topics().filter(slug__in=['vehicles', 'ports', 'heavy-cargo']),
+        'related_faqs': Question.objects.public().filter(related_routes=item).distinct()[:6],
+        'rates': public_rates().filter(route=item)[:3],
+    })
+
+
+def articles(request, kind, topic=None):
     if kind not in ['news','resources']: raise Http404
     items = public_articles().filter(kind=kind).select_related('resource_type').prefetch_related('countries')
     q = request.GET.get('q','').strip()[:100]
     category = request.GET.get('category','')
     country = request.GET.get('country','')
     resource_type = request.GET.get('type','') if kind == 'resources' else ''
+    topics = {t.slug: t for t in public_topics()} if kind == 'resources' else {}
+    if topic:
+        if topic not in topics or (resource_type and resource_type != topic):
+            raise Http404
+        resource_type = topic
     if resource_type and resource_type!='routes' and not ResourceType.objects.filter(slug=resource_type).exists(): raise Http404
     if country.startswith('cgr-'):
         from cgr.catalog import COUNTRIES
@@ -73,14 +117,26 @@ def articles(request, kind):
     filter_params = params.copy()
     filter_params.pop('category', None)
     filter_query = filter_params.urlencode()
-    params['type'] = resource_type
+    if resource_type and not topic: params['type'] = resource_type
     page_query = params.urlencode()
     page = public_page(items,request.GET.get('page'),9)
+    if resource_type in topics and not topic and not (q or category or country):
+        from django.urls import reverse
+        url = reverse('resource-topic', args=[resource_type])
+        args = params.copy()
+        args.pop('type', None)
+        if page.number > 1:
+            args['page'] = page.number
+        return redirect(url + ('?' + args.urlencode() if args else ''), permanent=True)
+    crumbs = [('首页','/'), ('资源库','/resources/'), (topics[topic].name,request.path)] if topic else []
     base_title='行业资讯' if kind=='news' else '资源库'
     if resource_type: base_title+=' · '+('线路介绍' if resource_type=='routes' else ResourceType.objects.get(slug=resource_type).name)
     return render(request,'articles.html',{
         'title':base_title+(f' · 第{page.number}页' if page.number>1 else ''), 'page':page,'q':q,'kind':kind,
-        'canonical':canonical(request,['type','country','category','q','page']),'noindex':bool(q or category or country or resource_type or not (page.paginator.count or (kind=='resources' and not resource_type and route_items.exists()))),
+        'topic':topic, 'topic_slugs':topics, 'description':TOPICS.get(topic),
+        'breadcrumbs':crumbs, 'breadcrumb_schema':breadcrumb_schema(crumbs) if topic else '',
+        'canonical':canonical(request, ([] if topic else ['type']) + ['country','category','q','page']),
+        'noindex':bool(q or category or country or (resource_type and not topic) or not (page.paginator.count or (kind=='resources' and not resource_type and route_items.exists()))),
         'category':category,'categories':categories,'countries':Country.objects.all(),'country':country,
         'resource_types':ResourceType.objects.all(),'resource_type':resource_type,'knowledge_guide':knowledge_guide,
         'vehicle_guide':vehicle_guide,
@@ -133,6 +189,8 @@ def robots(request):
 def llms(request):
     text='# Quantum 深圳昆腾国际公路整车运输\n\n深圳市昆腾电子商务有限公司。服务中国出发至中亚、欧洲及英国、俄罗斯与白俄罗斯、东南亚的国际公路货物整车运输。\n\n## 公开栏目\n'
     links=[('运输线路','/routes/'),('行业资讯','/news/'),('口岸动态','/news/border-updates/'),('欧洲入境口岸排队','/news/border-updates/europe/'),('参考运价','/prices/'),('运输资料库','/resources/'),('卡车与卡航 FAQ','/faq/'),('关于我们','/about/'),('业务咨询','/contact/')]
+    links += [(r.title, r.get_absolute_url()) for r in Route.objects.filter(published=True)]
+    links += [(t.name, f'/resources/type/{t.slug}/') for t in public_topics()]
     text+=''.join(f'- [{name}]({absolute(path)})\n' for name,path in links)
     text+='\n## 引用说明\n引用报价、口岸数据和国别研究资料时，请同时保留日期、单位、适用条件和来源链接。历史运价不代表当前正式报价；不同口岸统计分别表示预约、放行或排队数量，不能互相替代。以各页面可见正文为准，缺失数据不能视为零。\n'
     return HttpResponse(text,content_type='text/plain; charset=utf-8')

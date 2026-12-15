@@ -44,7 +44,7 @@ class BridgeImportTests(TestCase):
         self.assertEqual(self.client.get('/articles/bridge-0101/').status_code, 404)
         self.assertEqual(self.client.get('/article-images/bridge-0101/').status_code, 404)
         self.assertNotContains(self.client.get('/sitemap.xml'), '/articles/bridge-0101/')
-        self.assertNotContains(self.client.get('/resources/?type=bridges'), '打开桥涵节点导读')
+        self.assertNotContains(self.client.get('/resources/?type=bridges', follow=True), '打开桥涵节点导读')
 
     def test_image_mapping_and_repeat_preserve_admin_changes(self):
         self.import_bridges(publish=True)
@@ -89,7 +89,7 @@ class BridgeImportTests(TestCase):
         self.assertEqual(len(set(links)), 72)
         for url in links:
             self.assertTrue(Article.objects.filter(slug=url.split('/')[2], published=True).exists())
-        library = self.client.get('/resources/?type=bridges')
+        library = self.client.get('/resources/?type=bridges', follow=True)
         self.assertContains(library, '打开桥涵节点导读')
         self.assertEqual(library.context['page'].paginator.count, 73)
         expected = sum('georgia' in e['countries'] for e in self.catalog['entries'])
@@ -97,7 +97,7 @@ class BridgeImportTests(TestCase):
         self.assertGreater(expected, 0)
         self.assertEqual(filtered.context['page'].paginator.count, expected)
         self.assertNotContains(filtered, '打开桥涵节点导读')
-        self.assertNotContains(self.client.get('/resources/?type=knowledge'), '打开桥涵节点导读')
+        self.assertNotContains(self.client.get('/resources/?type=knowledge', follow=True), '打开桥涵节点导读')
         self.assertEqual(self.client.get('/resources/?type=bridges&q=PRIVATE BRIDGE').context['page'].paginator.count, 0)
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn')
         for item in Article.objects.all():

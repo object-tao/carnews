@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh anonymised truck crawler and AI referral counts
+
+[Timer]
+OnCalendar=*-*-* 03,15:37:00 Asia/Shanghai
+Persistent=true
+Unit=kunteng-truck-traffic.service
+
+[Install]
+WantedBy=timers.target

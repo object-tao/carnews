@@ -87,12 +87,24 @@ def render_question(request, item, preview=False):
     if item.reviewed_on: faq_schema['lastReviewed'] = item.reviewed_on.isoformat()
     references = list(item.references.all())
     if references: faq_schema['citation'] = [ref.url for ref in references]
+    from web.views import public_articles
+    from urllib.parse import urlsplit
+    price_slugs = []
+    for ref in references:
+        path = urlsplit(ref.url).path
+        if path.startswith('/articles/') and ref.url in (path, absolute(path)):
+            price_slugs.append(path.rstrip('/').split('/')[-1])
+    price_source = public_articles().filter(
+        kind='news', category='参考运价', quote_date__isnull=False, slug__in=price_slugs,
+    ).order_by('-quote_date', '-pk').first()
     related = item.related_questions.public().exclude(pk=item.pk)
     if not related.exists(): related = Question.objects.public().filter(category=item.category).exclude(pk=item.pk)
     response = render(request, 'faq/detail.html', {
         'item': item, 'title': item.seo_title or item.question, 'description': item.description,
         'keywords': item.seo_keywords, 'canonical': absolute(item.get_absolute_url()),
         'answer_html': answer_html, 'schema': schema_json(schema), 'preview': preview, 'noindex': preview,
+        'price_source': price_source,
+        'historical_price': bool(price_source and price_source.quote_date < timezone.localdate()),
         'references': references, 'related_questions': related[:6],
         'related_routes': item.related_routes.filter(published=True),
         'related_resources': item.related_resources.filter(published=True, published_at__lte=timezone.now()),

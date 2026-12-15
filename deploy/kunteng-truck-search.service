@@ -1,0 +1,18 @@
+[Unit]
+Description=Audit the truck sitemap and notify engines of public changes
+After=network-online.target kunteng-truck.service
+
+[Service]
+Type=oneshot
+User=kunteng-web
+Group=kunteng-web
+WorkingDirectory=/opt/kunteng-truck/current
+EnvironmentFile=/opt/kunteng-truck/shared/app.env
+ExecStart=/opt/kunteng-truck/current/.venv/bin/python manage.py sync_search --submit
+TimeoutStartSec=6min
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/kunteng-truck/shared/data

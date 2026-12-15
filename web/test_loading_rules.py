@@ -57,7 +57,7 @@ class LoadingRulesTests(TestCase):
         self.load()
         self.assertFalse(Article.objects.filter(published=True).exists())
         self.assertEqual(self.client.get('/articles/heavy-cargo-handbook/').status_code, 404)
-        self.assertNotContains(self.client.get('/resources/?type=heavy-cargo'), '打开大件配载导读')
+        self.assertNotContains(self.client.get('/resources/?type=heavy-cargo', follow=True), '打开大件配载导读')
         self.assertNotContains(self.client.get('/sitemap.xml'), '/articles/heavy-cargo-handbook/')
 
     def test_public_pages_metadata_links_filters_and_original_privacy(self):
@@ -76,11 +76,11 @@ class LoadingRulesTests(TestCase):
                 if url.strip('/').split('/')[-1] in {'heavy-haul-handbook','vehicle-handbook','bridge-handbook'}:
                     continue
                 self.assertEqual(self.client.get(url).status_code, 200, url)
-        library = self.client.get('/resources/?type=heavy-cargo')
+        library = self.client.get('/resources/?type=heavy-cargo', follow=True)
         self.assertContains(library, '大件知识')
         self.assertContains(library, '打开大件配载导读')
         self.assertEqual(library.context['page'].paginator.count, 31)
-        self.assertNotContains(self.client.get('/resources/?type=knowledge'), '打开大件配载导读')
+        self.assertNotContains(self.client.get('/resources/?type=knowledge', follow=True), '打开大件配载导读')
         filtered = self.client.get('/resources/', {'type':'heavy-cargo', 'country':'uzbekistan'})
         self.assertEqual(filtered.context['page'].paginator.count, 2)
         self.assertNotContains(filtered, '打开大件配载导读')

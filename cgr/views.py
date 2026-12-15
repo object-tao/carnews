@@ -116,7 +116,23 @@ def dashboard(request):
     params = request.GET.copy()
     params.pop('history_page', None)
     history=public_page(articles,request.GET.get('history_page'),10)
+    highlights = []
+    if history.number == 1 and not (q or country or source or selected):
+        for key, label, meaning in [
+            ('europe', '白俄罗斯出境至欧盟', '通报时点的货车排队量。过境量须另看统计时段。'),
+            ('horgos', '霍尔果斯口岸', '当日车辆预约与放行汇总，分别统计整车与重车。'),
+            ('cgr', '哈萨克斯坦与周边口岸', '按方向、预约日期和档位查看名额，不能据此推算通行量。'),
+        ]:
+            field = key + '_report'
+            row = articles.filter(**{field + '__isnull': False}).select_related(field + '__run').first()
+            if not row:
+                continue
+            run = getattr(row, field).run
+            stamp = run.fetched_at if key == 'europe' else run.started_at
+            highlights.append({'key': key, 'label': label, 'meaning': meaning, 'row': row, 'stamp': stamp,
+                               'stale': not stamp or stamp < timezone.now() - timedelta(hours=36)})
     return render(request, 'cgr/dashboard.html', {
+        'highlights': highlights,
         'title': '口岸动态：欧洲入境排队、霍尔果斯车辆与哈萨克斯坦预约日报',
         'description': '按国家、来源和日期查阅口岸汇总文章，了解欧洲入境排队、霍尔果斯车辆预约与放行及哈萨克斯坦口岸预约概况。',
         'history': history,'canonical':canonical(request,['source','country','date','q','history_page']),'noindex':bool(source or country or selected or q or not history.paginator.count),

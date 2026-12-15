@@ -1,0 +1,18 @@
+[Unit]
+Description=Aggregate only the truck virtual host logs, including rotated archives
+After=network-online.target kunteng-truck.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kunteng-truck/current
+EnvironmentFile=/opt/kunteng-truck/shared/app.env
+# Only the fixed log reader needs privileged file access. Drop UID, GID and
+# supplemental groups before executing the project's Python interpreter.
+ExecStart=/bin/bash -peo pipefail -c 'shopt -s nullglob; { /usr/bin/gzip -cdf -- /var/log/nginx/truck.diwuzhou.cn.access.log{,[.]1,[.][1-9].gz,[.]1[0-6].gz} && echo END-TRUCK-LOGS; } | /usr/bin/setpriv --reuid=kunteng-web --regid=kunteng-web --clear-groups /opt/kunteng-truck/current/.venv/bin/python manage.py analyse_search'
+TimeoutStartSec=5min
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/kunteng-truck/shared/data
