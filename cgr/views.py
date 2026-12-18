@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from .catalog import COUNTRIES, SOURCE_URL
 from .models import Checkpoint, CollectionRun, DailyReport
+from .posters import reservation_cards
 
 
 def public_reports():
@@ -147,6 +148,11 @@ def detail(request, report):
     try: context = report_context(request, report)
     except ValueError: return HttpResponseBadRequest('筛选参数无效。')
     item = report.article
+    if not context['is_preview']:
+        context['reservation_cards'] = reservation_cards(
+            report, context['groups'], context['dates'],
+            filtered=any(context[k] for k in ('country', 'selected_port', 'q', 'selected_day')),
+        )
     schema = {'@context': 'https://schema.org', '@type': 'Article', 'headline': item.title,
               'description': item.summary, 'datePublished': item.published_at.isoformat() if item.published_at else None,
               'dateModified': item.updated_at.isoformat(), 'inLanguage': 'zh-CN', 'articleSection': '口岸动态',

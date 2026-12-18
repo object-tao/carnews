@@ -68,7 +68,7 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
       stroke(1130, y, 1524, y, '#BAC7D8', 3);
     }
     const divider = showLogo ? 1172 : 714;
-    text(d.metrics ? '报告日期' : '报价日期', divider - 30, y, 36, 600, blue, cn, 'right', 1);
+    text(d.prices ? '报价日期' : '报告日期', divider - 30, y, 36, 600, blue, cn, 'right', 1);
     stroke(divider, y - 24, divider, y + 24, red, 5);
     text(meta.date.replaceAll('-', '.'), divider + 353, y, 56, 790, blue, en, 'right', 0, 321);
   }
@@ -122,8 +122,15 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     const primary = night ? paper : blue,
       secondary = night ? '#C7D4EA' : '#3B4D6A';
     box(0, 2020, 1600, 380, night ? deep : paper);
-    const headline = d.metrics ? '数据来源：中国电子口岸' : '含运费及境外转关费用';
-    const note = d.metrics ? '数据截至北京时间 ' + d.as_of : '本期价格仅供参考，订车前请重新确认。';
+    let headline = '含运费及境外转关费用';
+    let note = '本期价格仅供参考，订车前请重新确认。';
+    if (d.metrics) {
+      headline = '数据来源：中国电子口岸';
+      note = '数据截至北京时间 ' + d.as_of;
+    } else if (d.day) {
+      headline = '数据来源：CarGoRuqsat';
+      note = '北京时间 ' + d.captured + ' 采集，名额以源站为准。';
+    }
     if (!showLink) {
       text(headline, 800, 2150, 60, 790, primary, cn, 'center');
       text(note, 800, 2266, 48, 520, secondary, cn, 'center');
@@ -145,6 +152,17 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     const height = Math.round((1600 * pic.naturalHeight) / pic.naturalWidth);
     c.drawImage(pic, 0, y, 1600, height);
     return y + height;
+  }
+  if (d.day) {
+    box(0, 0, 1600, 2400, paper);
+    brand(90);
+    const start = text('哈萨克斯坦', 76, 244, 114, 900, blue);
+    text('口岸预约日报', start + 96, 244, 114, 900, red);
+    banner(1402, 244, 122);
+    landscape(344);
+    drawReservations(d, { box, text, stroke });
+    foot(true);
+    return canvas;
   }
   if (d.metrics) {
     box(0, 0, 1600, 2400, paper);
@@ -357,5 +375,144 @@ function drawReleaseStats({ metrics, vehicle_types: vehicles, cargo_types: cargo
       text(item.share + '%', 1524, y, 44, 620, muted, en, 'right', 0, 185);
     }
     text(item.value, cargo.show_shares ? 1288 : 1524, y, 57, 800, blue, en, 'right', 0, 187);
+  });
+}
+
+const stateLabels = { available: '有名额', full: '零名额', holiday: '休息日', not_open: '未开放' };
+const states = Object.keys(stateLabels);
+const available = '#00776D';
+const muted = '#506586';
+const line = '#D4DEEB';
+
+function drawReservations(d, draw) {
+  const { blue, gold, paper } = pens;
+  const { box, text, stroke } = draw;
+  const summary = !!d.directions;
+  const detailed = d.size > 1 && !summary;
+  const from = summary ? 1080 : 845;
+
+  if (summary) {
+    box(0, 845, 1600, 235, blue);
+    states.forEach((key, i) => {
+      const x = 212 + i * 392;
+      if (i) stroke(x - 196, 896, x - 196, 1033, '#506886', 2);
+      text(stateLabels[key] + '节点', x, 908, 46, 670, '#DBEBFF', cn, 'center');
+      text(String(d.states[key] ?? 0), x, 1005, 92, 800, i === 0 ? gold : paper, en, 'center');
+    });
+  }
+
+  box(0, from, 1600, 116, summary ? paper : blue);
+  const heading = summary ? d.title + ' · ' + d.size + ' 个节点' : (d.filtered ? '筛选 · ' : '') + d.title;
+  text(heading, 76, from + 58, 58, 850, summary ? blue : paper, cn, 'left', 0, 876);
+  text('预约日 ' + d.day, 1524, from + 58, 48, 690, summary ? muted : gold, cn, 'right', 0, 527);
+  if (summary) {
+    const columns = [556, 795, 1008, 1227, 1444];
+    box(0, 1196, 1600, 94, '#EAF3FA');
+    text('对接方向', 76, 1243, 43, 730, muted);
+    ['节点数', ...Object.values(stateLabels)].forEach((name, i) =>
+      text(name, columns[i], 1243, 43, 730, muted, cn, 'center'),
+    );
+    const step = Math.min(165, 593 / d.directions.length);
+    d.directions.forEach((row, i) => {
+      const y = 1290 + (i + 0.5) * step;
+      if (i) stroke(76, y - step / 2, 1524, y - step / 2, line, 2);
+      text(row.name, 76, y, 50, 740, blue, cn, 'left', 0, 388);
+      [row.size, ...states.map((key) => row.states[key] ?? 0)].forEach((value, j) =>
+        text(String(value), columns[j], y, 59, 760, j === 1 ? available : blue, en, 'center'),
+      );
+    });
+  } else if (detailed) {
+    drawPorts(d, draw);
+  } else {
+    drawSinglePort(d, draw);
+  }
+
+  box(0, 1888, 1600, 132, '#EFF5FA');
+  text('预约日历  ' + d.start + ' 至 ' + d.end, 800, 1925, 37, 660, blue, cn, 'center');
+  const notice = summary
+    ? '有名额指至少一个档位可约，预约名额不代表排队车辆数或通关时长。'
+    : '最早可约限上方日历范围，— 表示无对应记录，零名额不代表口岸关闭。';
+  text(notice, 800, 1980, 36, 560, muted, cn, 'center', 0, 1450);
+}
+
+function drawPorts(d, { box, text, stroke }) {
+  const { blue, red } = pens;
+  const width = 900 / Math.max(d.tiers.length, 1);
+  box(0, 961, 1600, 122, '#EAF3FA');
+  text('口岸 / 节点', 76, 1022, 47, 720, blue);
+  if (!d.tiers.length) text('预约状态', 1080, 1022, 44, 720, blue, cn, 'center');
+  d.tiers.forEach((tier, j) => {
+    const x = 625 + j * width;
+    stroke(x, 978, x, 1870, line, 2);
+    text(tier + ' МРП', x + width / 2, 998, 45, 790, blue, en, 'center', 0, width - 40);
+    text('余量（个）', x + width * 0.24, 1053, 34, 650, muted, cn, 'center');
+    text('最早可约', x + width * 0.73, 1053, 34, 650, muted, cn, 'center');
+  });
+  const step = 796 / d.nodes.length;
+  d.nodes.forEach((node, i) => {
+    const y = 1083 + step * (i + 0.5);
+    if (i) stroke(76, y - step / 2, 1524, y - step / 2, line, 2);
+    const parts = node.name.split('—');
+    if (node.name.length > 12 && parts.length === 2) {
+      const offset = Math.min(24, step * 0.21);
+      text(parts[0] + '—', 76, y - offset, offset * 1.84, 730, blue, cn, 'left', 0, 526);
+      text(parts[1], 76, y + offset, offset * 1.84, 730, blue, cn, 'left', 0, 526);
+    } else text(node.name, 76, y, 49, 720, blue, cn, 'left', 0, 526);
+
+    if (!d.tiers.length) text(stateLabels[node.state], 1080, y, 45, 690, muted, cn, 'center');
+    d.tiers.forEach((tier, j) => {
+      const x = 625 + j * width;
+      const count = node.quotas[tier];
+      const value =
+        count === undefined
+          ? node.state === 'holiday' || node.state === 'not_open'
+            ? stateLabels[node.state]
+            : '—'
+          : String(count);
+      text(
+        value,
+        x + width * 0.24,
+        y,
+        count === undefined ? 40 : 56,
+        760,
+        count === undefined ? muted : count === 0 ? red : available,
+        count === undefined ? cn : en,
+        'center',
+        0,
+        width * 0.39,
+      );
+      text(node.earliest[tier] || '—', x + width * 0.73, y, 39, 660, blue, en, 'center', 0, width * 0.51);
+    });
+  });
+}
+
+function drawSinglePort(d, { box, text }) {
+  const { blue, red } = pens;
+  const node = d.nodes[0];
+  text(node.name, 800, 1100, 89, 840, blue, cn, 'center', 0, 1448);
+  text(
+    '预约状态 · ' + stateLabels[node.state],
+    800,
+    1224,
+    49,
+    700,
+    node.state === 'available' ? available : muted,
+    cn,
+    'center',
+  );
+  if (!d.tiers.length) {
+    text('所选日历范围内暂无开放档位', 800, 1510, 53, 640, muted, cn, 'center');
+    return;
+  }
+  box(76, 1340, 1448, 113, '#EAF3FA');
+  ['预约档位', '余量（个）', '最早可约'].forEach((t, i) =>
+    text(t, [315, 757, 1246][i], 1396, 48, 680, blue, cn, 'center'),
+  );
+  d.tiers.forEach((tier, i) => {
+    const y = 1560 + i * 180;
+    const count = node.quotas[tier];
+    text(tier + ' МРП', 315, y, 65, 750, blue, en, 'center', 0, 420);
+    text(String(count ?? '—'), 757, y, 80, 820, count === 0 ? red : available, en, 'center', 0, 380);
+    text(node.earliest[tier] || '—', 1246, y, 62, 720, blue, en, 'center', 0, 487);
   });
 }

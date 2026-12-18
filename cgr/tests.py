@@ -202,6 +202,7 @@ class CollectionTests(TestCase):
         self.client.force_login(user)
         preview = self.client.get(f'/border-reports/{report.pk}/preview/?preview=1')
         self.assertEqual(preview.status_code, 200)
+        self.assertNotContains(preview, 'id="cgr-posters"')
         self.assertEqual(preview['X-Robots-Tag'], 'noindex, nofollow')
         self.assertEqual(self.client.get(f'/border-reports/{report.pk}/export/csv/?preview=1').status_code, 200)
 
@@ -209,6 +210,45 @@ class CollectionTests(TestCase):
         CollectorSettings.objects.update(auto_publish=False)
         self.run_collection()
         self.assertFalse(DailyReport.objects.get().article.published)
+
+    def test_reservation_posters_use_selected_run_and_calendar_filters(self):
+        run = self.run_collection()
+        report = DailyReport.objects.get()
+        url = report.article.get_absolute_url()
+        response = self.client.get(url)
+        self.assertContains(response, 'id="cgr-posters"')
+        self.assertContains(response, 'id="rp-logo"')
+        self.assertContains(response, 'id="rp-link"')
+        self.assertNotContains(response, run.raw_path)
+        cards = response.context['reservation_cards']
+        self.assertEqual(len(cards), 9)
+        self.assertEqual(cards[0]['states'], {'full': 51})
+        self.assertEqual(cards[0]['day'], self.day.isoformat())
+        self.assertEqual(cards[1]['nodes'][0]['quotas'], {'1': 0, '100': 0})
+        self.assertEqual(cards[1]['nodes'][0]['earliest']['1'], (self.day + timedelta(days=3)).isoformat())
+        self.assertEqual(len({n['name'] for c in cards[1:] for n in c['nodes']}), 51)
+        filtered = self.client.get(url, {'country': 'ru'}).context['reservation_cards']
+        self.assertEqual([c['size'] for c in filtered], [30, 10, 10, 10])
+        self.assertTrue(filtered[0]['filtered'])
+        for offset, state in [(1, 'holiday'), (2, 'not_open'), (3, 'available')]:
+            day = (self.day + timedelta(days=offset)).isoformat()
+            selected = self.client.get(url, {'q':'都拉塔', 'day':day}).context['reservation_cards']
+            self.assertEqual(selected[0]['states'], {state: 1})
+            self.assertEqual(selected[1]['day'], day)
+            self.assertEqual(selected[1]['nodes'][0]['quotas'], {'1': 12, '100': 2} if offset == 3 else {})
+        self.assertNotContains(self.client.get(url, {'q': '无匹配口岸'}), 'id="cgr-posters"')
+
+    def test_extra_quota_tiers_preserved_over_year_boundary(self):
+        start = date(2025, 12, 30)
+        source = fixture(start).replace('за 100 МРП:', 'за 25 МРП: 0<br>за 100 МРП:')
+        run = collect(html=source, now=datetime(2025, 12, 31, 3, 10, tzinfo=BEIJING))
+        self.assertEqual(run.status, 'success', run.message)
+        url = DailyReport.objects.get().article.get_absolute_url()
+        cards = self.client.get(url, {'country': 'cn'}).context['reservation_cards']
+        self.assertEqual(cards[0]['day'], '2025-12-31')
+        self.assertEqual(cards[0]['states'], {'holiday': 5})
+        self.assertEqual([c['tiers'] for c in cards[1:]], [['1', '25'], ['100']])
+        self.assertEqual(cards[1]['nodes'][0]['earliest'], {'1':'2026-01-02', '25':None, '100':'2026-01-02'})
 
     def test_filters_exports_metadata_and_port_aliases(self):
         self.run_collection()

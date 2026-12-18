@@ -27,8 +27,15 @@
 .rp [hidden] {
   display: none !important;
 }
-#horgos-posters {
+#horgos-posters,
+#cgr-posters {
   margin: 0 0 28px;
+}
+#cgr-posters .rp-strip img {
+  object-position: 33% center;
+}
+.rp-reservations {
+  grid-column: 1 / -1;
 }
 #horgos-posters .rp-strip img {
   object-position: 70% center;
