@@ -2,7 +2,7 @@
 const pens = { blue: '#1A2757', deep: '#0B1838', red: '#C61D29', gold: '#FFCA58', paper: '#FFFFFF' };
 const cn = 'PosterSC, "Microsoft YaHei", "PingFang SC", sans-serif',
   en = 'PosterInter, sans-serif';
-export function ratePoster(d, meta, pic, logo, flag) {
+export function ratePoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
   const { blue, deep, red, gold, paper } = pens;
   const label = d.vehicle.replace(/([56]轴)$/, ' $1');
   const road = 'KHORGOS   /   ' + d.en;
@@ -64,10 +64,16 @@ export function ratePoster(d, meta, pic, logo, flag) {
     text('Quantum', x + 148, y + 31, 34, 760, blue, en, 'left', 1.6);
   }
   function brand(y) {
-    mark(77, y);
-    text('报价日期', 1142, y, 36, 600, blue, cn, 'right', 1);
-    stroke(1172, y - 24, 1172, y + 24, red, 5);
-    text(meta.date.replaceAll('-', '.'), 1525, y, 56, 790, blue, en, 'right', 0, 321);
+    if (showLogo) {
+      mark(77, y);
+    } else {
+      stroke(76, y, 470, y, '#BAC7D8', 3);
+      stroke(1130, y, 1524, y, '#BAC7D8', 3);
+    }
+    const divider = showLogo ? 1172 : 714;
+    text('报价日期', divider - 30, y, 36, 600, blue, cn, 'right', 1);
+    stroke(divider, y - 24, divider, y + 24, red, 5);
+    text(meta.date.replaceAll('-', '.'), divider + 353, y, 56, 790, blue, en, 'right', 0, 321);
   }
   function arrow(x, y, w, color) {
     const end = x + w;
@@ -119,11 +125,17 @@ export function ratePoster(d, meta, pic, logo, flag) {
     const primary = night ? paper : blue,
       secondary = night ? '#C7D4EA' : '#3B4D6A';
     box(0, 2020, 1600, 380, night ? deep : paper);
-    box(76, 2069, 9, 51, night ? '#F3444B' : red);
-    text('含运费及境外转关费用', 110, 2095, 48, 790, primary);
-    text('本期价格仅供参考，订车前请重新确认。', 76, 2175, 41, 520, secondary);
-    text('truck.diwuzhou.cn', 76, 2313, 40, 730, primary, en);
-    text('车辆配图由 AI 生成', 76, 2250, 31, 500, secondary);
+    const fees = '含运费及境外转关费用';
+    const note = '本期价格仅供参考，订车前请重新确认。';
+    if (!showLink) {
+      text(fees, 800, 2150, 60, 790, primary, cn, 'center');
+      text(note, 800, 2266, 48, 520, secondary, cn, 'center');
+      return;
+    }
+    box(76, 2087, 9, 51, night ? '#F3444B' : red);
+    text(fees, 110, 2113, 48, 790, primary);
+    text(note, 76, 2210, 41, 520, secondary);
+    text('truck.diwuzhou.cn', 76, 2307, 40, 730, primary, en);
     text('扫码查阅', 1130, 2184, 39, 680, primary, cn, 'right', 1);
     text('本期原文', 1130, 2240, 39, 680, primary, cn, 'right', 1);
     qr(1165, 2030);

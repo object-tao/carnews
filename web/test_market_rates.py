@@ -57,6 +57,8 @@ class MarketReportTests(TestCase):
         self.assertContains(response,'property="og:title"')
         self.assertContains(response,'href="/prices/"')
         self.assertContains(response, 'id="rp-open"')
+        self.assertContains(response, '<input id="rp-logo" type="checkbox" checked>', html=True)
+        self.assertContains(response, '<input id="rp-link" type="checkbox" checked>', html=True)
         self.assertContains(response, 'data-date="2026-11-04"')
         cards = response.context['rate_cards']
         self.assertEqual(len(cards), 30)

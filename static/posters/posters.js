@@ -7,6 +7,7 @@ const dialog = $('dialog'),
   vehicle = $('vehicle'),
   art = $('art');
 const formats = ['png', 'jpg'];
+const displayOptions = () => ({ showLogo: $('logo').checked, showLink: $('link').checked });
 const filename = (card) => config.date + '_霍尔果斯至' + card.country + '_' + card.vehicle;
 const byCountry = () => cards.filter((card) => card.code === country.value);
 const message = (text) => {
@@ -47,14 +48,14 @@ function encode(canvas, format) {
     );
   });
 }
-async function generate(card, types) {
+async function generate(card, types, options) {
   if (!resources)
     resources = prepare().catch((err) => {
       resources = null;
       throw err;
     });
   const [assets, pic, flag] = await Promise.all([resources, image(card.image), image(card.flag)]);
-  const canvas = assets.renderer.ratePoster(card, assets.meta, pic, assets.logo, flag);
+  const canvas = assets.renderer.ratePoster(card, assets.meta, pic, assets.logo, flag, options);
   try {
     const files = {};
     for (const type of types) files[type] = await encode(canvas, type);
@@ -81,7 +82,7 @@ function clearPreview() {
 
 function busy(state) {
   for (const id of ['country-zip', 'all', 'format']) $(id).disabled = state;
-  for (const id of ['country', 'vehicle']) $(id).disabled = !!job;
+  for (const id of ['country', 'vehicle', 'logo', 'link']) $(id).disabled = !!job;
   $('stop').hidden = !job;
 }
 
@@ -96,7 +97,7 @@ async function select() {
   $('caption').textContent = card.prices.length + ' 城 · 美元/车 · 1600 × 2400 像素';
   message('');
   try {
-    const files = await generate(card, formats);
+    const files = await generate(card, formats, displayOptions());
     if (ticket !== version) return;
     for (const type of formats) {
       const link = $(type);
@@ -148,6 +149,7 @@ async function archive(list, scope) {
   job = token;
   busy(true);
   const choice = $('format').value;
+  const options = displayOptions();
   const types = choice === 'both' ? formats : [choice];
   const chunks = [];
   try {
@@ -159,7 +161,7 @@ async function archive(list, scope) {
     for (const [i, card] of list.entries()) {
       if (job !== token) return;
       message('正在打包 ' + (i + 1) + ' / ' + list.length + ' · ' + card.country + ' ' + card.vehicle);
-      const files = await generate(card, types);
+      const files = await generate(card, types, options);
       if (job !== token) return;
       for (const type of types) {
         const entry = new vendor.ZipPassThrough(filename(card) + '.' + type);
@@ -195,6 +197,8 @@ async function archive(list, scope) {
 for (const [code, name] of new Map(cards.map((c) => [c.code, c.country]))) country.add(new Option(name, code));
 country.onchange = chooseCountry;
 vehicle.onchange = select;
+$('logo').onchange = select;
+$('link').onchange = select;
 $('open').onclick = () => {
   dialog.showModal();
   dialog.scrollTop = 0;
