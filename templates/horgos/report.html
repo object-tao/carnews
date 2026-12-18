@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load static %}
-{% block styles %}<link rel="stylesheet" href="{% static 'horgos-report.css' %}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'horgos-report.css' %}"><link rel="stylesheet" href="{% static 'posters/posters.css' %}">{% endblock %}
 {% block content %}
 <section class="page-head article-head horgos-head">
   <div class="article-container">
@@ -11,6 +11,7 @@
   </div>
 </section>
 <article class="article-container horgos-report" aria-label="霍尔果斯口岸放行数据报告">
+  {% include "poster-dialog.html" with poster_title="口岸放行海报" poster_date=horgos_report.date %}
   <section aria-labelledby="horgos-overview">
     <div class="horgos-section-heading"><div><span class="horgos-overline">DAILY OVERVIEW</span><h2 id="horgos-overview">当日车辆概况</h2></div><div class="horgos-asof">数据截至 <strong>{{ run.finished_at|date:'H:i:s' }}</strong><span>北京时间 · {{ horgos_report.date|date:'Y-m-d' }}</span></div></div>
     <dl class="horgos-metrics">
@@ -43,4 +44,8 @@
   <a class="text-link horgos-back" href="{% url 'border-updates' %}">查看其他口岸日报 →</a>
 </article>
 {% endblock %}
-{% block scripts %}<script type="application/ld+json">{{ schema|safe }}</script>{% endblock %}
+{% block scripts %}
+{{ report_card|json_script:'report-card' }}
+<script type="module" src="{% static 'posters/posters.js' %}"></script>
+<script type="application/ld+json">{{ schema|safe }}</script>
+{% endblock %}

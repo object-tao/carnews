@@ -27,6 +27,25 @@
 .rp [hidden] {
   display: none !important;
 }
+#horgos-posters {
+  margin: 0 0 28px;
+}
+#horgos-posters .rp-strip img {
+  object-position: 70% center;
+}
+.rp-report-meta {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: #536284;
+}
+@media (min-width: 781px) {
+  #horgos-posters .rp-body {
+    grid-template-rows: 1fr 2fr;
+  }
+  #horgos-posters .rp-fields {
+    align-self: end;
+  }
+}
 .rp-strip,
 .rp-top,
 .rp-batch label {

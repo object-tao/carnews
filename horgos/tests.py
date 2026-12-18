@@ -1,3 +1,4 @@
+import json
 from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -57,6 +58,19 @@ class HorgosTests(TestCase):
         self.assertContains(rendered, '<dt>整车预约</dt>', html=True)
         self.assertContains(rendered, '<dt>跨境电商（清单模式）</dt>', html=True)
         self.assertContains(rendered, 'horgos-metric-release')
+        self.assertContains(rendered, 'id="horgos-posters"')
+        self.assertContains(rendered, 'id="rp-logo"')
+        self.assertContains(rendered, 'id="rp-link"')
+        self.assertNotContains(rendered, 'id="rp-country"')
+        self.assertNotContains(rendered, 'id="rp-vehicle"')
+        poster = json.loads(rendered.content.decode().split('<script id="report-card" type="application/json">')[1].split('</script>')[0])
+        self.assertEqual(set(poster), {'metrics', 'vehicle_types', 'cargo_types', 'as_of'})
+        self.assertEqual(poster['as_of'], '10:02:00')
+        self.assertEqual([m['value'] for m in poster['metrics']], ['8', '10', '18', '20'])
+        self.assertEqual(poster['vehicle_types'], rendered.context['vehicle_types'])
+        self.assertEqual(poster['cargo_types'], rendered.context['cargo_types'])
+        self.assertFalse(poster['cargo_types']['show_shares'])
+        self.assertTrue(poster['vehicle_types']['show_shares'])
         for url in [article.get_absolute_url(), article.get_absolute_url()+'?preview=1&format=csv&details=1', '/news/border-updates/', '/sitemap.xml']:
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)

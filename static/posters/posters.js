@@ -1,14 +1,19 @@
-const root = document.getElementById('rate-posters');
+const root = document.querySelector('[data-poster-cards]');
 const $ = (id) => document.getElementById('rp-' + id);
-const cards = JSON.parse(document.getElementById('rate-cards').textContent);
 const config = root.dataset;
+const isReport = config.posterCards === 'report-card';
+const data = JSON.parse(document.getElementById(config.posterCards).textContent);
+const cards = isReport ? [{ ...data, image: root.querySelector('.rp-strip img').src }] : data;
 const dialog = $('dialog'),
   country = $('country'),
   vehicle = $('vehicle'),
   art = $('art');
 const formats = ['png', 'jpg'];
 const displayOptions = () => ({ showLogo: $('logo').checked, showLink: $('link').checked });
-const filename = (card) => config.date + '_霍尔果斯至' + card.country + '_' + card.vehicle;
+const filename = (card) =>
+  isReport
+    ? '霍尔果斯口岸【' + config.date + '】放行报告'
+    : config.date + '_霍尔果斯至' + card.country + '_' + card.vehicle;
 const byCountry = () => cards.filter((card) => card.code === country.value);
 const message = (text) => {
   $('status').textContent = text;
@@ -54,8 +59,12 @@ async function generate(card, types, options) {
       resources = null;
       throw err;
     });
-  const [assets, pic, flag] = await Promise.all([resources, image(card.image), image(card.flag)]);
-  const canvas = assets.renderer.ratePoster(card, assets.meta, pic, assets.logo, flag, options);
+  const [assets, pic, flag] = await Promise.all([
+    resources,
+    image(card.image),
+    card.flag ? image(card.flag) : null,
+  ]);
+  const canvas = assets.renderer.renderPoster(card, assets.meta, pic, assets.logo, flag, options);
   try {
     const files = {};
     for (const type of types) files[type] = await encode(canvas, type);
@@ -81,20 +90,21 @@ function clearPreview() {
 }
 
 function busy(state) {
-  for (const id of ['country-zip', 'all', 'format']) $(id).disabled = state;
-  for (const id of ['country', 'vehicle', 'logo', 'link']) $(id).disabled = !!job;
+  for (const id of ['country-zip', 'all', 'format']) if ($(id)) $(id).disabled = state;
+  for (const id of ['country', 'vehicle', 'logo', 'link']) if ($(id)) $(id).disabled = !!job;
   $('stop').hidden = !job;
 }
 
 async function select() {
   const ticket = ++version;
-  const card = byCountry()[vehicle.selectedIndex];
+  const card = isReport ? cards[0] : byCountry()[vehicle.selectedIndex];
   clearPreview();
   busy(true);
   $('retry').hidden = true;
   $('wait').hidden = false;
   $('wait').textContent = '正在生成海报…';
-  $('caption').textContent = card.prices.length + ' 城 · 美元/车 · 1600 × 2400 像素';
+  $('caption').textContent =
+    (isReport ? '放行与预约汇总' : card.prices.length + ' 城 · 美元/车') + ' · 1600 × 2400 像素';
   message('');
   try {
     const files = await generate(card, formats, displayOptions());
@@ -104,7 +114,9 @@ async function select() {
       link.href = URL.createObjectURL(files[type]);
       link.download = filename(card) + '.' + type;
     }
-    art.alt = '霍尔果斯至' + card.country + ' ' + card.vehicle + ' ' + config.date + ' 整车运价海报';
+    art.alt = isReport
+      ? filename(card)
+      : '霍尔果斯至' + card.country + ' ' + card.vehicle + ' ' + config.date + ' 整车运价海报';
     art.src = $('jpg').href;
     await art.decode();
     if (ticket !== version) return;
@@ -148,7 +160,7 @@ async function archive(list, scope) {
   const token = {};
   job = token;
   busy(true);
-  const choice = $('format').value;
+  const choice = isReport ? 'both' : $('format').value;
   const options = displayOptions();
   const types = choice === 'both' ? formats : [choice];
   const chunks = [];
@@ -160,8 +172,12 @@ async function archive(list, scope) {
     });
     for (const [i, card] of list.entries()) {
       if (job !== token) return;
-      message('正在打包 ' + (i + 1) + ' / ' + list.length + ' · ' + card.country + ' ' + card.vehicle);
-      const files = await generate(card, types, options);
+      message(
+        isReport
+          ? '正在打包报告海报…'
+          : '正在打包 ' + (i + 1) + ' / ' + list.length + ' · ' + card.country + ' ' + card.vehicle,
+      );
+      const files = isReport ? preview : await generate(card, types, options);
       if (job !== token) return;
       for (const type of types) {
         const entry = new vendor.ZipPassThrough(filename(card) + '.' + type);
@@ -173,7 +189,9 @@ async function archive(list, scope) {
     zip.end();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob(chunks, { type: 'application/zip' }));
-    link.download = config.date + '_霍尔果斯_' + scope + '_运价海报_' + choice + '.zip';
+    link.download = isReport
+      ? filename(list[0]) + '.zip'
+      : config.date + '_霍尔果斯_' + scope + '_运价海报_' + choice + '.zip';
     link.textContent = '重新下载 ZIP';
     message('已生成 ' + list.length + ' 张海报。');
     $('status').append(link);
@@ -184,7 +202,7 @@ async function archive(list, scope) {
     }, 120000);
   } catch (error) {
     if (job !== token) return;
-    message('打包未完成，请重试或分国家下载 JPG。');
+    message('打包未完成，请重试或单独下载 JPG。');
     console.error(error);
   } finally {
     if (job === token) {
@@ -194,15 +212,20 @@ async function archive(list, scope) {
   }
 }
 
-for (const [code, name] of new Map(cards.map((c) => [c.code, c.country]))) country.add(new Option(name, code));
-country.onchange = chooseCountry;
-vehicle.onchange = select;
+if (!isReport) {
+  for (const [code, name] of new Map(cards.map((c) => [c.code, c.country])))
+    country.add(new Option(name, code));
+  country.onchange = chooseCountry;
+  vehicle.onchange = select;
+  $('country-zip').onclick = () => archive(byCountry(), byCountry()[0].country);
+}
 $('logo').onchange = select;
 $('link').onchange = select;
 $('open').onclick = () => {
   dialog.showModal();
   dialog.scrollTop = 0;
-  chooseCountry();
+  if (isReport) select();
+  else chooseCountry();
 };
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => {
@@ -226,7 +249,6 @@ $('stop').onclick = () => {
   message('已取消打包。');
 };
 $('all').onclick = () => archive(cards, '全部');
-$('country-zip').onclick = () => archive(byCountry(), byCountry()[0].country);
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': preview.png })]);

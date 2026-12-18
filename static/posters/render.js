@@ -2,11 +2,8 @@
 const pens = { blue: '#1A2757', deep: '#0B1838', red: '#C61D29', gold: '#FFCA58', paper: '#FFFFFF' };
 const cn = 'PosterSC, "Microsoft YaHei", "PingFang SC", sans-serif',
   en = 'PosterInter, sans-serif';
-export function ratePoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
+export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
   const { blue, deep, red, gold, paper } = pens;
-  const label = d.vehicle.replace(/([56]轴)$/, ' $1');
-  const road = 'KHORGOS   /   ' + d.en;
-  const count = d.prices.length;
   const canvas = document.createElement('canvas');
   canvas.width = 1600;
   canvas.height = 2400;
@@ -71,7 +68,7 @@ export function ratePoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
       stroke(1130, y, 1524, y, '#BAC7D8', 3);
     }
     const divider = showLogo ? 1172 : 714;
-    text('报价日期', divider - 30, y, 36, 600, blue, cn, 'right', 1);
+    text(d.metrics ? '报告日期' : '报价日期', divider - 30, y, 36, 600, blue, cn, 'right', 1);
     stroke(divider, y - 24, divider, y + 24, red, 5);
     text(meta.date.replaceAll('-', '.'), divider + 353, y, 56, 790, blue, en, 'right', 0, 321);
   }
@@ -125,15 +122,15 @@ export function ratePoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     const primary = night ? paper : blue,
       secondary = night ? '#C7D4EA' : '#3B4D6A';
     box(0, 2020, 1600, 380, night ? deep : paper);
-    const fees = '含运费及境外转关费用';
-    const note = '本期价格仅供参考，订车前请重新确认。';
+    const headline = d.metrics ? '数据来源：中国电子口岸' : '含运费及境外转关费用';
+    const note = d.metrics ? '数据截至北京时间 ' + d.as_of : '本期价格仅供参考，订车前请重新确认。';
     if (!showLink) {
-      text(fees, 800, 2150, 60, 790, primary, cn, 'center');
+      text(headline, 800, 2150, 60, 790, primary, cn, 'center');
       text(note, 800, 2266, 48, 520, secondary, cn, 'center');
       return;
     }
     box(76, 2087, 9, 51, night ? '#F3444B' : red);
-    text(fees, 110, 2113, 48, 790, primary);
+    text(headline, 110, 2113, 48, 790, primary);
     text(note, 76, 2210, 41, 520, secondary);
     text('truck.diwuzhou.cn', 76, 2307, 40, 730, primary, en);
     text('扫码查阅', 1130, 2184, 39, 680, primary, cn, 'right', 1);
@@ -149,6 +146,19 @@ export function ratePoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     c.drawImage(pic, 0, y, 1600, height);
     return y + height;
   }
+  if (d.metrics) {
+    box(0, 0, 1600, 2400, paper);
+    brand(90);
+    const start = text('霍尔果斯口岸', 82, 242, 140, 900, blue);
+    text('放行报告', start + 118, 242, 140, 900, red);
+    landscape(344);
+    drawReleaseStats(d, { box, text, stroke });
+    foot(true);
+    return canvas;
+  }
+  const label = d.vehicle.replace(/([56]轴)$/, ' $1');
+  const road = 'KHORGOS   /   ' + d.en;
+  const count = d.prices.length;
   if (count >= 3 && count <= 9) {
     const night = '#0D2045';
     box(0, 0, 1600, 2400, night);
@@ -294,4 +304,58 @@ export function ratePoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     foot();
   }
   return canvas;
+}
+
+function drawReleaseStats({ metrics, vehicle_types: vehicles, cargo_types: cargo }, { box, text, stroke }) {
+  const { blue, red, gold, paper } = pens;
+  const muted = '#526884';
+  const track = '#E4EBF4';
+  box(0, 853, 1600, 239, blue);
+  metrics.forEach((metric, i) => {
+    const x = 212 + 392 * i;
+    if (i) stroke(x - 196, 904, x - 196, 1042, '#53648A', 2);
+    text(metric.label, x, 920, 48, 650, '#E5EFFF', cn, 'center');
+    const ink = metric.kind === 'release' ? gold : paper;
+    const width = text(metric.value, x - 22, 1019, 90, 800, ink, en, 'center', 0, 292);
+    text('辆', x - 12 + width / 2, 1036, 34, 600, ink);
+  });
+
+  function heading(label, section, y) {
+    box(76, y - 28, 11, 56, red);
+    text(label, 115, y, 59, 850, blue);
+    const note = !section.consistent
+      ? '分项合计与放行总数不一致，暂不显示占比'
+      : section.empty
+        ? '放行总数为零，暂无占比'
+        : '按放行量统计';
+    text(note + ' · 单位：辆', 1524, y, 36, 570, section.consistent ? muted : red, cn, 'right', 0, 925);
+  }
+
+  heading('整车出境类型', vehicles, 1168);
+  vehicles.items.forEach((item, i) => {
+    const x = 76 + i * 762;
+    box(x, 1255, 26, 26, i ? red : blue);
+    text(item.label, x + 51, 1268, 49, 700, blue);
+    text(item.value, x + (vehicles.show_shares ? 470 : 684), 1268, 66, 790, blue, en, 'right', 0, 299);
+    if (vehicles.show_shares) text(item.share + '%', x + 684, 1268, 48, 680, muted, en, 'right', 0, 195);
+  });
+  box(76, 1334, 1448, 22, track);
+  if (vehicles.show_shares) {
+    const first = Math.round((1448 * Number(vehicles.items[0].width)) / 100);
+    box(76, 1334, first, 22, blue);
+    box(76 + first, 1334, 1448 - first, 22, red);
+  }
+
+  heading('重车货类分布', cargo, 1438);
+  cargo.items.forEach((item, i) => {
+    const y = 1534 + 86 * i;
+    if (i) stroke(76, y - 43, 1524, y - 43, track, 2);
+    text(item.label, 76, y, 48, 680, blue, cn, 'left', 0, 516);
+    if (cargo.show_shares) {
+      box(635, y - 10, 440, 20, track);
+      box(635, y - 10, (440 * Number(item.width)) / 100, 20, blue);
+      text(item.share + '%', 1524, y, 44, 620, muted, en, 'right', 0, 185);
+    }
+    text(item.value, cargo.show_shares ? 1288 : 1524, y, 57, 800, blue, en, 'right', 0, 187);
+  });
 }

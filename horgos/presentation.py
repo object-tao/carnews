@@ -1,6 +1,6 @@
 """Public report graphics use only the report's own validated aggregate snapshot."""
 from django.http import Http404
-from .client import CATEGORIES
+from .client import BEIJING, CATEGORIES
 
 
 def breakdown(items, total):
@@ -30,9 +30,13 @@ def report_context(report):
     ]
     vehicle_types = [('自驾', counts['commercialNumRelease']), ('笼车', counts['longCarNumRelease'])]
     cargo_types = sorted([(name, counts['categories'][name]) for name in CATEGORIES], key=lambda row: -row[1])
-    return {
-        'horgos_report': report, 'run': run,
+    # Only pass public, formatted totals to the browser. Never serialize the run or raw response.
+    aggregates = {
         'metrics': [{'key': key, 'label': label, 'value': f'{counts[key]:,}', 'kind': kind} for key, label, kind in metrics],
         'vehicle_types': breakdown(vehicle_types, counts['commercialReleaseNum']),
         'cargo_types': breakdown(cargo_types, counts['heavyReleaseNum']),
+    }
+    return {
+        'horgos_report': report, 'run': run, **aggregates,
+        'report_card': {**aggregates, 'as_of': run.finished_at.astimezone(BEIJING).strftime('%H:%M:%S')},
     }
