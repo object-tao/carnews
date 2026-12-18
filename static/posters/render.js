@@ -143,8 +143,7 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     text('扫码查阅', 1130, 2184, 39, 680, primary, cn, 'right', 1);
     text('本期原文', 1130, 2240, 39, 680, primary, cn, 'right', 1);
     // Keep the bilateral poster QR legible when messaging apps downsample the full sheet.
-    if (d.china) qr(1164, 2029);
-    else qr(1165, 2030);
+    qr(d.china ? 1164 : 1165, 2030);
   }
   function units(y, color, anchor = 1522, sz = 43) {
     const width = text('美元 / 车', anchor, y, sz, 700, color, cn, 'right', 1);
