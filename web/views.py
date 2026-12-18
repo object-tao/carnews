@@ -168,6 +168,11 @@ def article(request,slug):
     context.update(breadcrumbs=crumbs,breadcrumb_schema=breadcrumb_schema(crumbs),historical_rate=item.category=='参考运价' and item.quote_date and item.quote_date<timezone.localdate())
     if item.image: context['share_image']=schema['image']
     template='article.html'
+    if item.kind == 'news' and item.category == '参考运价' and item.quote_date and item.body_format == 'markdown':
+        from .rate_posters import poster_catalog
+        from .templatetags.content import article_body
+        context['market_html'] = article_body(item)
+        context['rate_cards'] = poster_catalog(context['market_html'], item.quote_date)
     if hasattr(item, 'horgos_report'):
         from horgos.presentation import report_context
         context.update(report_context(item.horgos_report))

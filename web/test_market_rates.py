@@ -56,6 +56,11 @@ class MarketReportTests(TestCase):
         self.assertContains(response,'name="keywords"')
         self.assertContains(response,'property="og:title"')
         self.assertContains(response,'href="/prices/"')
+        self.assertContains(response, 'id="rp-open"')
+        self.assertContains(response, 'data-date="2026-11-04"')
+        cards = response.context['rate_cards']
+        self.assertEqual(len(cards), 30)
+        self.assertEqual(sum(len(c['prices']) for c in cards), 210)
         html=response.content.decode()
         schema=json.loads(html.split('<script type="application/ld+json">')[1].split('</script>')[0])
         self.assertEqual(schema['headline'],item.title)
@@ -77,6 +82,7 @@ class MarketReportTests(TestCase):
         self.load(publish=True)
         item.refresh_from_db()
         self.assertFalse(item.published)
+        self.assertNotContains(self.client.get('/prices/'), 'id="rp-open"')
         self.assertEqual(item.body,'ADMIN CONTENT')
         self.assertEqual(item.seo_title,'ADMIN SEO')
         item.published=True

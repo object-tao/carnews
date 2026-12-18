@@ -1,0 +1,241 @@
+const root = document.getElementById('rate-posters');
+const $ = (id) => document.getElementById('rp-' + id);
+const cards = JSON.parse(document.getElementById('rate-cards').textContent);
+const config = root.dataset;
+const dialog = $('dialog'),
+  country = $('country'),
+  vehicle = $('vehicle'),
+  art = $('art');
+const formats = ['png', 'jpg'];
+const filename = (card) => config.date + '_霍尔果斯至' + card.country + '_' + card.vehicle;
+const byCountry = () => cards.filter((card) => card.code === country.value);
+const message = (text) => {
+  $('status').textContent = text;
+};
+let preview, job, resources;
+let version = 0;
+
+async function image(url) {
+  const pic = new Image();
+  pic.src = url;
+  await pic.decode();
+  return pic;
+}
+
+async function prepare() {
+  const [vendor, renderer, logo] = await Promise.all([
+    import(config.vendor),
+    import(config.renderer),
+    image(config.logo),
+    document.fonts.load('900 80px PosterSC', '霍尔果斯'),
+    document.fonts.load('800 40px PosterInter', 'Москва2026.12 USD'),
+  ]);
+  const qr = vendor.qrcode(0, 'M');
+  qr.addData(config.url, 'Byte');
+  qr.make();
+  const n = qr.getModuleCount();
+  const matrix = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));
+  return { vendor, renderer, logo, meta: { date: config.date, origin: '霍尔果斯', matrix } };
+}
+
+function encode(canvas, format) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Image encoding failed'))),
+      format === 'png' ? 'image/png' : 'image/jpeg',
+      0.96,
+    );
+  });
+}
+async function generate(card, types) {
+  if (!resources)
+    resources = prepare().catch((err) => {
+      resources = null;
+      throw err;
+    });
+  const [assets, pic, flag] = await Promise.all([resources, image(card.image), image(card.flag)]);
+  const canvas = assets.renderer.ratePoster(card, assets.meta, pic, assets.logo, flag);
+  try {
+    const files = {};
+    for (const type of types) files[type] = await encode(canvas, type);
+    return files;
+  } finally {
+    // Return the canvas backing store before rendering the next truck on mobile.
+    canvas.width = canvas.height = 0;
+  }
+}
+
+function clearPreview() {
+  preview = null;
+  art.hidden = true;
+  art.removeAttribute('src');
+  $('full').removeAttribute('src');
+  $('zoom').disabled = true;
+  $('share').hidden = $('copy').hidden = true;
+  for (const type of formats) {
+    const link = $(type);
+    if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+  }
+}
+
+function busy(state) {
+  for (const id of ['country-zip', 'all', 'format']) $(id).disabled = state;
+  for (const id of ['country', 'vehicle']) $(id).disabled = !!job;
+  $('stop').hidden = !job;
+}
+
+async function select() {
+  const ticket = ++version;
+  const card = byCountry()[vehicle.selectedIndex];
+  clearPreview();
+  busy(true);
+  $('retry').hidden = true;
+  $('wait').hidden = false;
+  $('wait').textContent = '正在生成海报…';
+  $('caption').textContent = card.prices.length + ' 城 · 美元/车 · 1600 × 2400 像素';
+  message('');
+  try {
+    const files = await generate(card, formats);
+    if (ticket !== version) return;
+    for (const type of formats) {
+      const link = $(type);
+      link.href = URL.createObjectURL(files[type]);
+      link.download = filename(card) + '.' + type;
+    }
+    art.alt = '霍尔果斯至' + card.country + ' ' + card.vehicle + ' ' + config.date + ' 整车运价海报';
+    art.src = $('jpg').href;
+    await art.decode();
+    if (ticket !== version) return;
+    $('wait').hidden = true;
+    art.hidden = false;
+    $('zoom').disabled = false;
+    preview = files;
+    $('copy').hidden = !(navigator.clipboard?.write && window.ClipboardItem);
+    const share = new File([files.jpg], $('jpg').download, { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [share] })) {
+      preview.share = share;
+      $('share').hidden = false;
+    }
+    busy(false);
+  } catch (error) {
+    if (ticket !== version) return;
+    clearPreview();
+    $('wait').hidden = false;
+    $('wait').textContent = '海报暂时无法生成';
+    message('请检查网络后重新生成，或刷新报价页。');
+    $('retry').hidden = false;
+    console.error(error);
+  }
+}
+
+function chooseCountry() {
+  const last = vehicle.value;
+  const list = byCountry();
+  vehicle.replaceChildren(...list.map((card) => new Option(card.vehicle, card.vehicle)));
+  if (list.some((c) => c.vehicle === last)) vehicle.value = last;
+  else if (country.value === 'kz') setDefault('17米平板5轴');
+  else if (country.value === 'uz') setDefault('大通道6轴');
+  function setDefault(value) {
+    if (list.some((c) => c.vehicle === value)) vehicle.value = value;
+  }
+  $('country-zip').textContent = '本国 ' + list.length + ' 张';
+  select();
+}
+
+async function archive(list, scope) {
+  const token = {};
+  job = token;
+  busy(true);
+  const choice = $('format').value;
+  const types = choice === 'both' ? formats : [choice];
+  const chunks = [];
+  try {
+    const { vendor } = await resources;
+    const zip = new vendor.Zip((err, part) => {
+      if (err) throw err;
+      chunks.push(new Blob([part]));
+    });
+    for (const [i, card] of list.entries()) {
+      if (job !== token) return;
+      message('正在打包 ' + (i + 1) + ' / ' + list.length + ' · ' + card.country + ' ' + card.vehicle);
+      const files = await generate(card, types);
+      if (job !== token) return;
+      for (const type of types) {
+        const entry = new vendor.ZipPassThrough(filename(card) + '.' + type);
+        zip.add(entry);
+        entry.push(new Uint8Array(await files[type].arrayBuffer()), true);
+      }
+    }
+    if (job !== token) return;
+    zip.end();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(chunks, { type: 'application/zip' }));
+    link.download = config.date + '_霍尔果斯_' + scope + '_运价海报_' + choice + '.zip';
+    link.textContent = '重新下载 ZIP';
+    message('已生成 ' + list.length + ' 张海报。');
+    $('status').append(link);
+    link.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(link.href);
+      link.remove();
+    }, 120000);
+  } catch (error) {
+    if (job !== token) return;
+    message('打包未完成，请重试或分国家下载 JPG。');
+    console.error(error);
+  } finally {
+    if (job === token) {
+      job = null;
+      busy(false);
+    }
+  }
+}
+
+for (const [code, name] of new Map(cards.map((c) => [c.code, c.country]))) country.add(new Option(name, code));
+country.onchange = chooseCountry;
+vehicle.onchange = select;
+$('open').onclick = () => {
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  chooseCountry();
+};
+$('close').onclick = () => dialog.close();
+dialog.onclose = () => {
+  ++version;
+  job = null;
+  clearPreview();
+  busy(false);
+  message('');
+};
+$('zoom').onclick = () => {
+  $('full').src = $('png').href;
+  $('full').alt = art.alt;
+  $('large').showModal();
+  $('large').scrollTop = $('large').scrollLeft = 0;
+};
+$('large').querySelector('button').onclick = () => $('large').close();
+$('retry').onclick = select;
+$('stop').onclick = () => {
+  job = null;
+  busy(false);
+  message('已取消打包。');
+};
+$('all').onclick = () => archive(cards, '全部');
+$('country-zip').onclick = () => archive(byCountry(), byCountry()[0].country);
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': preview.png })]);
+    message('已复制海报，可直接粘贴。');
+  } catch {
+    message('浏览器未允许复制，请先下载或长按保存。');
+  }
+};
+$('share').onclick = async () => {
+  try {
+    await navigator.share({ files: [preview.share] });
+  } catch (err) {
+    if (err.name !== 'AbortError') message('当前设备无法直接分享，请先下载 JPG。');
+  }
+};
+if (dialog.showModal && HTMLCanvasElement.prototype.toBlob) root.hidden = false;

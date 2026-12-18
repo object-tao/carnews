@@ -1,0 +1,57 @@
+{% load static %}
+<section class="rp" id="rate-posters" hidden
+    data-date="{{ item.quote_date|date:'Y-m-d' }}" data-url="{{ canonical }}"
+    data-logo="{% static 'posters/logo.png' %}" data-vendor="{% static 'posters/vendor.js' %}"
+    data-renderer="{% static 'posters/render.js' %}">
+  <div class="rp-strip">
+    <img width="176" height="100" alt="" src="{{ rate_cards.0.image }}" loading="lazy">
+    <div><strong>整车运价海报</strong><span>按国家和车型查看城市报价 · 共 {{ rate_cards|length }} 张</span></div>
+    <button type="button" class="rp-primary" id="rp-open" aria-haspopup="dialog">生成并下载海报 <span aria-hidden="true">↗</span></button>
+  </div>
+  <dialog id="rp-dialog" aria-labelledby="rp-title">
+    <div class="rp-top">
+      <div><strong id="rp-title">整车运价海报</strong><span>霍尔果斯出发 · {{ item.quote_date|date:"Y.m.d" }}</span></div>
+      <button id="rp-close" type="button" aria-label="关闭海报窗口">×</button>
+    </div>
+    <div class="rp-body">
+      <div class="rp-fields">
+        <label>目的国家<select id="rp-country"></select></label>
+        <label>运输车型<select id="rp-vehicle"></select></label>
+      </div>
+      <button class="rp-preview" id="rp-zoom" type="button" aria-label="放大查看当前海报" disabled>
+        <img id="rp-art" alt="" hidden width="1600" height="2400">
+        <span id="rp-wait">正在生成海报…</span>
+      </button>
+      <div class="rp-actions">
+        <div id="rp-caption"></div>
+        <div class="rp-row">
+          <a id="rp-png" class="rp-primary" download>下载 PNG</a>
+          <a id="rp-jpg" download>下载 JPG</a>
+        </div>
+        <div class="rp-row">
+          <button type="button" id="rp-copy" hidden>复制图片</button>
+          <button type="button" id="rp-share" hidden>分享图片</button>
+        </div>
+        <small>点击海报可放大，手机也可长按图片保存。</small>
+        <div class="rp-batch">
+          <label>批量下载 ZIP
+            <select id="rp-format">
+              <option value="jpg">JPG</option><option value="png">PNG</option><option value="both">PNG + JPG</option>
+            </select>
+          </label>
+          <div class="rp-row">
+            <button type="button" id="rp-country-zip">当前国家</button>
+            <button type="button" id="rp-all">全部 {{ rate_cards|length }} 张</button>
+          </div>
+        </div>
+        <div role="status" id="rp-status" aria-live="polite"></div>
+        <button id="rp-retry" type="button" hidden>重新生成</button>
+        <button id="rp-stop" type="button" hidden>取消打包</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="rp-large" aria-label="高清海报">
+    <img alt="" id="rp-full">
+    <button type="button">关闭 ×</button>
+  </dialog>
+</section>
