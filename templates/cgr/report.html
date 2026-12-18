@@ -11,6 +11,7 @@
 {% block scripts %}
 {% if reservation_cards %}
 {{ reservation_cards|json_script:'reservation-cards' }}
+{% if china_cards %}{{ china_cards|json_script:'china-cards' }}{% endif %}
 <script type="module" src="{% static 'posters/posters.js' %}"></script>
 {% endif %}
 <script type="application/ld+json">{{ schema|safe }}</script><script src="{% static 'cgr.js' %}" defer></script>

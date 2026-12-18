@@ -142,7 +142,9 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     text('truck.diwuzhou.cn', 76, 2307, 40, 730, primary, en);
     text('扫码查阅', 1130, 2184, 39, 680, primary, cn, 'right', 1);
     text('本期原文', 1130, 2240, 39, 680, primary, cn, 'right', 1);
-    qr(1165, 2030);
+    // Keep the bilateral poster QR legible when messaging apps downsample the full sheet.
+    if (d.china) qr(1164, 2029);
+    else qr(1165, 2030);
   }
   function units(y, color, anchor = 1522, sz = 43) {
     const width = text('美元 / 车', anchor, y, sz, 700, color, cn, 'right', 1);
@@ -156,9 +158,14 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
   if (d.day) {
     box(0, 0, 1600, 2400, paper);
     brand(90);
-    const start = text('哈萨克斯坦', 76, 244, 114, 900, blue);
-    text('口岸预约日报', start + 96, 244, 114, 900, red);
-    banner(1402, 244, 122);
+    if (d.china) {
+      text('中国—哈萨克斯坦', 76, 244, 101, 900, blue);
+      text('口岸预约日报', 1524, 244, 101, 900, red, cn, 'right');
+    } else {
+      const start = text('哈萨克斯坦', 76, 244, 114, 900, blue);
+      text('口岸预约日报', start + 96, 244, 114, 900, red);
+      banner(1402, 244, 122);
+    }
     landscape(344);
     drawReservations(d, { box, text, stroke });
     foot(true);
@@ -402,7 +409,13 @@ function drawReservations(d, draw) {
   }
 
   box(0, from, 1600, 116, summary ? paper : blue);
-  const heading = summary ? d.title + ' · ' + d.size + ' 个节点' : (d.filtered ? '筛选 · ' : '') + d.title;
+  let heading = summary ? d.title + ' · ' + d.size + ' 个节点' : (d.filtered ? '筛选 · ' : '') + d.title;
+  if (d.china) {
+    const open = d.nodes.filter((node) => node.state === 'available').length;
+    heading = detailed
+      ? d.size + ' 个口岸 · ' + open + ' 个有名额'
+      : '预约状态 · ' + stateLabels[d.nodes[0].state];
+  }
   text(heading, 76, from + 58, 58, 850, summary ? blue : paper, cn, 'left', 0, 876);
   text('预约日 ' + d.day, 1524, from + 58, 48, 690, summary ? muted : gold, cn, 'right', 0, 527);
   if (summary) {
@@ -439,7 +452,7 @@ function drawPorts(d, { box, text, stroke }) {
   const { blue, red } = pens;
   const width = 900 / Math.max(d.tiers.length, 1);
   box(0, 961, 1600, 122, '#EAF3FA');
-  text('口岸 / 节点', 76, 1022, 47, 720, blue);
+  text(d.china ? '中国 / 哈萨克斯坦' : '口岸 / 节点', 76, 1022, 47, 720, blue);
   if (!d.tiers.length) text('预约状态', 1080, 1022, 44, 720, blue, cn, 'center');
   d.tiers.forEach((tier, j) => {
     const x = 625 + j * width;
@@ -453,7 +466,10 @@ function drawPorts(d, { box, text, stroke }) {
     const y = 1083 + step * (i + 0.5);
     if (i) stroke(76, y - step / 2, 1524, y - step / 2, line, 2);
     const parts = node.name.split('—');
-    if (node.name.length > 12 && parts.length === 2) {
+    if (d.china && parts.length === 2 && step >= 130) {
+      text(parts[0], 76, y - 29, 56, 820, blue, cn, 'left', 0, 526);
+      text(parts[1], 76, y + 35, 42, 580, muted, cn, 'left', 0, 526);
+    } else if (node.name.length > 12 && parts.length === 2) {
       const offset = Math.min(24, step * 0.21);
       text(parts[0] + '—', 76, y - offset, offset * 1.84, 730, blue, cn, 'left', 0, 526);
       text(parts[1], 76, y + offset, offset * 1.84, 730, blue, cn, 'left', 0, 526);
@@ -486,20 +502,31 @@ function drawPorts(d, { box, text, stroke }) {
   });
 }
 
-function drawSinglePort(d, { box, text }) {
+function drawSinglePort(d, { box, text, stroke }) {
   const { blue, red } = pens;
   const node = d.nodes[0];
-  text(node.name, 800, 1100, 89, 840, blue, cn, 'center', 0, 1448);
-  text(
-    '预约状态 · ' + stateLabels[node.state],
-    800,
-    1224,
-    49,
-    700,
-    node.state === 'available' ? available : muted,
-    cn,
-    'center',
-  );
+  const parts = node.name.split('—');
+  if (d.china && parts.length === 2) {
+    stroke(800, 1050, 800, 1260, line, 4);
+    for (const [i, side] of ['中国', '哈萨克斯坦'].entries()) {
+      const x = 426 + i * 748;
+      text(side, x, 1084, 47, 640, muted, cn, 'center');
+      text(parts[i], x, 1200, 93, 850, blue, cn, 'center', 0, 660);
+    }
+  } else {
+    text(node.name, 800, d.china ? 1150 : 1100, 89, 840, blue, cn, 'center', 0, 1448);
+    if (!d.china)
+      text(
+        '预约状态 · ' + stateLabels[node.state],
+        800,
+        1224,
+        49,
+        700,
+        node.state === 'available' ? available : muted,
+        cn,
+        'center',
+      );
+  }
   if (!d.tiers.length) {
     text('所选日历范围内暂无开放档位', 800, 1510, 53, 640, muted, cn, 'center');
     return;

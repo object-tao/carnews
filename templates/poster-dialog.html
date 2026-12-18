@@ -8,8 +8,9 @@
     data-renderer="{% static 'posters/render.js' %}">
   <div class="rp-strip">
     <img width="176" height="100" alt="" src="{% if reservation_cards %}{% static 'posters/cgr.webp' %}{% elif report_card %}{% static 'posters/horgos.webp' %}{% else %}{{ rate_cards.0.image }}{% endif %}" loading="lazy">
-    <div><strong>{{ poster_title }}</strong><span>
-      {% if reservation_cards %}{{ reservation_cards.0.title }}与口岸明细 · 共 {{ reservation_cards|length }} 张
+    <div><strong>{% if china_cards %}中哈口岸预约海报{% else %}{{ poster_title }}{% endif %}</strong><span>
+      {% if china_cards %}{% if china_cards.0.size > 1 %}口岸对照表与单口岸海报{% else %}{{ china_cards.0.nodes.0.name }}{% endif %} · 共 {{ china_cards|length }} 张
+      {% elif reservation_cards %}{{ reservation_cards.0.title }}与口岸明细 · 共 {{ reservation_cards|length }} 张
       {% elif report_card %}当日预约、放行及货类分布 · {{ poster_date|date:"Y.m.d" }}
       {% else %}按国家和车型查看城市报价 · 共 {{ rate_cards|length }} 张{% endif %}
     </span></div>
@@ -23,9 +24,13 @@
     <div class="rp-body">
       <div class="rp-fields">
         {% if reservation_cards %}
-        <label class="rp-reservations">海报内容<select id="rp-sheet">
-          {% for sheet in reservation_cards %}<option value="{{ forloop.counter0 }}">{{ sheet.title }} · {{ sheet.size }} 个节点</option>{% endfor %}
-        </select></label>
+        {% if china_cards and reservation_cards.0.directions|length > 1 %}
+        <div class="rp-scope" role="group" aria-label="海报范围">
+          <button type="button" id="rp-china" aria-pressed="true">中哈口岸</button>
+          <button type="button" id="rp-world" aria-pressed="false">{% if country or q or selected_port %}全部筛选结果{% else %}全部方向{% endif %}</button>
+        </div>
+        {% endif %}
+        <label class="rp-reservations">海报内容<select id="rp-sheet"></select></label>
         <div class="rp-report-meta">预约日 {{ reservation_cards.0.day }} · 北京时间 {{ reservation_cards.0.captured }} 采集</div>
         {% elif report_card %}
         <div class="rp-report-meta">数据截至北京时间 {{ report_card.as_of }}</div>

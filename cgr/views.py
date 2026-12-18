@@ -149,7 +149,7 @@ def detail(request, report):
     except ValueError: return HttpResponseBadRequest('筛选参数无效。')
     item = report.article
     if not context['is_preview']:
-        context['reservation_cards'] = reservation_cards(
+        context['reservation_cards'], context['china_cards'] = reservation_cards(
             report, context['groups'], context['dates'],
             filtered=any(context[k] for k in ('country', 'selected_port', 'q', 'selected_day')),
         )

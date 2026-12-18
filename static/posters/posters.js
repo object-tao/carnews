@@ -4,28 +4,37 @@ const config = root.dataset;
 const isReport = config.posterCards === 'report-card';
 const isReservation = config.posterCards === 'reservation-cards';
 const isRate = config.posterCards === 'rate-cards';
-const data = JSON.parse(document.getElementById(config.posterCards).textContent);
-const cards = isRate
-  ? data
-  : (isReport ? [data] : data).map((card) => ({
-      ...card,
-      image: root.querySelector('.rp-strip img').src,
-      flag: config.flag,
-    }));
+function readCards(id) {
+  const data = JSON.parse(document.getElementById(id).textContent);
+  if (isRate) return data;
+  const image = root.querySelector('.rp-strip img').src;
+  return (isReport ? [data] : data).map((card) => ({
+    ...card,
+    image,
+    flag: card.china ? null : config.flag,
+  }));
+}
+const cards = readCards(config.posterCards);
+const chinaCards = isReservation && document.getElementById('china-cards') ? readCards('china-cards') : null;
+let activeCards = chinaCards || cards;
 const dialog = $('dialog'),
   country = $('country'),
   vehicle = $('vehicle'),
   art = $('art');
 const formats = ['png', 'jpg'];
 const displayOptions = () => ({ showLogo: $('logo').checked, showLink: $('link').checked });
+const reportName = (card) => (card.china ? '中哈口岸预约日报_' : '哈萨克斯坦口岸预约日报_') + config.date;
 function filename(card) {
-  if (isReservation) return '哈萨克斯坦口岸预约日报_' + config.date + '_' + card.title + '_预约日' + card.day;
+  if (isReservation) {
+    const title = card.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
+    return reportName(card) + '_' + title + '_预约日' + card.day;
+  }
   if (isReport) return '霍尔果斯口岸【' + config.date + '】放行报告';
   return config.date + '_霍尔果斯至' + card.country + '_' + card.vehicle;
 }
 const byCountry = () => cards.filter((card) => card.code === country.value);
 function currentCard() {
-  if (isReservation) return cards[$('sheet').selectedIndex];
+  if (isReservation) return activeCards[$('sheet').selectedIndex];
   return isReport ? cards[0] : byCountry()[vehicle.selectedIndex];
 }
 const message = (text) => {
@@ -104,7 +113,8 @@ function clearPreview() {
 
 function busy(state) {
   for (const id of ['country-zip', 'current-zip', 'all', 'format']) if ($(id)) $(id).disabled = state;
-  for (const id of ['country', 'vehicle', 'sheet', 'logo', 'link']) if ($(id)) $(id).disabled = !!job;
+  for (const id of ['country', 'vehicle', 'sheet', 'china', 'world', 'logo', 'link'])
+    if ($(id)) $(id).disabled = !!job;
   $('stop').hidden = !job;
 }
 
@@ -153,7 +163,7 @@ async function select() {
     clearPreview();
     $('wait').hidden = false;
     $('wait').textContent = '海报暂时无法生成';
-    message('请检查网络后重新生成，或刷新报价页。');
+    message('请检查网络后重新生成，或刷新页面。');
     $('retry').hidden = false;
     console.error(error);
   }
@@ -213,8 +223,7 @@ async function archive(list, scope) {
     link.href = URL.createObjectURL(new Blob(chunks, { type: 'application/zip' }));
     if (isRate) link.download = config.date + '_霍尔果斯_' + scope + '_运价海报_' + choice + '.zip';
     else if (list.length === 1) link.download = filename(list[0]) + '.zip';
-    else
-      link.download = '哈萨克斯坦口岸预约日报_' + config.date + '_预约日' + list[0].day + '_' + choice + '.zip';
+    else link.download = reportName(list[0]) + '_预约日' + list[0].day + '_' + choice + '.zip';
     link.textContent = '重新下载 ZIP';
     message('已生成 ' + list.length + ' 张海报。');
     $('status').append(link);
@@ -236,6 +245,30 @@ async function archive(list, scope) {
 }
 
 if (isReservation) {
+  function setScope(list) {
+    activeCards = list;
+    const china = list === chinaCards;
+    $('china')?.setAttribute('aria-pressed', String(china));
+    $('world')?.setAttribute('aria-pressed', String(!china));
+    $('sheet').replaceChildren(
+      ...list.map((card, i) => {
+        const suffix = china
+          ? card.size > 1
+            ? ' · ' + card.size + ' 个口岸'
+            : ''
+          : ' · ' + card.size + ' 个节点';
+        return new Option(card.title + suffix, String(i));
+      }),
+    );
+    $('all').hidden = list.length === 1;
+    $('all').textContent = (china ? '中哈 ' : '全部 ') + list.length + ' 张';
+    if (dialog.open) select();
+  }
+  if ($('china')) {
+    $('china').onclick = () => setScope(chinaCards);
+    $('world').onclick = () => setScope(cards);
+  }
+  setScope(activeCards);
   $('sheet').onchange = select;
   $('current-zip').onclick = () => archive([currentCard()]);
 } else if (isRate) {
@@ -274,7 +307,7 @@ $('stop').onclick = () => {
   busy(false);
   message('已取消打包。');
 };
-$('all').onclick = () => archive(cards, '全部');
+$('all').onclick = () => archive(activeCards, '全部');
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': preview.png })]);

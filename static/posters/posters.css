@@ -37,6 +37,23 @@
 .rp-reservations {
   grid-column: 1 / -1;
 }
+.rp-scope {
+  grid-column: 1 / -1;
+  display: flex;
+  padding: 4px;
+  background: #e6ebf4;
+  border-radius: 10px;
+}
+.rp .rp-scope button {
+  flex: 1;
+  padding: 10px 4px;
+  background: transparent;
+  border: none;
+}
+.rp .rp-scope [aria-pressed='true'] {
+  color: #fff;
+  background: var(--navy);
+}
 #horgos-posters .rp-strip img {
   object-position: 70% center;
 }

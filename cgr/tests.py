@@ -238,13 +238,44 @@ class CollectionTests(TestCase):
             self.assertEqual(selected[1]['nodes'][0]['quotas'], {'1': 12, '100': 2} if offset == 3 else {})
         self.assertNotContains(self.client.get(url, {'q': '无匹配口岸'}), 'id="cgr-posters"')
 
+    def test_china_posters_default_to_bilateral_summary_and_individual_pairs(self):
+        self.run_collection()
+        url = DailyReport.objects.get().article.get_absolute_url()
+        response = self.client.get(url)
+        self.assertContains(response, 'id="rp-china" aria-pressed="true"')
+        self.assertContains(response, 'id="rp-world" aria-pressed="false"')
+        focus = response.context['china_cards']
+        self.assertEqual([c['size'] for c in focus], [5, 1, 1, 1, 1, 1])
+        self.assertTrue(all(c['china'] for c in focus))
+        cn = self.client.get(url, {'country': 'cn'})
+        self.assertNotContains(cn, 'id="rp-world"')
+        self.assertEqual(focus[0]['nodes'], cn.context['reservation_cards'][1]['nodes'])
+        self.assertEqual(focus[0]['nodes'], [c['nodes'][0] for c in focus[1:]])
+        for card in focus[1:]:
+            self.assertEqual(card['title'], card['nodes'][0]['name'])
+        selected = self.client.get(url, {'q': '都拉塔', 'day': (self.day + timedelta(days=1)).isoformat()})
+        single, = selected.context['china_cards']
+        self.assertIn('都拉塔', single['title'])
+        self.assertEqual(single['nodes'][0]['state'], 'holiday')
+        self.assertEqual(single['tiers'], [])
+        ru = self.client.get(url, {'country': 'ru'})
+        self.assertNotContains(ru, 'id="china-cards"')
+        self.assertNotContains(ru, 'id="rp-china"')
+        self.assertEqual(ru.context['china_cards'], [])
+        self.assertNotContains(self.client.get(url, {'q': '无匹配口岸'}), 'id="china-cards"')
+
     def test_extra_quota_tiers_preserved_over_year_boundary(self):
         start = date(2025, 12, 30)
         source = fixture(start).replace('за 100 МРП:', 'за 25 МРП: 0<br>за 100 МРП:')
         run = collect(html=source, now=datetime(2025, 12, 31, 3, 10, tzinfo=BEIJING))
         self.assertEqual(run.status, 'success', run.message)
         url = DailyReport.objects.get().article.get_absolute_url()
-        cards = self.client.get(url, {'country': 'cn'}).context['reservation_cards']
+        response = self.client.get(url, {'country': 'cn'})
+        cards = response.context['reservation_cards']
+        focus = response.context['china_cards']
+        self.assertEqual(len(focus), 12)
+        self.assertEqual([c['tiers'] for c in focus], [['1', '25'], ['100']] * 6)
+        self.assertEqual(len({c['title'] for c in focus}), len(focus))
         self.assertEqual(cards[0]['day'], '2025-12-31')
         self.assertEqual(cards[0]['states'], {'holiday': 5})
         self.assertEqual([c['tiers'] for c in cards[1:]], [['1', '25'], ['100']])

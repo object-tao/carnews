@@ -6,7 +6,7 @@ from django.utils import timezone
 
 def reservation_cards(report, groups, dates, *, filtered=False):
     if not groups or not dates:
-        return []
+        return [], []
     day = report.date if report.date in dates else dates[0]
     common = {
         'day': day.isoformat(),
@@ -17,6 +17,7 @@ def reservation_cards(report, groups, dates, *, filtered=False):
     }
     overview = []
     details = []
+    china = []
     totals = Counter()
     for group in groups:
         rows = []
@@ -24,7 +25,7 @@ def reservation_cards(report, groups, dates, *, filtered=False):
             cell = next((entry for entry in node['cells'] if entry.day == day), None)
             if cell is None:
                 # A missing observation must not be counted as zero or closed.
-                return []
+                return [], []
             rows.append({
                 'name': node['checkpoint'].name,
                 'state': cell.state,
@@ -36,20 +37,31 @@ def reservation_cards(report, groups, dates, *, filtered=False):
         totals.update(counts)
         overview.append({'name': group['name'], 'size': len(rows), 'states': dict(counts)})
 
-        # Limit rows and columns independently. A new source tier must never
-        # displace another tier or get added to its quota.
-        tiers = sorted({key for row in rows for key in row['earliest']}, key=int)
-        pages = [(rows[i:i + 10], tiers[j:j + 2]) for i in range(0, len(rows), 10)
-                 for j in range(0, max(1, len(tiers)), 2)]
         direction = group['name'] if group['name'].endswith('方向') else group['name'] + '方向'
-        for number, (batch, columns) in enumerate(pages, 1):
-            suffix = f'（{number}／{len(pages)}）' if len(pages) > 1 else ''
-            details.append({
-                **common, 'title': direction + suffix, 'size': len(batch),
-                'nodes': batch, 'tiers': columns,
-            })
+        details.extend(_sheets(rows, common, direction))
+        if group['code'] == 'cn':
+            # Use the same observations for both formats, even on filtered calendars.
+            focus = {**common, 'china': True}
+            if len(rows) > 1:
+                china.extend(_sheets(rows, focus, '中哈口岸总览'))
+            for row in rows:
+                china.extend(_sheets([row], focus, row['name']))
 
     return [{
         **common, 'title': '筛选结果总览' if filtered else '各方向总览',
         'size': sum(totals.values()), 'directions': overview, 'states': dict(totals),
-    }, *details]
+    }, *details], china
+
+
+def _sheets(rows, common, title):
+    # Limit rows and columns independently. A new source tier must never
+    # displace another tier or get added to its quota.
+    tiers = sorted({key for row in rows for key in row['earliest']}, key=int)
+    pages = [(rows[i:i + 10], tiers[j:j + 2]) for i in range(0, len(rows), 10)
+             for j in range(0, max(1, len(tiers)), 2)]
+    for number, (batch, columns) in enumerate(pages, 1):
+        suffix = f'（{number}／{len(pages)}）' if len(pages) > 1 else ''
+        yield {
+            **common, 'title': title + suffix, 'size': len(batch),
+            'nodes': batch, 'tiers': columns,
+        }
