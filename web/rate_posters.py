@@ -32,7 +32,8 @@ TOTAL = re.compile(r"(?:[1-9]\d{0,5}|[1-9]\d{0,2},\d{3})\.\d{2}", re.ASCII)
 class PublicTables(HTMLParser):
     """Read the same sanitized HTML as the page. An h2 ends the previous section."""
 
-    def __init__(self):
+    def __init__(self, origin="霍尔果斯"):
+        self.origin = origin
         super().__init__()
         self.tables = []
         self.country = self.field = None
@@ -53,7 +54,7 @@ class PublicTables(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == "h2" and self.field is not None:
-            m = re.fullmatch(r"霍尔果斯至(.+?)(?:整车)?参考运价", "".join(self.field).strip())
+            m = re.fullmatch(re.escape(self.origin) + r"至(.+?)(?:整车)?参考运价", "".join(self.field).strip())
             self.country = m[1] if m and m[1] in COUNTRIES else None
             self.field = None
         elif tag in {"th", "td"} and self.field is not None:
@@ -66,23 +67,31 @@ class PublicTables(HTMLParser):
             self.rows = None
 
 
-def _matching_scope(rows, quoted):
+def _matching_scope(rows, quoted, start, units, terms):
     info = {r[0]: r[1] for r in rows if len(r) == 2}
     when = info.get("报价日期") or info.get("市场报价日期", "")
     match = re.fullmatch(r"(\d{4})年(\d{1,2})月(\d{1,2})日", when)
     return (
         match and tuple(map(int, match.groups())) == (quoted.year, quoted.month, quoted.day)
-        and info.get("起运地") == "中国新疆霍尔果斯"
-        and info.get("计价单位") == "美元/车（USD/车）"
-        and (info.get("已含费用") or info.get("已明确包含的费用")) == "运费、境外转关费用"
+        and info.get("起运地") == start
+        and info.get("计价单位") == units
+        and (info.get("已含费用") or info.get("已明确包含的费用")) == terms
     )
 
 
-def poster_catalog(html: str, quoted: date):
-    tables = PublicTables()
+def poster_catalog(html: str, quoted: date, scope=None):
+    start, units, terms, origin = "中国新疆霍尔果斯", "美元/车（USD/车）", "运费、境外转关费用", "霍尔果斯"
+    if scope:
+        origin = scope['origin']
+        start = scope['country'] + ('新疆' if origin == '霍尔果斯' and scope['country'] == '中国' else '') + origin
+        code, unit = scope['currency'], scope['unit']
+        currency = {'USD':'美元','CNY':'人民币','EUR':'欧元'}[code]
+        units = f'{currency}/{unit}（{code}/{unit}）'
+        terms = scope['terms']
+    tables = PublicTables(origin)
     tables.feed(html)
     tables.close()
-    if not any(_matching_scope(rows, quoted) for country, rows in tables.tables if not country):
+    if not any(_matching_scope(rows, quoted, start, units, terms) for country, rows in tables.tables if not country):
         return []
 
     groups = {}
@@ -104,7 +113,7 @@ def poster_catalog(html: str, quoted: date):
                     return []
                 prices = groups.setdefault((country, vehicle), {})
                 # Never silently replace a city or truncate a full table.
-                if row[0] in prices or len(prices) >= 12:
+                if row[0] in prices or len(prices) >= (12 if not scope else 500):
                     return []
                 prices[row[0]] = amount
 
@@ -112,9 +121,12 @@ def poster_catalog(html: str, quoted: date):
     for (country, vehicle), prices in groups.items():
         code, en = COUNTRIES[country]
         scene = SCENES.get((code, vehicle), VEHICLES[vehicle])
-        cards.append({
-            "code": code, "country": country, "en": en, "vehicle": vehicle,
-            "image": static(f"posters/{scene}.webp"), "flag": static(f"posters/{code}.svg"),
-            "prices": [{"city": city, "amount": amount} for city, amount in prices.items()],
-        })
+        values = [{"city": city, "amount": amount} for city, amount in prices.items()]
+        for index in range(0, len(values), 12):
+            suffix = f"（第{index//12+1}页）" if len(values) > 12 else ""
+            cards.append({
+                "code": code, "country": country, "en": en, "vehicle": vehicle + suffix,
+                "image": static(f"posters/{scene}.webp"), "flag": static(f"posters/{code}.svg"),
+                "prices": values[index:index+12],
+            })
     return cards

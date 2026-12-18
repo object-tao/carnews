@@ -1,0 +1,19 @@
+{% extends 'admin/market/base.html' %}{% load l10n %}{% block panel %}
+<div class="mk-intro"><div><small>MARKET DATA &nbsp; / &nbsp; {{ listing.paginator.count }} 项</small><h1>{{ title }}</h1><p>按报价日期查询已发布的对外总价。历史报价已包含原发布口径的费用。</p></div></div>
+<section class="qa-panel"><form method="get">
+<div class="mk-grid">{% for key,label,choices,chosen in filters %}<label class="mk-input">{{ label }}
+<select name="{{ key }}">{% if not trend %}<option value="">全部</option>{% endif %}{% for value in choices %}<option value="{{ value }}" {% if chosen == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% endfor %}
+<label class="mk-input">时间范围<select name="days"><option value="all">全部历史</option><option value="7" {% if days == '7' %}selected{% endif %}>近 7 天</option><option value="30" {% if days == '30' %}selected{% endif %}>近 30 天</option><option value="90" {% if days == '90' %}selected{% endif %}>近 90 天</option></select></label>
+<label class="mk-input">起始日期<input type="date" name="start" value="{{ request.GET.start }}"></label>
+<label class="mk-input">结束日期<input type="date" name="end" value="{{ request.GET.end }}"></label></div>
+<button type="submit">查询运价</button>　<a href="{{ request.path }}">清空条件</a></form></section>
+{% if points %}<div class="mk-kpis"><div>最近一期<b>{{ latest.amount }}</b></div><div>区间最低<b>{{ low }}</b></div><div>区间最高<b>{{ high }}</b></div><div>平均价格<b>{{ mean|floatformat:2 }}</b></div></div>
+<section class="qa-panel"><h2>{{ latest.edition.scope.origin }} — {{ latest.city }}　{{ latest.vehicle }}</h2><p>{{ latest.edition.scope.currency }}/{{ latest.edition.scope.unit }} · {{ points|length }} 期 · 按实际报价日期绘制</p>
+<svg role="img" aria-label="历史价格走势" class="mk-chart" viewBox="0 0 800 220">
+{% for y in '12345' %}<path d="M32 {% widthratio forloop.counter 1 36 %}H768" stroke="#e3eaf3"/>{% endfor %}
+<polyline fill="none" stroke="#213969" stroke-width="3" points="{% for p in points %}{{ p.x|unlocalize }},{{ p.y|unlocalize }} {% endfor %}"/>
+{% for p in points %}<circle cx="{{ p.x|unlocalize }}" cy="{{ p.y|unlocalize }}" r="4" fill="{% if forloop.last %}#c61d29{% else %}#244f88{% endif %}"><title>{{ p.edition.day|date:'Y-m-d' }} · {{ p.amount }}</title></circle>{% endfor %}
+<text x="32" y="209">{{ points.0.edition.day|date:'Y-m-d' }}</text><text x="768" text-anchor="end" y="209">{{ latest.edition.day|date:'Y-m-d' }}</text></svg></section>{% endif %}
+<section class="qa-panel"><div class="mk-table"><table><thead><tr><th>报价日期</th><th>起运地</th><th>目的国家</th><th>目的城市</th><th>车型</th><th>总价</th><th>操作</th></tr></thead><tbody>
+{% for r in listing %}<tr><td>{{ r.edition.day|date:'Y-m-d' }}</td><td>{{ r.edition.scope.origin }}</td><td>{{ r.country }}</td><td>{{ r.city }}</td><td>{{ r.vehicle }}</td><td><strong>{{ r.amount }}</strong> {{ r.edition.scope.currency }}/{{ r.edition.scope.unit }}</td><td><a href="{{ r.edition.article.get_absolute_url }}">原文</a>　<a href="{% url 'market-trend' %}?series={{ r.edition.series|urlencode }}&country={{ r.country|urlencode }}&city={{ r.city|urlencode }}&vehicle={{ r.vehicle|urlencode }}">走势</a></td></tr>
+{% empty %}<tr><td colspan="7">没有匹配的报价，请调整条件。</td></tr>{% endfor %}</tbody></table></div>{% include 'admin/market/pager.html' %}</section>{% endblock %}

@@ -8,6 +8,7 @@ from django.utils import timezone
 from faq_ai.feishu import notify_one
 from faq_ai.models import Generation
 from faq_ai.service import process_one
+from market import pipeline as rates, feishu as rate_cards
 
 
 class Command(BaseCommand):
@@ -34,6 +35,12 @@ class Command(BaseCommand):
                 # Do not log upstream payloads, credentials or customer text.
                 logging.getLogger(__name__).error('FAQ worker encountered an unexpected error; inspect job status in admin.')
                 busy = notified = False
+            try:
+                busy = rates.process_one() or busy
+                notified = rate_cards.notify_one() or notified
+            except Exception:
+                logging.getLogger(__name__).error('Rate worker encountered an unexpected error.')
+                time.sleep(2)
             if not busy and not notified:
                 if options['once']: break
                 time.sleep(2)

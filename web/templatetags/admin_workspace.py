@@ -11,7 +11,12 @@ ICONS = {'searchops': 'globe', 'faq_ai': 'spark', 'web': 'document', 'faq': 'mes
 
 @register.simple_tag
 def workspace_navigation(available_apps, request):
+    from market.views import nav
     groups = []
+    items = [{'name': name, 'url': url, 'icon':'truck', 'active': request.path == url or
+              (url.endswith('records/') and request.path.startswith(url))} for name,url in nav(request.user)]
+    if items:
+        groups.append({'name':'运价管理','items':items})
     for app in sorted(available_apps or [], key=lambda item: ORDER.index(item['app_label']) if item['app_label'] in ORDER else 99):
         items = []
         for model in app['models']:

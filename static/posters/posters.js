@@ -30,7 +30,7 @@ function filename(card) {
     return reportName(card) + '_' + title + '_预约日' + card.day;
   }
   if (isReport) return '霍尔果斯口岸【' + config.date + '】放行报告';
-  return config.date + '_霍尔果斯至' + card.country + '_' + card.vehicle;
+  return config.date + '_' + config.origin + '至' + card.country + '_' + card.vehicle;
 }
 const byCountry = () => cards.filter((card) => card.code === country.value);
 function currentCard() {
@@ -63,7 +63,7 @@ async function prepare() {
   qr.make();
   const n = qr.getModuleCount();
   const matrix = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));
-  return { vendor, renderer, logo, meta: { date: config.date, origin: '霍尔果斯', matrix } };
+  return { vendor, renderer, logo, meta: { date: config.date, ...config, matrix } };
 }
 
 function encode(canvas, format) {
@@ -130,7 +130,7 @@ async function select() {
     ? card.title
     : isReport
       ? '放行与预约汇总'
-      : card.prices.length + ' 城 · 美元/车';
+      : card.prices.length + ' 城 · ' + config.currency + '/' + config.unit;
   $('caption').textContent = caption + ' · 1600 × 2400 像素';
   message('');
   try {
@@ -143,7 +143,7 @@ async function select() {
     }
     art.alt = !isRate
       ? filename(card)
-      : '霍尔果斯至' + card.country + ' ' + card.vehicle + ' ' + config.date + ' 整车运价海报';
+      : config.origin + '至' + card.country + ' ' + card.vehicle + ' ' + config.date + ' 整车运价海报';
     art.src = $('jpg').href;
     await art.decode();
     if (ticket !== version) return;
@@ -221,7 +221,7 @@ async function archive(list, scope) {
     zip.end();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob(chunks, { type: 'application/zip' }));
-    if (isRate) link.download = config.date + '_霍尔果斯_' + scope + '_运价海报_' + choice + '.zip';
+    if (isRate) link.download = config.date + '_' + config.origin + '_' + scope + '_运价海报_' + choice + '.zip';
     else if (list.length === 1) link.download = filename(list[0]) + '.zip';
     else link.download = reportName(list[0]) + '_预约日' + list[0].day + '_' + choice + '.zip';
     link.textContent = '重新下载 ZIP';

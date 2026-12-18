@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path, re_path
+from django.urls import path, re_path, include
 from searchops.platforms import verify
 from django.contrib.sitemaps.views import sitemap
 from web import views
@@ -10,6 +10,7 @@ from faq.sitemaps import FAQPages, FAQCategories, FAQQuestions
 from faq_ai.feishu import webhook as faq_feishu_webhook
 from europe_borders import views as europe_views, integration as europe_integration
 urlpatterns = [
+    path('',include('market.views')),
     re_path(r'^(?P<proof>[a-f0-9]{64})\.txt$', verify, name='indexnow-proof'),
     path('resources/type/<slug:topic>/', views.articles, {'kind':'resources'}, name='resource-topic'),
     path('llms.txt',views.llms,name='llms'),

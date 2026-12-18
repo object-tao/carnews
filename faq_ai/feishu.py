@@ -133,8 +133,12 @@ def webhook(request):
         if header.get('event_type') == 'im.message.receive_v1':
             sender = event.get('sender', {})
             if sender.get('sender_type') != 'user': return JsonResponse({'code': 0})
-            user = member(sender.get('sender_id', {}).get('open_id', ''))
             message = event.get('message', {})
+            if message.get('message_type') == 'file':
+                from market.feishu import receive
+                receive(sender.get('sender_id', {}).get('open_id',''),message)
+                return JsonResponse({'code':0})
+            user = member(sender.get('sender_id', {}).get('open_id', ''))
             if message.get('message_type') != 'text': return JsonResponse({'code': 0})
             if not message.get('message_id') or not message.get('chat_id'): raise ValueError()
             if message.get('chat_type') == 'group' and not message.get('mentions'): return JsonResponse({'code': 0})

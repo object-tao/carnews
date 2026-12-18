@@ -1,0 +1,33 @@
+{% extends 'admin/market/base.html' %}{% load content %}
+{% block extrahead %}{{ block.super }}{% if waiting %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block panel %}
+<div class="mk-intro"><div><small>RATE IMPORT &nbsp; / &nbsp; #{{ job.pk }}</small>
+<h1>{{ job.name }}　<span class="mk-status {{ job.status }}">{{ job.get_status_display }}</span></h1>
+<p>{{ job.owner }} · {{ job.created|date:"Y-m-d H:i" }}　{{ job.options.country }}{{ job.options.origin }}　{{ job.options.currency }}/{{ job.options.unit }}　上浮 {{ job.options.markup }}%　审核阈值 {{ job.options.threshold }}%</p></div>
+{% if can_read and job.encrypted %}<a class="mk-link" href="{% url 'market-original' job.pk %}">下载原表 · 仅内部</a>{% endif %}</div>
+{% if waiting %}<section class="qa-panel"><h2>正在处理，页面将自动刷新</h2><p>也可关闭页面，稍后在运价记录查看结果。</p></section>{% endif %}
+{% if job.error %}<p class="mk-alert">{{ job.error }}</p>{% endif %}
+{% if job.status == 'scheduled' and operate %}<form method="post">{% csrf_token %}<button type="submit" name="action" value="cancel">取消定时发布</button></form>{% endif %}
+{% if d.warnings %}<div class="mk-alert"><strong>待核对 {{ d.warnings|length }} 项</strong>{% for line in d.warnings %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+{% if d.rows %}
+<div class="mk-kpis"><div>有效报价<b>{{ d.rows|length }} 项</b></div><div>覆盖范围<b>{{ d.groups|length }} 国 {{ d.cities }} 城</b></div><div>报价日期<b>{{ job.day|date:'Y-m-d' }}</b></div><div>发布日期<b>{{ job.publish_day|date:'Y-m-d' }}</b></div></div>
+<section class="qa-panel"><h2>与{{ d.prior|default:'上期' }}对比</h2><p>下调 {{ d.stats.down }}　持平 {{ d.stats.flat }}　上调 {{ d.stats.up }}　无同口径报价 {{ d.stats.new }}　{% if d.editor %} · {{ d.editor }} · 海报 {{ d.posters }} 张{% endif %}</p>
+{% if job.edition_id %}<p><a class="mk-link" href="{{ job.edition.article.get_absolute_url }}">查看公开文章 ↗</a> {% if job.edition.posters %}<a class="mk-link" href="{{ job.edition.article.get_absolute_url }}#rate-posters">生成并下载海报 ↗</a>{% endif %}</p>{% endif %}
+{% if job.status == 'published' %}<p>本次同步 {{ d.faq_count }} 个独立 FAQ。{% if job.approved_by %}发布人 {{ job.approved_by }}{% endif %}</p>{% endif %}
+{% if d.skipped %}<p>保留了以下人工修改或停用的 FAQ，请单独检查。</p>{{ d.skipped|join:'、' }}{% endif %}
+{% if d.excluded %}<details><summary>已排除 {{ d.excluded|length }} 项</summary>{% for line in d.excluded %}<p>{{ line }}</p>{% endfor %}</details>{% endif %}
+<details><summary>查看全部对外价格</summary><div class="mk-table"><table><thead><tr><th>国家</th><th>城市</th><th>车型</th><th>上期</th><th>本期</th><th>变化</th></tr></thead><tbody>{% for r in d.rows %}<tr {% if r.flag %}class="mk-alert"{% endif %}><td>{{ r.country }}</td><td>{{ r.city }}</td><td>{{ r.vehicle }}</td><td>{{ r.old|default:'—' }}</td><td>{{ r.amount }}</td><td>{{ r.change|default:'—' }}</td></tr>{% endfor %}</tbody></table></div></details>
+{% if preview %}<details><summary>预览文章与 SEO 信息</summary><p>{{ d.content.seo_title }}</p><p>{{ d.content.seo_keywords }}</p><p>{{ d.content.summary }}</p><div class="mk-table">{{ preview|article_body }}</div></details>{% endif %}
+</section>{% endif %}
+{% if review and pending_review %}<section class="qa-panel">
+<form method="post">{% csrf_token %}<input type="hidden" name="version" value="{{ d.version }}">
+<label class="mk-check"><input type="checkbox" name="confirm" required> 我已核实日期、价格和异常项{% if d.replace %}，确认替换该日原文{% endif %}</label>
+<button type="submit" name="action" value="publish">{% if d.replace %}确认更新原文章{% else %}确认发布{% endif %}</button></form></section>{% endif %}
+{% if can_retry and operate %}<section class="qa-panel"><h2>补充日期或重新校验</h2>
+<form method="post">{% csrf_token %}<div class="mk-grid"><label class="mk-input">报价日期<input type="date" name="day" value="{{ job.day|date:'Y-m-d' }}"></label>
+<label class="mk-input">发布日期（留空跟随报价日期）<input type="date" name="publish_day" value="{{ job.publish_day|date:'Y-m-d' }}"></label></div>
+<button type="submit" name="action" value="retry">重新校验并预览</button> <button type="submit" name="action" value="cancel">取消任务</button></form></section>{% endif %}
+{% if job.options.notify and not waiting %}<section class="qa-panel"><h2>飞书通知</h2>
+<p>{% if job.pending %}等待发送{% else %}{{ job.notice|default:'未发送' }}{% endif %}</p>
+{% if operate and not job.pending %}<form method="post">{% csrf_token %}<button type="submit" name="action" value="resend">重新发送</button></form>{% endif %}</section>{% endif %}
+{% endblock %}

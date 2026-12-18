@@ -1,0 +1,34 @@
+{% extends 'admin/market/base.html' %}
+{% block panel %}
+<div class="mk-intro"><div><small>QUANTUM &nbsp; / &nbsp; MARKET RATES</small>
+<h1>{% if rules %}发布规则{% else %}导入整车报价{% endif %}</h1>
+<p>{% if rules %}保存后应用于新上传的报价和飞书文件。历史价格保持不变。{% else %}保留两行表头。系统只按各车型的总价计算对外报价。{% endif %}</p></div>
+{% if not rules %}<a class="mk-link" href="{% url 'market-sample' %}">↓ 下载 Excel 模板</a>{% endif %}</div>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+{% if form.errors %}<div class="mk-alert">{{ form.non_field_errors }}{% for f in form %}{{ f.errors }}{% endfor %}</div>{% endif %}
+<div class="mk-split">
+<div>
+{% if not rules %}
+<section class="qa-panel"><h2>报价资料</h2>
+<div class="mk-drop"><b>上传 Excel、CSV 或 TXT</b><p>支持 .xlsx、.csv、.tsv 和 .txt，最大 5 MB</p>{{ form.file }}</div>
+<label class="mk-input">{{ form.pasted.label }}{{ form.pasted }}</label>
+<div class="mk-grid"><label class="mk-input">报价日期{{ form.day }}</label><label class="mk-input">发布日期{{ form.publish_day }}</label></div>
+<p>报价日期留空时依次读取表格、工作表名称和文件名。发布日期默认与报价日期一致，按北京时间处理。</p>
+</section>{% endif %}
+<section class="qa-panel"><h2>报价口径</h2><div class="mk-grid">{% for f in params %}<label class="mk-input">{{ f.label }}{{ f }}</label>{% endfor %}</div>
+<p>仅对有效总价上浮一次，结果保留两位小数。相同报价自动跳过，同日改价须确认。超出阈值、新城市及异常项会进入审核。</p></section>
+</div>
+<div>
+<section class="qa-panel"><h2>发布选项</h2>
+{% for f in checks %}<label class="mk-check">{{ f }} {{ f.label }}</label>{% endfor %}
+<p>文章自动包含常见问答与 SEO 信息。关闭自动发布后可先查看完整稿件。</p>
+<button class="mk-primary" type="submit">{% if rules %}保存发布规则{% else %}提交报价{% endif %} ↗</button>
+{% if not rules %}<p>提交后可关闭页面，处理结果保存在“运价记录”。</p>{% endif %}</section>
+<section class="qa-panel"><h2>接入状态</h2>
+<p>豆包　{% if ai %}已配置{% else %}未启用，使用规则稿{% endif %}</p>
+<p>飞书　{% if bot %}已填写应用凭证{% else %}未配置应用{% endif %} · {% if binding %}已绑定{% else %}未绑定用户{% endif %}</p>
+{% if request.user.is_superuser %}<p><a href="{% url 'admin:faq_ai_configuration_changelist' %}">配置豆包和飞书 ↗</a>　<a href="{% url 'admin:faq_ai_feishumember_changelist' %}">绑定用户 ↗</a></p>{% endif %}
+<details><summary>如何通过飞书上传</summary><p>启用企业机器人，订阅 im.message.receive_v1，授予读取单聊消息、获取消息资源和发送消息权限。事件回调沿用本站 /integrations/feishu/faq/。发布应用并绑定有运价权限的用户。</p><p>将文件命名为“报价-2026-12-18.xlsx”这样的格式，私聊机器人发送文件。缺少日期可以在任务中补充。通知发送给提交人。</p></details>
+</section></div></div>
+</form>
+{% endblock %}

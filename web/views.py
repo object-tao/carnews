@@ -172,7 +172,17 @@ def article(request,slug):
         from .rate_posters import poster_catalog
         from .templatetags.content import article_body
         context['market_html'] = article_body(item)
-        context['rate_cards'] = poster_catalog(context['market_html'], item.quote_date)
+        from market.history import digest, MONEY
+        edition = getattr(item, 'rate_edition', None)
+        scope = edition.scope if edition else None
+        if not edition or edition.posters:
+            context['rate_cards'] = poster_catalog(context['market_html'], item.quote_date, scope)
+            if scope:
+                context.update(poster_scope=scope, poster_currency=MONEY[scope['currency']])
+        if edition and edition.qa and digest(item.body) == edition.body_hash:
+            qa = {'@context':'https://schema.org','@type':'FAQPage','mainEntity':[
+                {'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in edition.qa]}
+            context['market_schema'] = json.dumps(qa,ensure_ascii=False).replace('<',r'\u003c')
     if hasattr(item, 'horgos_report'):
         from horgos.presentation import report_context
         context.update(report_context(item.horgos_report))

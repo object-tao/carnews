@@ -1,0 +1,9 @@
+{% extends 'admin/base_site.html' %}{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'market.css' %}">{% endblock %}
+{% block content_title %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content %}
+<div class="mk">
+<nav>{% for label,url in menu %}<a {% if request.path == url or label == '运价记录' and job %}class="here"{% endif %} href="{{ url }}">{{ label }}</a>{% endfor %}</nav>
+{% block panel %}{% endblock %}
+</div>{% endblock %}

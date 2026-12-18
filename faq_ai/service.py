@@ -232,7 +232,9 @@ def process_one():
         config = Configuration.objects.first()
         if not config or not config.enabled: raise IntegrationError('AI生成尚未启用，请在接口与生成设置中配置。')
         if not access(job.submitted_by, publish=job.auto_publish): raise IntegrationError('提交人的 FAQ 权限已停用，请管理员核对。')
+        from market.models import Batch
         count = Invocation.objects.filter(created_at__date=timezone.localdate()).count()
+        count += Batch.objects.filter(ai_called__date=timezone.localdate()).count()
         if count >= config.daily_limit: raise IntegrationError('已达到每日生成上限，请调整设置或明日再试。')
         Generation.objects.filter(pk=job.pk).update(attempts=job.attempts + 1)
         Invocation.objects.create(generation=job)

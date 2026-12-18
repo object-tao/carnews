@@ -122,7 +122,7 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     const primary = night ? paper : blue,
       secondary = night ? '#C7D4EA' : '#3B4D6A';
     box(0, 2020, 1600, 380, night ? deep : paper);
-    let headline = '含运费及境外转关费用';
+    let headline = meta.terms === '运费' ? '含运费' : '含运费及境外转关费用';
     let note = '本期价格仅供参考，订车前请重新确认。';
     if (d.metrics) {
       headline = '数据来源：中国电子口岸';
@@ -146,8 +146,8 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     qr(d.china ? 1164 : 1165, 2030);
   }
   function units(y, color, anchor = 1522, sz = 43) {
-    const width = text('美元 / 车', anchor, y, sz, 700, color, cn, 'right', 1);
-    text('USD', anchor - width - 24, y + 1, sz, 800, color, en, 'right', 0.6);
+    const width = text(meta.currency + ' / ' + meta.unit, anchor, y, sz, 700, color, cn, 'right', 1);
+    text(meta.code, anchor - width - 24, y + 1, sz, 800, color, en, 'right', 0.6);
   }
   function landscape(y) {
     const height = Math.round((1600 * pic.naturalHeight) / pic.naturalWidth);
@@ -181,7 +181,7 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     return canvas;
   }
   const label = d.vehicle.replace(/([56]轴)$/, ' $1');
-  const road = 'KHORGOS   /   ' + d.en;
+  const road = (meta.origin === '霍尔果斯' ? 'KHORGOS   /   ' : '') + d.en;
   const count = d.prices.length;
   if (count >= 3 && count <= 9) {
     const night = '#0D2045';
@@ -207,7 +207,7 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     text(road, 1524, 396, 32, 730, blue, en, 'right', 2.8, 611);
     const secondary = '#CADAF2';
     text('目的城市', 78, 1107, 44, 660, secondary);
-    text('整车参考运价', 1192, 1107, 44, 660, secondary, cn, 'right');
+    text('整车参考运价', meta.currency === '人民币' ? 1142 : 1192, 1107, 44, 660, secondary, cn, 'right');
     units(1107, secondary, 1522, 41);
     stroke(77, 1165, 1524, 1165, '#8097B9', 3);
     const rowH = 835 / d.prices.length;

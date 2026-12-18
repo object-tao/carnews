@@ -2,7 +2,9 @@
 <section class="rp" hidden
     {% if reservation_cards %}id="cgr-posters" data-poster-cards="reservation-cards" data-flag="{% static 'posters/kz.svg' %}"
     {% elif report_card %}id="horgos-posters" data-poster-cards="report-card"
-    {% else %}id="rate-posters" data-poster-cards="rate-cards"{% endif %}
+    {% else %}id="rate-posters" data-poster-cards="rate-cards" data-origin="{{ poster_scope.origin|default:'霍尔果斯' }}"
+         data-currency="{{ poster_currency|default:'美元' }}" data-code="{{ poster_scope.currency|default:'USD' }}"
+         data-unit="{{ poster_scope.unit|default:'车' }}" data-terms="{{ poster_scope.terms|default:'运费、境外转关费用' }}"{% endif %}
     data-date="{{ poster_date|date:'Y-m-d' }}" data-url="{{ canonical }}"
     data-logo="{% static 'posters/logo.png' %}" data-vendor="{% static 'posters/vendor.js' %}"
     data-renderer="{% static 'posters/render.js' %}">
@@ -18,7 +20,7 @@
   </div>
   <dialog id="rp-dialog" aria-labelledby="rp-title">
     <div class="rp-top">
-      <div><strong id="rp-title">{{ poster_title }}</strong><span>{% if rate_cards %}霍尔果斯出发 · {% elif reservation_cards %}哈萨克斯坦 · {% endif %}{{ poster_date|date:"Y.m.d" }}</span></div>
+      <div><strong id="rp-title">{{ poster_title }}</strong><span>{% if rate_cards %}{{ poster_scope.origin|default:"霍尔果斯" }}出发 · {% elif reservation_cards %}哈萨克斯坦 · {% endif %}{{ poster_date|date:"Y.m.d" }}</span></div>
       <button id="rp-close" type="button" aria-label="关闭海报窗口">×</button>
     </div>
     <div class="rp-body">
