@@ -133,6 +133,16 @@ body:has(.vr-cover){overflow:hidden}
 .vr-tower .vr-row{margin-top:10px}
 .vr-tower #tw-phase{color:#066b72}
 .vr-studio[data-tower=adapter] .vr-views a:nth-last-child(-n+2){grid-column:span 3}
+.vr-studio[data-blade] .vr-views [data-view=beam]{grid-column:1/-1}
+.vr-studio[data-blade] .vr-views :is([data-view=follow],[data-view=map]){grid-column:span 3}
+.vr-blade .vr-row{margin-top:10px}
+.vr-blade .vr-drive{grid-template-columns:1.5fr repeat(3,1fr)}
+.vr-blade .vr-readings span{font-size:11px}
+.vr-blade .vr-readings b{font-size:13px}
+.vr-blade #blade-phase,.vr-blade #blade-hoistState{color:#066b72}
+.vr-blade #blade-guide{font-size:12px}
+.vr-route-info{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;font-size:13px;font-weight:600;padding:5px 12px;border-radius:6px;background:#ffffffec;color:#173965;pointer-events:none}
+.vr-stage:has(.vr-route-info:not([hidden])) .vr-help{display:none}
 .vr-studio[data-deck-mm] .vr-stage.vr-comparison .vr-help{display:none}
 @media(min-width:961px){
  :is(.vr-reefer,.vr-studio[data-stages]){overflow:clip;background:#f1f3f6}
@@ -186,7 +196,8 @@ body:has(.vr-cover){overflow:hidden}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:960px){
- .vr-studio:is([data-deck-mm],[data-tower]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-studio:is([data-deck-mm],[data-tower],[data-blade]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-route-info{font-size:12px;bottom:9px;padding:4px 8px}
 }
 @media(max-width:370px){
  .vr-studio[data-body] .vr-views a,.vr-mega button{font-size:12px}

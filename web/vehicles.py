@@ -28,10 +28,11 @@ class Vehicle:
     stroke: float = 0
     deck_mm: int = 0
     tower: str = ''
+    blade: str = ''
 
     @property
     def uses_chassis(self):
-        return bool(self.stages or self.deck_mm or self.tower)
+        return bool(self.stages or self.deck_mm or self.tower or self.blade)
 
     @property
     def hard_sided(self):
@@ -203,7 +204,57 @@ def tower_trailer(slug, name, kind, summary, *, design, stroke, tube_range, dime
     )
 
 
+def blade_trailer(slug, name, kind, summary, *, design):
+    """Blade length is a specimen dimension, separate from the trailer and its projection."""
+    extend = design == 'extend'
+    split = design == 'split'
+    lift = design == 'lift'
+    views = (
+        ('all', '整车', summary),
+        ('side', '正侧', '纵向总长按牵引车朝向投影，比较不同姿态下的最高点与叶尖离地高度。'),
+        ('top', '俯视', '从上方观察叶尖外伸和车架支点的位置。'),
+        ('hub', '叶根', '观察叶根法兰与环形螺栓组。'),
+        ('joint', '油缸' if lift else '支座',
+         '双侧液压缸推动举升臂，底部转台控制水平回转。' if lift else '支架承托叶片后段，随叶片规格移动。'),
+        ('axle', '轴组', '后模块三轴转向，前后模块通过双转盘协同过弯。' if split else
+         '六条轴线，每线左右各一根短轴。选择轴组分解可查看十二根短轴和轮胎布置。'),
+        ('under', '底盘', '从下方观察车架、悬挂与轮组。'),
+        ('cab', '车头', '查看 8×4 牵引车的双转向前桥和后部驱动桥。'),
+        ('tip', '叶尖', '从圆形叶根到扭转翼型，观察叶片末端的预弯形状。'),
+    )
+    if extend:
+        views += (('beam', '五级主梁', '调节挂车长度，观察五节内梁依次伸出、套接与定位。'),)
+        extra = (('收拢长度', '13.60 m'), ('全展长度', '70.00 m'), ('每级行程', '11.28 m'))
+        note = '挂车长度从收拢到全展为 13.60 至 70.00 米。改变挂车长度时自动卸载叶片，选择已装载可重新匹配支座。'
+    else:
+        views += (
+            ('follow', '跟车视角', '拖动行驶进度，观察举升、回转和变桨联动。' if lift else '拖动行驶进度，观察前后模块沿弯道依次转向。'),
+            ('map', '弯道全景', '从上方查看模拟弯道、车辆姿态和叶片扫过的区域。'),
+        )
+        if split:
+            extra = (('前模块', '3 轴'), ('后模块', '3 轴'), ('示例支点间距', '叶长的 72%'))
+            note = '前后模块间没有连续主梁。模型按叶长的 72% 设置支点间距，依据同一条道路中心线和固定支点间距模拟转弯。'
+        else:
+            extra = (('液压举升', '0°–60°'), ('水平回转', '±180°'), ('轴向旋转', '±180°'))
+            note = '山区场景中的红色虚线表示叶片水平放置时的参考位置。松树段与岩体段采用预设动作，未进行碰撞验证。'
+    return Vehicle(
+        slug=slug, name=name, kind='风电大件运输 · ' + kind, summary=summary, blade=design,
+        stages=5 if extend else 0, stroke=11.28 if extend else 0,
+        module='vehicles/blade.js', controls='vehicles/blade-controls.html',
+        specs=(('叶片长度', '50–110 m' if split else '40–90 m'), ('挂车轴组', '前后三轴' if split else '六线十二轴'),
+               ('牵引车', '8×4'), *extra),
+        views=tuple((key, label, text, f'vehicles/{slug}/{key}.webp') for key, label, text in views),
+        notes=(note, '最高点计入车头和叶片，不含吊具。支撑、吊点与转角仅作原理演示，未核算风载、重心、受力或路线净空。'),
+    )
+
+
 MODELS = (
+    blade_trailer('b01', 'B01 多级抽拉式叶片板', '五级抽拉',
+                  '查看五级主梁如何展开，切换叶片长度，观察叶根法兰与后支座的位置变化。', design='extend'),
+    blade_trailer('b02', 'B02 前后分体式叶片运输车', '双转盘协同转向',
+                  '前后三轴模块分别承托叶片。切换跟车和全景视角，观察前车入弯、后车跟随与出弯回正。', design='split'),
+    blade_trailer('b03', 'B03 液压举升式叶片运输车', '山区转运',
+                  '调节举升角度、水平回转和轴向旋转，观察叶尖在松树段与岩体段的轨迹变化。', design='lift'),
     tower_trailer('t01', 'T01 抽拉式塔筒板', '高位鞍座',
                   '查看锥形塔筒吊装到前后高位鞍座的过程，调节筒长观察三级抽拉主梁联动。',
                   design='flat', stroke=4.8, tube_range='12.6–27 m', dimension='挂车长度', limits='13.60–28.00 m'),
@@ -300,7 +351,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看抽拉式、凹心式和法兰夹持式塔筒运输车、超低板、伸缩平板、风叶运输车及厢式车等三维模型，演示吊装、前装、货台伸缩与装载高度对比。',
+            'description': '查看多级抽拉式、前后分体式和液压举升式叶片运输车、塔筒运输车、超低板、伸缩平板及厢式车等三维模型，演示吊装、过弯、货台伸缩与装载高度对比。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

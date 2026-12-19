@@ -197,6 +197,39 @@ class VehicleCatalogueTests(TestCase):
                 self.assertNotContains(page, '主梁伸出量' if adapter else '目标端距')
                 self.assertNotContains(page, '150 t')
 
+    def test_blade_trailers_have_distinct_controls_and_camera_positions(self):
+        for slug, design, axes, length in (
+            ('b01', 'extend', '六线十二轴', '40–90 m'),
+            ('b02', 'split', '前后三轴', '50–110 m'),
+            ('b03', 'lift', '六线十二轴', '40–90 m'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                extend = design == 'extend'
+                self.assertContains(page, 'data-scene="/static/vehicles/blade.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-blade="{design}"')
+                self.assertContains(page, f'<dd>{axes}</dd>')
+                self.assertContains(page, f'<dd>{length}</dd>')
+                self.assertContains(page, 'data-view="', count=10 if extend else 11)
+                self.assertContains(page, 'data-view="beam"', count=int(extend))
+                for key in ('tip', 'hub', 'joint', 'axle'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('follow', 'map'):
+                    self.assertContains(page, f'data-view="{key}"', count=int(not extend))
+                for key in ('play', 'size', 'hoist', 'loaded', 'steer', 'empty', 'wheels', 'measure'):
+                    self.assertContains(page, f'id="blade-{key}"', count=1)
+                for key in ('span', 'extend', 'explode'):
+                    self.assertContains(page, f'id="blade-{key}"', count=int(extend))
+                for key in ('progress', 'route', 'exit'):
+                    self.assertContains(page, f'id="blade-{key}"', count=int(not extend))
+                for key in ('raise', 'yaw', 'roll', 'pine', 'rock', 'guide'):
+                    self.assertContains(page, f'id="blade-{key}"', count=int(design == 'lift'))
+                self.assertNotContains(page, '100 t')
+                if extend:
+                    self.assertContains(page, 'data-stages="5" data-stroke="11.28"')
+                    self.assertContains(page, '<dd>70.00 m</dd>')
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

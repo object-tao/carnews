@@ -1,0 +1,96 @@
+<div data-for="all" class="vr-mega vr-telescope vr-blade">
+  <div class="vr-readings">
+    <span>纵向投影总长<b id="blade-lengthM"></b></span>
+    <span>最高点离地<b id="blade-heightM"></b></span>
+    <span>叶尖离地<b id="blade-tipM"></b></span>
+  </div>
+  {% if vehicle.blade == 'extend' %}
+  <div class="vr-row">
+    <label for="blade-span">挂车长度</label><output id="blade-spanVal" for="blade-span" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-span" min="13.6" max="70" step="0.01" value="13.6" aria-label="挂车长度（米）">
+  <div class="vr-switch">
+    <button type="button" id="blade-short">收拢</button>
+    <button type="button" id="blade-extend">自动伸缩</button>
+    <button type="button" id="blade-long">全展</button>
+  </div>
+  <p class="vr-hint" id="blade-extra"></p>
+  {% else %}
+  <div class="vr-row">
+    <label for="blade-progress">{% if vehicle.blade == 'lift' %}山区弯道{% else %}协同转弯{% endif %}</label><output id="blade-phase" for="blade-progress" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-progress" min="0" max="1000" step="1" value="0" aria-label="行驶进度">
+  <div class="vr-switch vr-drive">
+    <button type="button" id="blade-route">过弯演示</button>
+    <button type="button" id="blade-follow">跟车</button>
+    <button type="button" id="blade-map">全景</button>
+    <button type="button" id="blade-exit">展台</button>
+  </div>
+  {% if vehicle.blade == 'lift' %}
+  <p class="vr-hint">过弯时自动举升、回转和变桨。红色虚线仅为水平参考。</p>
+  <div class="vr-switch">
+    <button type="button" id="blade-guide">水平参考线</button>
+    <button type="button" id="blade-pine">松树段</button>
+    <button type="button" id="blade-rock">岩体段</button>
+  </div>
+  <div class="vr-row">
+    <label for="blade-raise">液压举升</label><output id="blade-ang" for="blade-raise" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-raise" min="0" max="60" step="0.1" value="24">
+  <div class="vr-row">
+    <label for="blade-yaw">水平回转</label><output id="blade-yawtxt" for="blade-yaw" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-yaw" min="-180" max="180" step="0.1" value="0">
+  <div class="vr-row">
+    <label for="blade-roll">叶片轴向旋转</label><output id="blade-rolltxt" for="blade-roll" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-roll" min="-180" max="180" step="0.1" value="0">
+  <div class="vr-switch">
+    <button type="button" id="blade-elevate">举升动画</button>
+    <button type="button" id="blade-spin">回转动画</button>
+    <button type="button" id="blade-pitch">变桨动画</button>
+  </div>
+  {% else %}
+  <p class="vr-hint">前后转盘保持支点间距，后车循弯，叶片随两个支点转动。</p>
+  {% endif %}
+  {% endif %}
+  <div class="vr-row">
+    <label for="blade-size">叶片长度</label><output id="blade-len" for="blade-size" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-size" min="{% if vehicle.blade == 'split' %}50{% else %}40{% endif %}" max="{% if vehicle.blade == 'split' %}110{% else %}90{% endif %}" step="1" value="{% if vehicle.blade == 'split' %}84{% elif vehicle.blade == 'lift' %}58{% else %}72{% endif %}" aria-label="叶片长度（米）">
+  <div class="vr-row">
+    <label for="blade-hoist">吊装进度</label><output id="blade-hoistState" for="blade-hoist" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-hoist" min="0" max="1000" step="1" value="1000">
+  <div class="vr-switch">
+    <button type="button" id="blade-play">吊装演示</button>
+    <button type="button" id="blade-empty">空车</button>
+    <button type="button" id="blade-loaded">已装载</button>
+  </div>
+  <p class="vr-hint" id="blade-loadmsg"></p>
+  {% if vehicle.blade == 'extend' %}
+  <div class="vr-switch">
+    <button type="button" id="blade-glass">叶片透视</button>
+    <button type="button" id="blade-xray">主梁透视</button>
+    <button type="button" id="blade-explode">主梁分解</button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="blade-wheels">轴组分解</button>
+    <button type="button" id="blade-measure">尺寸标注</button>
+  </div>
+  {% else %}
+  <div class="vr-switch">
+    <button type="button" id="blade-glass">叶片透视</button>
+    <button type="button" id="blade-wheels">轴组分解</button>
+    <button type="button" id="blade-measure">尺寸标注</button>
+  </div>
+  {% endif %}
+  <div class="vr-row">
+    <label for="blade-steer">后轴转向</label><output id="blade-deg" for="blade-steer" aria-live="off"></output>
+  </div>
+  <input type="range" id="blade-steer" min="-16" max="16" step="1" value="0">
+  <div class="vr-switch vr-pair">
+    <button type="button" id="blade-theme">深色背景</button>
+    <button type="button" id="blade-reset">重置模型</button>
+  </div>
+</div>
