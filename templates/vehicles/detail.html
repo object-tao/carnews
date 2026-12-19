@@ -11,6 +11,7 @@
        {% if vehicle.uses_chassis %}data-stages="{{ vehicle.stages }}" data-stroke="{{ vehicle.stroke|stringformat:'g' }}" data-chassis="{% static 'vehicles/chassis.js' %}"{% endif %}
        {% if vehicle.tower %}data-tower="{{ vehicle.tower }}"{% endif %}
        {% if vehicle.blade %}data-blade="{{ vehicle.blade }}"{% endif %}
+       {% if vehicle.splice %}data-splice="{{ vehicle.splice.design }}" data-cargo="{{ vehicle.splice.cargo }}"{% endif %}
        {% if vehicle.dolly %}data-dolly="{{ vehicle.dolly.design }}" data-cargo="{{ vehicle.dolly.cargo }}"{% endif %}
        {% if vehicle.axle %}data-axle="{{ vehicle.axle.design }}" data-lines="{{ vehicle.axle.lines }}" data-mass="{{ vehicle.axle.mass }}"{% endif %}
        {% if vehicle.nacelle %}data-nacelle="{{ vehicle.nacelle }}"{% endif %}
@@ -23,6 +24,7 @@
       {% if vehicle.body %}<svg id="mega-scale" aria-hidden="true"></svg>{% endif %}
       {% if vehicle.uses_chassis %}<svg id="tel-scale" aria-hidden="true"></svg>{% endif %}
       {% if vehicle.blade %}<span class="vr-route-info" id="blade-legend" hidden></span>{% endif %}
+      {% if vehicle.splice %}<span class="vr-route-info" id="pj-legend" hidden></span>{% endif %}
       {% if vehicle.dolly %}<span class="vr-route-info" id="dp-legend" hidden></span>{% endif %}
       {% if vehicle.axle %}<span class="vr-route-info" id="ax-legend" hidden></span>{% endif %}
       {% if vehicle.nacelle %}<span class="vr-route-info" id="nac-legend" hidden></span>{% endif %}

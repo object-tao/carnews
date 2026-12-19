@@ -287,6 +287,33 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_splice_platform_defaults_assembly_and_controls(self):
+        for slug, design, cargo, modules, cols, middle, length, mass in (
+            ('pj01', 'inline', '电力变压器', '3,3', 1, 0, '8.94', 98),
+            ('pj02', 'twin', '大型发电机', '3,3', 2, 0, '8.94', 142),
+            ('pj03', 'span', '化工反应器', '4,4', 1, 1, '28.92', 124),
+            ('pj04', 'well', '工业压力机', '3,4', 1, 2, '19.43', 115),
+            ('pj05', 'frame', '卧式容器', '4,4', 1, 3, '26.92', 136),
+            ('pj06', 'matrix', '石化工艺模块', '4,4,4', 2, 0, '17.88', 238),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/splice.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-splice="{design}" data-cargo="{cargo}"')
+                self.assertContains(page, f'data-modules="{modules}"')
+                self.assertContains(page, f'data-columns="{cols}" data-middle="{middle}"')
+                lines = sum(map(int, modules.split(',')))
+                for value in (f'{cols} 列 × {lines} 线', f'{length} m', f'{lines * cols * 8} 条', f'{mass} t'):
+                    self.assertContains(page, f'<dd>{value}</dd>')
+                self.assertContains(page, '不能作为运输或吊装设计依据')
+                self.assertContains(page, 'data-view="', count=13)
+                for key in ('gear', 'focus', 'tow', 'apart', 'dock', 'level'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('seq', 'pair', 'join', 'hose', 'reverse', 'build', 'replace', 'gap', 'space',
+                            'steer', 'mass', 'heat', 'circuits', 'reset', 'legend'):
+                    self.assertContains(page, f'id="pj-{key}"', count=1)
+
     def test_dolly_models_and_special_controls(self):
         for slug, design, cargo, length, mass, span in (
             ('dp01', 'towed', '长钢管', 30, 24, '24.80'),

@@ -35,6 +35,18 @@ class DollyConfig:
 
 
 @dataclass(frozen=True)
+class SpliceConfig:
+    design: str
+    cargo: str
+    mass: int
+    modules: tuple[int, ...]
+    columns: int
+    middle: int
+    span: int
+    extension_cm: int
+
+
+@dataclass(frozen=True)
 class Vehicle:
     slug: str
     name: str
@@ -57,10 +69,12 @@ class Vehicle:
     nacelle: str = ''
     axle: AxleConfig | None = None
     dolly: DollyConfig | None = None
+    splice: SpliceConfig | None = None
 
     @property
     def uses_chassis(self):
-        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle or self.axle or self.dolly)
+        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
+                    or self.axle or self.dolly or self.splice)
 
     @property
     def hard_sided(self):
@@ -383,7 +397,57 @@ def dolly_vehicle(slug, name, summary, layout, config):
     )
 
 
+def splice_vehicle(slug, name, summary, config):
+    views = [
+        ('all', '整车', summary),
+        ('side', '正侧', '从侧面查看货物支承位置、平台高度和前后模块的间距。'),
+        ('top', '俯视', '比较各列轮组和横向连接件的位置，拖动平台总宽滑块观察变化。'),
+        ('body', '货物', f'观察{config.cargo}的外形和底部支承。空间不足时，载入货物会自动补足平台长度。'),
+        ('gear', '连接机构', '选择纵向模块后，查看相邻模块之间的锁销、耳板和液压快换接头。'),
+        ('axle', '悬挂', '观察转向盘、液压缸和短轴之间的连接。'),
+        ('under', '底盘', '从下方观察轮组排列，开启联动转向可比较各线转角。'),
+        ('cab', '牵引车', '查看前部牵引车和转向轮组。'),
+        ('tow', '后推杆', '启用前拉后推，查看后推车与挂板之间的刚性推杆。'),
+        ('level', '横坡调平', '调整横坡，对比调平前后的台面侧倾角。红线为水平参考。'),
+        ('apart', '轮组分解', '分层查看承载梁、转盘、悬挂油缸和轮胎总成。分解间距仅用于展示。'),
+        ('dock', '拼装过程', '拖动装配进度条，查看纵向拼接、横向并板、锁销就位和油管对接。'),
+        ('focus', '中间承载结构', '查看中间承载段和端部连接座。直连状态下将切换到中间加长梁。'),
+    ]
+    layout = '＋'.join(map(str, config.modules))
+    lines = sum(config.modules)
+    return Vehicle(
+        slug=slug, name=name, kind='大件运输 · 模块拼接板', summary=summary, splice=config,
+        module='vehicles/splice.js', controls='vehicles/splice-controls.html',
+        specs=(('示例货物', config.cargo), ('初始布局', f'{config.columns} 列 × {lines} 线'),
+               ('示例货重', f'{config.mass} t'), ('每列模块', f'{layout} 线'),
+               ('初始挂板长', f'{lines * 1.49 + (config.span if config.middle else 0):.2f} m'),
+               ('挂板轮胎', f'{lines * config.columns * 8} 条')),
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('可组合 1 至 4 列，每列 2 至 24 线。每线含两根短轴、八条轮胎，数量不含牵引车和后推车。',
+               '轴荷图仅估算货物增加的水平静载。前后支点取各组轴线中心的均值，组内均分，横向按列中心线性分配，单列按左右短轴分配。'
+               '未计车辆自重、动态冲击、实际液压回路及道路限制，不能作为运输或吊装设计依据。'),
+    )
+
+
 MODELS = (
+    splice_vehicle('pj01', 'PJ01 标准纵向拼接板',
+                   '两块三线模块纵向串接，承托电力变压器。可分步查看耳板对齐、锁销就位与油管连接。',
+                   SpliceConfig('inline', '电力变压器', 98, (3, 3), 1, 0, 10, 25)),
+    splice_vehicle('pj02', 'PJ02 横向并列拼接板',
+                   '两列模块并排承托大型发电机。调整列间距，观察并板连接件和横向重心偏移对各列载荷的影响。',
+                   SpliceConfig('twin', '大型发电机', 142, (3, 3), 2, 0, 10, 38)),
+    splice_vehicle('pj03', 'PJ03 中间加长梁式拼接板',
+                   '前后四线模块之间接入 17 米加长梁，承托卧式化工反应器。可演示中间梁吊入和端部连接。',
+                   SpliceConfig('span', '化工反应器', 124, (4, 4), 1, 1, 17, 43)),
+    splice_vehicle('pj04', 'PJ04 凹心式拼接板',
+                   '三线与四线模块之间设置下沉货台，用于展示工业压力机装载。调整下沉量，比较承载面和货顶高度。',
+                   SpliceConfig('well', '工业压力机', 115, (3, 4), 1, 2, 9, 55)),
+    splice_vehicle('pj05', 'PJ05 框架式拼接板',
+                   '双纵梁与可调横梁组成开放框架，承托卧式容器。拖动横梁间距滑块观察支承位置的变化。',
+                   SpliceConfig('frame', '卧式容器', 136, (4, 4), 1, 3, 15, 115)),
+    splice_vehicle('pj06', 'PJ06 纵横多模块拼接板',
+                   '每列三块四线模块纵向拼接，再将两列横向并板，承托石化工艺模块。可对比液压分组和各线载荷。',
+                   SpliceConfig('matrix', '石化工艺模块', 238, (4, 4, 4), 2, 0, 16, 38)),
     dolly_vehicle('dp01', 'DP01 普通牵引式炮车',
                   '长钢管由牵引车后部的回转鞍座和三轴后炮车共同支承。切换过弯视角，观察后车随行轨迹。',
                   '6×4 牵引车＋三轴后炮车', DollyConfig('towed', '长钢管', 30, 24, 1.2, 4)),

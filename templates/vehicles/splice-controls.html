@@ -1,0 +1,125 @@
+{% with config=vehicle.splice %}
+<div data-for="all" class="vr-mega vr-telescope vr-splice" data-modules="{{ config.modules|join:',' }}"
+     data-columns="{{ config.columns }}" data-middle="{{ config.middle }}">
+  <div class="vr-readings">
+    <span>挂板长 × 宽 (m)<b id="pj-lengthM"></b></span>
+    <span>承载面高度<b id="pj-deckH"></b></span>
+    <span>短轴 / 轮胎<b id="pj-heightM"></b></span>
+  </div>
+  <div class="vr-row"><strong>模块配置</strong><b id="pj-stat"></b></div>
+  <div id="pj-mods" role="group" aria-label="选择模块，从后至前"></div>
+  <div class="vr-switch vr-freight">
+    <button type="button" data-add="2">＋2线</button>
+    <button type="button" data-add="3">＋3线</button>
+    <button type="button" data-add="4">＋4线</button>
+    <button type="button" data-add="6">＋6线</button>
+  </div>
+  <div class="vr-switch">
+    <button type="button" id="pj-left">向后移</button>
+    <button type="button" id="pj-remove">移除选中</button>
+    <button type="button" id="pj-right">向前移</button>
+  </div>
+  <div class="vr-switch vr-freight">
+    <button type="button" data-col="1">单列</button>
+    <button type="button" data-col="2">双列</button>
+    <button type="button" data-col="3">三列</button>
+    <button type="button" data-col="4">四列</button>
+  </div>
+  <div class="vr-row"><label for="pj-width">平台总宽</label><b id="pj-widthM"></b></div>
+  <input type="range" id="pj-width" min="0" max="120" value="{{ config.extension_cm }}">
+  <p class="vr-hint" id="pj-info"></p>
+  <div class="vr-row"><strong>拼装与拆解</strong><b id="pj-stage"></b></div>
+  <div class="vr-switch">
+    <button type="button" id="pj-seq">整套拼装</button>
+    <button type="button" id="pj-join">纵向拼接</button>
+    <button type="button" id="pj-pair">横向并板</button>
+    <button type="button" id="pj-hose">管路对接</button>
+    <button type="button" id="pj-reverse">空载拆解</button>
+    <button type="button" id="pj-pause">暂停</button>
+  </div>
+  <input type="range" id="pj-build" min="0" max="1000" value="1000" aria-label="拼装进度">
+  <div class="vr-switch">
+    <button type="button" id="pj-circuits">液压分组</button>
+    <button type="button" id="pj-apart">轮组分解</button>
+    <button type="button" id="pj-clear">透视</button>
+  </div>
+  <div id="pj-matrix" hidden></div>
+  <div class="vr-row"><strong>中间承载结构</strong><b id="pj-kind"></b></div>
+  <div class="vr-switch vr-freight">
+    <button type="button" data-kind="0">直连</button>
+    <button type="button" data-kind="1">加长梁</button>
+    <button type="button" data-kind="2">凹心</button>
+    <button type="button" data-kind="3">框架</button>
+  </div>
+  <div id="pj-mid">
+    <div class="vr-row"><label for="pj-span">承载段长度</label><b id="pj-spanM"></b></div>
+    <input type="range" min="8" max="22" step=".5" value="{{ config.span }}" id="pj-span">
+    <div id="pj-framing">
+      <div class="vr-row"><label for="pj-space">支撑横梁间距</label><b id="pj-spaceM"></b></div>
+      <input type="range" min="3" max="12" step=".1" value="7" id="pj-space">
+    </div>
+    <div id="pj-bctrl">
+      <div class="vr-row"><label for="pj-gap">下沉量</label><b id="pj-gapR"></b></div>
+      <input type="range" id="pj-gap" min="34" max="80" value="68">
+    </div>
+    <div class="vr-switch vr-pair">
+      <button type="button" id="pj-replace">吊入中间梁</button>
+      <button type="button" id="pj-focus">承载段特写</button>
+    </div>
+  </div>
+  <p class="vr-hint" id="pj-hint"></p>
+  <div class="vr-row"><strong>牵引与转向</strong><b id="pj-angleM"></b></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="pj-double">前拉后推</button>
+    <button type="button" id="pj-hitch">推杆特写</button>
+  </div>
+  <div class="vr-switch">
+    <button type="button" id="pj-go">行驶演示</button>
+    <button type="button" id="pj-turn">联动转向</button>
+    <button type="button" id="pj-home">归位</button>
+  </div>
+  <input type="range" id="pj-travel" min="0" max="1000" value="0" aria-label="行驶进度">
+  <div class="vr-row"><label for="pj-steer">转向角设定</label><b id="pj-stM"></b></div>
+  <input type="range" id="pj-steer" min="-25" max="25" value="0">
+  <p class="vr-hint" id="pj-explain"></p>
+  <div class="vr-row"><label for="pj-hook">货物吊装</label><b id="pj-phase"></b></div>
+  <input type="range" id="pj-hook" min="0" max="1000" value="1000">
+  <div class="vr-switch">
+    <button type="button" id="pj-hoisting">吊装演示</button>
+    <button type="button" id="pj-empty">空车</button>
+    <button type="button" id="pj-seat">落座</button>
+  </div>
+  <div class="vr-row"><strong>液压调平</strong><b id="pj-bankM"></b></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="pj-level">横坡调平</button>
+    <button type="button" id="pj-susp">悬挂特写</button>
+  </div>
+  <div class="vr-row"><label for="pj-bank">模拟横坡</label><b id="pj-bankR"></b></div>
+  <input type="range" min="-2" max="2" step=".1" value="0" id="pj-bank">
+  <div class="vr-row"><label for="pj-lift">货台升降</label><b id="pj-liftR"></b></div>
+  <input type="range" min="-7" max="18" value="0" id="pj-lift">
+  <div class="vr-row"><strong>轴荷热力图</strong><b id="pj-total"></b></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="pj-heat">显示轴荷</button>
+    <button type="button" id="pj-cg">重心标记</button>
+  </div>
+  <div id="pj-hm" hidden>
+    <p class="vr-hint">从后至前，A 至 D 表示列号。每格为单列一线的货物静载增量（吨）。</p>
+    <div id="pj-chart"></div>
+    <p class="vr-hint" id="pj-reaction"></p>
+  </div>
+  <div class="vr-row"><label for="pj-mass">货物质量</label><b id="pj-massM"></b></div>
+  <input type="range" id="pj-mass" min="30" max="420" value="{{ config.mass }}">
+  <div class="vr-row"><label for="pj-off">纵向重心偏移</label><b id="pj-offM"></b></div>
+  <input type="range" id="pj-off" min="-180" max="180" step="5" value="0">
+  <div class="vr-row"><label for="pj-lat">横向重心偏移</label><b id="pj-latM"></b></div>
+  <input type="range" id="pj-lat" min="-60" max="60" step="5" value="0">
+  <div class="vr-switch vr-pair">
+    <button type="button" id="pj-dims">尺寸线</button>
+    <button type="button" id="pj-tags">结构标注</button>
+    <button type="button" id="pj-theme">深色背景</button>
+    <button type="button" id="pj-reset">恢复初始配置</button>
+  </div>
+  <p class="vr-hint" id="pj-note"></p>
+</div>
+{% endwith %}

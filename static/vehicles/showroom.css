@@ -182,6 +182,22 @@ body:has(.vr-cover){overflow:hidden}
 #dp-chart{display:grid;gap:3px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px}
 #dp-chart div{padding:3px 0;border-radius:4px;color:white;font-weight:600}
 #dp-chart small{display:block;font-size:10px}
+.vr-studio[data-splice] .vr-views [data-view=focus]{grid-column:1/-1}
+.vr-splice .vr-readings{grid-template-columns:1.4fr 1fr 1fr}
+.vr-splice .vr-readings span{font-size:11px}
+.vr-splice .vr-readings b,.vr-splice .vr-row b{font-size:13px}
+#pj-lengthM{font-size:12px;white-space:normal}
+.vr-splice .vr-row{margin-top:10px}
+.vr-splice button:disabled{opacity:.5;cursor:default}
+#pj-mods{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:8px;color:#53697f}
+#pj-mods button{flex:1;min-width:45px}
+#pj-mods button[aria-pressed=true]{color:white;background:#192c51}
+#pj-stage,#pj-phase,#pj-kind,#pj-bankM,#pj-total{color:#066b72}
+#pj-hm{margin:10px 0;padding:6px 10px;background:#f1f5fa;border-radius:7px}
+#pj-matrix:not([hidden]),#pj-chart{display:grid;gap:3px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+#pj-chart div,#pj-matrix span{padding:4px 0;border-radius:4px;color:white;font-weight:600}
+#pj-chart small{display:block;font-size:10px}
+#pj-matrix{grid-template-columns:1fr 1fr}
 .vr-route-info{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;font-size:13px;font-weight:600;padding:5px 12px;border-radius:6px;background:#ffffffec;color:#173965;pointer-events:none}
 .vr-stage:has(.vr-route-info:not([hidden])) .vr-help{display:none}
 .vr-studio[data-deck-mm] .vr-stage.vr-comparison .vr-help{display:none}
@@ -237,7 +253,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:960px){
- .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle],[data-dolly]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle],[data-dolly],[data-splice]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
  .vr-route-info{font-size:12px;bottom:9px;padding:4px 8px}
 }
 @media(max-width:370px){
