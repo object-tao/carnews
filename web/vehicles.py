@@ -10,6 +10,21 @@ from .seo import absolute, breadcrumb_schema, schema_json
 
 
 @dataclass(frozen=True)
+class AxleConfig:
+    design: str
+    lines: int
+    mass: int
+
+    @property
+    def modular(self):
+        return self.design not in ('fixed', 'hydraulic')
+
+    @property
+    def pusher(self):
+        return self.design in ('modular', 'bridge')
+
+
+@dataclass(frozen=True)
 class Vehicle:
     slug: str
     name: str
@@ -30,10 +45,11 @@ class Vehicle:
     tower: str = ''
     blade: str = ''
     nacelle: str = ''
+    axle: AxleConfig | None = None
 
     @property
     def uses_chassis(self):
-        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle)
+        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle or self.axle)
 
     @property
     def hard_sided(self):
@@ -279,7 +295,66 @@ def nacelle_trailer(slug, name, summary, *, design, axes, deck, mass):
     )
 
 
+def axle_vehicle(slug, name, summary, *, design, lines, mass):
+    config = AxleConfig(design, lines, mass)
+    spmt = design == 'spmt'
+    bridge = design == 'bridge'
+    wheels = 4 if spmt else 8
+    columns = 2 if design in ('twin', 'spmt') else 1
+    layout = f'双列 × {lines}线' if columns == 2 else f'{lines}线'
+    if bridge:
+        layout = f'前{lines // 2}＋后{lines // 2}线'
+    views = [
+        ('all', '整车', summary),
+        ('side', '正侧', '观察承载面和变压器的位置。货顶离地高度不含吊具。'),
+        ('top', '俯视', '从上方查看台面、转向轮组和变压器的相对位置。'),
+        ('body', '变压器', '查看变压器的储油柜、高压套管和散热器。开启透视可观察铁芯与绕组。'),
+        ('gear', '连接处', '查看承载桥的回转支座和升降连接销。' if bridge else
+         '查看模块之间的连接销。' if config.modular else '查看鹅颈与货台前端的连接结构。'),
+        ('axle', '悬挂', '从侧下方查看转向盘、液压缸与短轴。'),
+        ('under', '底盘', '查看各线轮组与车架。转向时红色箭头标出轮组方向。'),
+        ('cab', '动力模块' if spmt else '牵引车', '查看平台端部的动力模块（PPU）。' if spmt else '查看前端牵引车与驾驶室。'),
+        ('level', '调平', '红线表示水平位置，可调节模拟横坡，对比调平前后的台面侧倾角。'),
+        ('apart', '结构分解', '查看承载梁、转盘、液压缸和轮胎总成。部件间距仅用于展示装配关系。'),
+    ]
+    if config.modular:
+        views.append(('dock', '承载桥安装' if bridge else '模块组装',
+                      '观察承载桥的下放与锁定。' if bridge else '观察模块靠拢和插销锁定的过程。'))
+    if config.pusher:
+        views.append(('tow', '后推连接', '查看后车前端与模块尾梁之间的刚性推杆。'))
+    if spmt:
+        views.append(('track', '全向行驶', '红色箭头标出轮组方向。选择直行、横移、斜行或原地回转，观察轮组如何转向。'))
+    return Vehicle(
+        slug=slug, name=name, kind='大件运输 · 轴线车', summary=summary, axle=config,
+        module='vehicles/axle.js', controls='vehicles/axle-controls.html',
+        specs=(('初始布局', layout), ('平台轮胎' if spmt else '挂车轮胎', f'{lines * columns * wheels} 条'),
+               ('示例货重', f'{mass} t'), ('每列可选轴线', '4 / 6 / 8 / 10 / 12 线'),
+               ('每列每线轮胎', f'{wheels} 条'), ('重心纵向偏移', '±1.10 m')),
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('轴荷图仅展示变压器在水平状态下带来的静载增量。按前后支点力矩平衡、组内均分、左右对称估算，'
+               '未计车辆自重、动态冲击、液压回路和道路限值。示例货重不代表车辆核载，不能用于实际运输或吊装设计。',),
+    )
+
+
 MODELS = (
+    axle_vehicle('ax01', 'AX01 固定式轴线半挂车',
+                 '固定鹅颈连接整体式货台。切换轴线数量，对比不同规格半挂车的轮组布局与鞍座受力。',
+                 design='fixed', lines=4, mass=72),
+    axle_vehicle('ax02', 'AX02 液压鹅颈式轴线车',
+                 '铰接式鹅颈两侧装有液压缸。升降货台，观察鹅颈角度和油缸行程如何变化。',
+                 design='hydraulic', lines=6, mass=90),
+    axle_vehicle('ax03', 'AX03 液压模块组合式轴线车',
+                 '前后模块通过插销纵向拼接。切换单列和双列，查看前车牵引、后车通过刚性推杆助推的结构。',
+                 design='modular', lines=10, mass=128),
+    axle_vehicle('ax04', 'AX04 横向并板式轴线车',
+                 '两列模块并排承托变压器。从俯视角度查看模块横向靠拢、连接梁就位和两列轴荷分布。',
+                 design='twin', lines=6, mass=142),
+    axle_vehicle('ax05', 'AX05 桥式轴线运输车',
+                 '前后轴组支承两侧承载桥，变压器位于下沉梁上。调节桥底净空，观察货顶离地高度变化。',
+                 design='bridge', lines=12, mass=166),
+    axle_vehicle('ax06', 'AX06 自行式液压模块运输车',
+                 'SPMT 由车载动力模块驱动。切换直行、横移、斜行和原地回转，观察各轮组独立转向。',
+                 design='spmt', lines=6, mass=108),
     nacelle_trailer('n01', 'N01 重型低平板机舱运输车',
                     '鹅颈连接牵引鞍座，后部六线承托货台。移动机舱重心，比较鞍座与后轴组的静载增量。',
                     design='heavy', axes='六线十二轴', deck='1.10 m', mass='76 t'),
@@ -391,7 +466,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看重型低平板、凹心式超低板和液压模块式机舱运输车，以及叶片运输车、塔筒运输车、伸缩平板和厢式车等三维模型，演示吊装、调平、过弯与货台伸缩。',
+            'description': '查看固定式、液压鹅颈式、组合式、横向并板式和桥式轴线车、SPMT 自行式液压模块运输车，以及机舱、叶片、塔筒运输车和中欧卡航车型的三维模型，演示拼接、转向、吊装和调平。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

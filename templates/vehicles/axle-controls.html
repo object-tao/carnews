@@ -1,0 +1,123 @@
+{% with config=vehicle.axle %}
+<div data-for="all" class="vr-mega vr-telescope vr-axle">
+  <div class="vr-readings">
+    <span>轴线布局<b id="ax-lengthM"></b></span>
+    <span>承载面高度<b id="ax-deckH"></b></span>
+    <span>货顶离地<b id="ax-heightM"></b></span>
+  </div>
+  <div class="vr-row"><strong>底盘配置</strong><b id="ax-wheelsM"></b></div>
+  <div class="vr-switch vr-counts">
+    <button type="button" data-n="4">4线</button>
+    <button type="button" data-n="6">6线</button>
+    <button type="button" data-n="8">8线</button>
+    <button type="button" data-n="10">10线</button>
+    <button type="button" data-n="12">12线</button>
+  </div>
+  {% if config.modular %}
+  {% if config.design == 'bridge' %}
+  <div class="vr-switch vr-single">
+    <button type="button" id="ax-join">承载桥安装</button>
+  </div>
+  {% else %}
+  <div class="vr-switch">
+    <button type="button" id="ax-join">纵向拼接</button>
+    <button type="button" id="ax-pair">横向并板</button>
+    <button type="button" id="ax-cols">双列</button>
+  </div>
+  {% endif %}
+  <input type="range" id="ax-dock" min="0" max="1000" value="1000" aria-label="组装进度" hidden>
+  {% endif %}
+  <p class="vr-hint" id="ax-desc"></p>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="ax-apart">结构分解</button>
+    <button type="button" id="ax-clear">底盘透视</button>
+  </div>
+  <div class="vr-row">
+    <label for="ax-travel">{% if config.design == 'spmt' %}全向行驶{% else %}转向与牵引{% endif %}</label><output id="ax-angleM" for="ax-travel" aria-live="off"></output>
+  </div>
+  {% if config.design == 'spmt' %}
+  <div class="vr-switch vr-freight">
+    <button type="button" data-m="0">直行</button>
+    <button type="button" data-m="1">横移</button>
+    <button type="button" data-m="2">斜行</button>
+    <button type="button" data-m="3">原地回转</button>
+  </div>
+  {% endif %}
+  {% if config.pusher %}
+  <div class="vr-switch vr-pair">
+    <button type="button" id="ax-double">前拉后推</button>
+    <button type="button" id="ax-hitch">推杆特写</button>
+  </div>
+  {% endif %}
+  <div class="vr-switch{% if config.design == 'spmt' %} vr-pair{% endif %}">
+    <button id="ax-go" type="button">行驶演示</button>
+    {% if config.design != 'spmt' %}<button id="ax-turn" type="button">联动转向</button>{% endif %}
+    <button id="ax-home" type="button">归位</button>
+  </div>
+  <input type="range" id="ax-travel" min="0" max="1000" step="1" value="0" aria-label="行驶进度">
+  {% if config.design != 'spmt' %}
+  <div class="vr-row">
+    <label for="ax-steer">转向角设置</label><output id="ax-stM" for="ax-steer" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-steer" min="-25" max="25" step="1" value="0">
+  {% endif %}
+  <p class="vr-hint" id="ax-explain"></p>
+  <div class="vr-row">
+    <label for="ax-hook">变压器吊装</label><output id="ax-phase" for="ax-hook" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-hook" min="0" max="1000" step="1" value="1000">
+  <div class="vr-switch">
+    <button type="button" id="ax-hoisting">吊装演示</button>
+    <button type="button" id="ax-empty">空车</button>
+    <button type="button" id="ax-seat">落座</button>
+  </div>
+  <div class="vr-row"><strong>液压调平</strong><b id="ax-bankM"></b></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="ax-level">横坡调平</button>
+    <button type="button" id="ax-susp">悬挂特写</button>
+  </div>
+  <div class="vr-row">
+    <label for="ax-bank">模拟横坡</label><output id="ax-bankR" for="ax-bank" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-bank" min="-3" max="3" step="0.1" value="0">
+  {% if config.design != 'fixed' %}
+  <div class="vr-row">
+    <label for="ax-lift">{% if config.design == 'bridge' %}轴组台面高度{% else %}货台升降{% endif %}</label><output id="ax-liftR" for="ax-lift" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-lift" min="-7" max="18" step="1" value="0">
+  {% endif %}
+  {% if config.design == 'bridge' %}
+  <div class="vr-row">
+    <label for="ax-gap">桥底净空</label><output id="ax-gapR" for="ax-gap" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-gap" min="24" max="85" step="1" value="35">
+  {% endif %}
+  <div class="vr-row"><strong>轴荷热力图</strong><b id="ax-total"></b></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="ax-heat">显示轴荷</button>
+    <button type="button" id="ax-cg">重心标记</button>
+  </div>
+  <div id="ax-hm" hidden>
+    <p class="vr-hint">后端 → 前端，每格为单列一线的静载增量（吨）</p>
+    <div id="ax-chart"></div>
+    <p class="vr-hint" id="ax-reaction"></p>
+    <p class="vr-hint">仅计变压器质量。{% if config.modular %}前后轴组分别以各组的几何中心为支点。{% else %}前支点为鞍座，后支点为轴组几何中心。{% endif %}不能用于实际配载。</p>
+  </div>
+  <div class="vr-row">
+    <label for="ax-mass">变压器质量</label><output id="ax-massM" for="ax-mass" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-mass" min="30" max="220" step="1" value="{{ config.mass }}">
+  <div class="vr-row">
+    <label for="ax-off">纵向重心偏移</label><output id="ax-offM" for="ax-off" aria-live="off"></output>
+  </div>
+  <input type="range" id="ax-off" min="-110" max="110" step="5" value="0">
+  <div class="vr-switch vr-pair">
+    <button type="button" id="ax-dims">尺寸线</button>
+    <button type="button" id="ax-tags">结构标注</button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="ax-theme">深色背景</button>
+    <button type="button" id="ax-reset">重置模型</button>
+  </div>
+</div>
+{% endwith %}

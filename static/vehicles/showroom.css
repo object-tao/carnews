@@ -151,6 +151,21 @@ body:has(.vr-cover){overflow:hidden}
 #nac-chart div{flex:1;text-align:center}
 #nac-chart i{display:block;width:80%;margin:3px auto;border-radius:3px 3px 0 0}
 #nac-loadBox p:last-child{margin-bottom:0}
+.vr-studio[data-axle] .vr-views [data-view=apart]:last-child{grid-column:1/-1}
+.vr-studio[data-axle=twin] .vr-views a:nth-last-child(-n+2){grid-column:span 3}
+.vr-axle .vr-row{margin-top:10px}
+.vr-axle .vr-single{grid-template-columns:1fr}
+.vr-axle .vr-counts{grid-template-columns:repeat(5,1fr)}
+.vr-axle .vr-freight{grid-template-columns:repeat(3,1fr) 1.55fr}
+.vr-axle .vr-readings{grid-template-columns:1.55fr 1fr 1fr}
+.vr-axle .vr-readings span{font-size:11px}
+.vr-axle .vr-readings b,.vr-axle .vr-row b{font-size:13px}
+#ax-lengthM{font-size:12px;white-space:normal}
+#ax-phase,#ax-bankM,#ax-total{color:#066b72}
+#ax-hm{margin-top:10px;padding:6px 10px;background:#f1f5fa;border-radius:7px}
+#ax-chart{display:grid;gap:3px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+#ax-chart div{padding:3px 0;border-radius:4px;color:white;font-weight:600}
+#ax-chart small{display:block;font-size:10px}
 .vr-route-info{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;font-size:13px;font-weight:600;padding:5px 12px;border-radius:6px;background:#ffffffec;color:#173965;pointer-events:none}
 .vr-stage:has(.vr-route-info:not([hidden])) .vr-help{display:none}
 .vr-studio[data-deck-mm] .vr-stage.vr-comparison .vr-help{display:none}
@@ -206,7 +221,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:960px){
- .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
  .vr-route-info{font-size:12px;bottom:9px;padding:4px 8px}
 }
 @media(max-width:370px){

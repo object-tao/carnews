@@ -255,6 +255,38 @@ class VehicleCatalogueTests(TestCase):
                 for key in ('progress', 'drive', 'dual', 'push'):
                     self.assertContains(page, f'id="nac-{key}"', count=int(modular))
 
+    def test_axle_vehicle_configurations_and_controls(self):
+        for slug, design, lines, mass, wheels, views in (
+            ('ax01', 'fixed', 4, 72, 32, 10),
+            ('ax02', 'hydraulic', 6, 90, 48, 10),
+            ('ax03', 'modular', 10, 128, 80, 12),
+            ('ax04', 'twin', 6, 142, 96, 11),
+            ('ax05', 'bridge', 12, 166, 96, 12),
+            ('ax06', 'spmt', 6, 108, 48, 12),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/axle.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-axle="{design}" data-lines="{lines}" data-mass="{mass}"')
+                self.assertContains(page, f'<dd>{wheels} 条</dd>')
+                self.assertContains(page, f'<dd>{mass} t</dd>')
+                self.assertContains(page, '示例货重不代表车辆核载')
+                self.assertContains(page, 'data-view="', count=views)
+                self.assertContains(page, 'data-n="', count=5)
+                self.assertContains(page, 'data-m="', count=4 if design == 'spmt' else 0)
+                for key in ('hook', 'heat', 'chart', 'level', 'travel', 'mass', 'off', 'apart', 'clear'):
+                    self.assertContains(page, f'id="ax-{key}"', count=1)
+                modular = design not in ('fixed', 'hydraulic')
+                pusher = design in ('modular', 'bridge')
+                for key, enabled in (('join', modular), ('dock', modular), ('gap', design == 'bridge'),
+                                     ('cols', modular and design != 'bridge'), ('lift', design != 'fixed'),
+                                     ('pair', modular and design != 'bridge'), ('double', pusher),
+                                     ('hitch', pusher), ('steer', design != 'spmt'), ('turn', design != 'spmt')):
+                    self.assertContains(page, f'id="ax-{key}"', count=int(enabled))
+                for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
+                    self.assertContains(page, f'data-view="{key}"', count=int(enabled))
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)
