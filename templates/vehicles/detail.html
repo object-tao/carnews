@@ -8,7 +8,8 @@
     <a href="{% url 'vehicles-3d' %}">← 车型列表</a>
   </div>
   <div class="vr-studio vr-{{ vehicle.slug }}" data-engine="{% static 'vehicles/studio.js' %}" data-scene="{% static vehicle.module %}"
-       {% if vehicle.body %}data-body="{{ vehicle.body }}" data-height="{{ vehicle.height_cm }}"{% endif %}>
+       {% if vehicle.body %}data-body="{{ vehicle.body }}" data-height="{{ vehicle.height_cm }}" data-pallet="{{ vehicle.pallet_cm }}"{% endif %}
+       {% if vehicle.body == 'reefer' %}data-cooling="{% static 'vehicles/cooling.js' %}"{% endif %}>
     <div class="vr-stage">
       <img src="{% static vehicle.cover %}" alt="{{ vehicle.name }}整车模型预览" width="1560" height="810">
       <canvas id="vr-canvas" aria-label="{{ vehicle.name }}三维模型，可用方向键旋转、加减键缩放" tabindex="0" hidden></canvas>

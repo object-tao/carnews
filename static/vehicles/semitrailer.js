@@ -1,5 +1,5 @@
-// Shared cab, chassis and cargo bay adapted from the MEGA, CURTAIN, BOX and MEGA BOX exhibits.
-export function mount(canvas, { engine: kit, software, still, selectView }) {
+// Shared cab, chassis and cargo bay for the curtain, box, insulated and steel trailers.
+export function mount(canvas, { engine: kit, software, still, selectView, cooling }) {
   const {
     Be,
     L,
@@ -166,7 +166,9 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   renderer.shadowMap.autoUpdate = false;
   scene.background = new Be(0xf1f3f6);
   const model = studio.dataset.body;
-  const hardSided = model === 'box' || model === 'mega-box';
+  const insulated = model === 'thermo' || model === 'reefer';
+  const steel = model === 'steel';
+  const hardSided = insulated || steel || model === 'box' || model === 'mega-box';
   const adjustable = model === 'mega';
   const initialHeight = Number(studio.dataset.height) / 100;
   const rise = initialHeight === 2.7 ? 0.24 : 0;
@@ -180,7 +182,9 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     silver = 0xbac6cd,
     black = 0x141c29,
     gun = 0x394859;
-  const add = (parent = root) => {
+  const rig = new rt();
+  root.add(rig);
+  const add = (parent = rig) => {
     const a = new rt();
     parent.add(a);
     return a;
@@ -197,7 +201,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     pallets = [],
     bulkhead = add();
   const ground = gu({ y: -1.95, radius: 7.65 });
-  root.add(ground);
+  rig.add(ground);
   ground.position.x = 2.32;
   ground.traverse((o) => {
     if (o.name === 'baseMount_ring') o.visible = false;
@@ -219,7 +223,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     rod(under, iron, x, h, 0, 0.099, 1.975);
     for (let s of sides) {
       for (let off of steer ? [1.04] : cabAxle ? [0.786, 1.107] : [0.815, 1.097])
-        (cabAxle ? tractor : root).add(mr(x, s * off));
+        (cabAxle ? tractor : rig).add(mr(x, s * off));
       let b = s * 0.552;
       rod(under, shadowSteel, x, h, b, 0.175, 0.189);
       rod(under, alloy, x, h, b + s * 0.105, 0.192, 0.033);
@@ -390,12 +394,17 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   }
   const updateLift = hardSided ? makeTailLift() : null;
   function textile() {
+    const [background, stripe1, stripe2, ink] = {
+      thermo: ['#e6f1ed', '#5ccab2', '#008675', '#087263'],
+      reefer: ['#edf6fe', '#3ccdda', '#007cc6', '#005693'],
+      steel: ['#a9bbc9', '#fa5143', '#c02333', '#243954'],
+    }[model] || ['#e0e7ee', '#fc3544', '#cb172b', model === 'mega-box' ? '#135b67' : '#142956'];
     const cv = document.createElement('canvas');
     cv.width = 4096;
     cv.height = 900;
     const ctx = cv.getContext('2d');
     if (hardSided) {
-      ctx.fillStyle = '#e0e7ee';
+      ctx.fillStyle = background;
       ctx.fillRect(0, 0, cv.width, cv.height);
     } else {
       let gradient = ctx.createLinearGradient(0, 0, 0, 900);
@@ -428,11 +437,13 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       ctx.lineTo(x - 543, 900);
       ctx.fill();
     }
-    stripe(755, 65, '#fc3544');
-    stripe(842, 216, '#cb172b');
+    stripe(755, 65, stripe1);
+    stripe(842, 216, stripe2);
     stripe(1083, 30, '#afcde0');
-    const ink = model === 'mega-box' ? '#135b67' : '#142956';
     const [title, tagline] = {
+      thermo: ['THERMO', 'INSULATED BODY    /    13.62 M'],
+      reefer: ['REEFER', 'COLD CHAIN    /    13.62 M'],
+      steel: ['STEEL', 'DRY FREIGHT    /    13.62 M'],
       box: ['BOX', 'DRY FREIGHT    /    13.62 M'],
       'mega-box': ['MEGA BOX', 'HIGH VOLUME    /    13.62 M'],
       curtain: ['CURTAIN', 'SIDE ACCESS    /    13.62 M'],
@@ -499,11 +510,21 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       pole = add(cloth);
     if (hardSided) {
       panel(clasps, 0xdce2e8, -6.81, 0.5, -s * 0.019, 13.62, 1, 0.034);
-      for (let i = 0; i <= 12; i++) {
-        let x = -0.025 - i * 1.13;
-        panel(clasps, 0xaebbc8, x, 0.5, s * 0.002, 0.009, 0.995, 0.003);
-        for (let y of [0.016, 0.98]) bolt(clasps, x, y, s * 0.01, 0.012);
-      }
+      if (insulated) {
+        [0xe7eff3, 0xf6ca71, 0xa9b8c7].forEach((color, index) => {
+          panel(clasps, color, -0.009, 0.5, -s * (0.007 + 0.012 * index), 0.021, 0.993, 0.012);
+        });
+      } else
+        for (let i = 0; i <= 12; i++) {
+          let x = -0.025 - i * 1.13;
+          panel(clasps, 0xaebbc8, x, 0.5, s * 0.002, 0.009, 0.995, 0.003);
+          if (steel) {
+            panel(clasps, 0x8798a6, x, 0.5, s * 0.013, 0.048, 0.995, 0.023);
+            for (let k = 1; k < 10; k++) bolt(clasps, x, k * 0.1, s * 0.029, 0.011);
+            panel(clasps, gun, x, 0.5, -s * 0.044, 0.06, 0.99, 0.018);
+          }
+          for (let y of [0.016, 0.98]) bolt(clasps, x, y, s * 0.01, 0.012);
+        }
       for (let y of [0.28, 0.63]) {
         panel(clasps, nickel, -6.81, y, -s * 0.041, 13.56, 0.035, 0.01);
         for (let k = 0; k < 112; k++) panel(clasps, gun, -0.1 - k * 0.121, y, -s * 0.048, 0.046, 0.017, 0.004);
@@ -527,6 +548,10 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       leaf = add(door);
     door.position.set(RE - 0.082, FLOOR, s * 1.234);
     panel(leaf, 0xcad3dd, 0, 0.5, -s * 0.616, 0.067, 0.995, 1.224);
+    if (insulated) {
+      panel(leaf, 0x344354, 0.038, 0.5, -s * 0.616, 0.03, 0.99, 1.22);
+      panel(leaf, 0xe6eff5, 0.059, 0.5, -s * 0.616, 0.026, 0.955, 1.157);
+    }
     for (let i of [0.04, 1.186]) panel(leaf, alloy, -0.044, 0.5, -s * i, 0.033, 0.994, 0.052);
     for (let i of [0.038, 0.949]) panel(leaf, red, -0.049, i, -s * 0.611, 0.017, 0.017, 1.158);
     for (let i of [0.28, 0.967]) {
@@ -543,6 +568,11 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     doors.push({ door, leaf, s });
     curtains.push({ cloth, mesh, attr, geo, clasps, pole, s });
   }
+  const palletHeight = adjustable ? 1.342 : Number(studio.dataset.pallet) / 100;
+  // The reefer's evaporator occupies the forward end of the cargo bay.
+  function palletX(row) {
+    return cooling ? MID - 0.074 + (row - 5) * 1.205 : MID + (row - 5) * 1.227;
+  }
   function loadLayer(level) {
     const layer = add();
     const timber = 0xa8794a,
@@ -550,7 +580,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     for (let i = 0; i < 11; i++) {
       const g = add(layer);
       for (let j = 0; j < 3; j++) {
-        let x = MID + (i - 5) * 1.227,
+        let x = palletX(i),
           z = (j - 1) * 0.815;
         for (let k of [-1, 0, 1]) {
           panel(g, timber, x, 0.012, z + k * 0.331, 1.2, 0.022, 0.127);
@@ -573,14 +603,38 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       }
       packParts(g);
     }
-    const palletHeight = adjustable ? 1.342 : 1.27;
     layer.position.y = FLOOR + level * palletHeight;
     layer.scale.y = palletHeight / 1.342;
     return layer;
   }
   pallets.push(loadLayer(0), loadLayer(1));
+  // Place the exploded wall beside the vehicle hierarchy to keep their visibility independent.
+  function wallSample() {
+    const sample = add(root);
+    sample.position.set(0.94, 0.58, 3.46);
+    panel(sample, 0xc3d4df, 0, 0, -0.54, 2.09, 1.71, 0.049, 0.018);
+    panel(sample, 0x8da2b3, 0, 0, 0.58, 2.09, 1.71, 0.043, 0.012);
+    for (let k = -4; k <= 4; k++) for (let y of [-0.78, 0.78]) bolt(sample, k * 0.227, y, 0.61, 0.021);
+    if (steel) {
+      for (let x of [-0.97, -0.49, 0, 0.49, 0.97]) {
+        panel(sample, iron, x, 0, 0, 0.042, 1.68, 0.161);
+        for (let z of [-0.08, 0.08]) panel(sample, gun, x, 0, z, 0.115, 1.68, 0.016);
+      }
+      for (let y of [-0.817, 0.817]) panel(sample, iron, 0, y, 0, 2.06, 0.075, 0.17);
+      for (let k = -4; k <= 4; k++) panel(sample, alloy, k * 0.227, 0, 0.615, 0.036, 1.68, 0.024);
+    } else {
+      panel(sample, 0xeeba55, 0, 0, 0, 2.07, 1.69, 0.274, 0.016);
+      for (let k = 0; k < 48; k++) panel(sample, 0xffda83, -1 + k * 0.042, 0.847, 0, 0.015, 0.005, 0.25);
+    }
+    return packParts(sample);
+  }
+  const wall = steel || insulated ? wallSample() : null;
   const presets = {
-    hero: [[2.49, 0.026, 0], [0.59, 0.307, 1], 18.9, 7.05],
+    hero: [[2.49, 0.026, 0], [0.59, 0.307, 1], cooling ? 19.5 : 18.9, 7.05],
+    wall: [[0.94, 0.58, 3.46], [1, 0.56, 1], 5.37, 3.9],
+    air: [[0.1, 0.34, 0], [0, 0.01, 1], 17.9, 5.7],
+    motor: [[8.1, 0.86, 0], [1, 0.15, 0.51], 4.6, 3.97],
+    evap: [[7.43, 1.44, 0], [-1, 0.044, 0.42], 4.41, 2.83],
     side: [[2.49, 0.02, 0], [0, 0.015, 1], 18.7, 5.46],
     load: [[0.94, 0.466, 0], [0, 1, 0.002], 15.81, 4.79],
     rear: hardSided
@@ -607,7 +661,10 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     applied = '';
   function geometry() {
     let h = state.height;
-    tractor.visible = state.view !== 'load';
+    rig.visible = state.view !== 'wall';
+    if (wall) wall.visible = !rig.visible;
+    tractor.visible = !['load', 'motor', 'evap', 'air'].includes(state.view);
+    roof.visible = state.view !== 'evap';
     roof.position.y = FLOOR + h;
     bulkhead.scale.y = posts.scale.y = h;
     if (hardSided) {
@@ -723,7 +780,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     if (state.layers && shown.roof > 0.98) {
       for (let i = 0; i < 11; i++)
         for (let j = 0; j < 3; j++) {
-          let [x, y] = coord(MID + (i - 5) * 1.227, (j - 1) * 0.815);
+          let [x, y] = coord(palletX(i), (j - 1) * 0.815);
           const size = Math.min(11, width / 46) * Math.min(1, camera.zoom);
           numerals +=
             '<circle cx="' +
@@ -750,6 +807,21 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   }
   // State belongs to this model. The common viewer owns the requestAnimationFrame loop.
   let invalidate = () => {};
+  const unit = cooling?.mountCooling({
+    kit,
+    studio,
+    add,
+    bolt,
+    tractor,
+    sides,
+    FLOOR,
+    height: initialHeight,
+    state,
+    shown,
+    selectView,
+    software,
+    invalidate: () => invalidate(),
+  });
   const loads = studio.querySelectorAll('[data-load]');
   const parts = hardSided
     ? { open: ['剖切侧壁', '恢复侧壁'], door: ['打开后门', '关闭后门'], roof: ['隐藏顶板', '恢复顶板'] }
@@ -757,8 +829,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   // Each box has a canonical URL and its own deck height. Carry the camera preset
   // and load across the comparison link without changing the page's metadata.
   const otherBox = studio.querySelector('.vr-pair a:not([aria-current])');
-  const comparison =
-    hardSided && location.hash.match(/^#(hero|side|rear|load|internal|front|wheel|chassis)-([012])$/);
+  const comparison = otherBox && location.hash.match(/^#(hero|side|rear|load|internal|front|wheel|chassis)-([012])$/);
   if (comparison) state.layers = Number(comparison[2]);
   let timer = null;
   function showRows(count) {
@@ -783,9 +854,10 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     stopPlayback();
     by('height').textContent = state.height.toFixed(2) + ' m';
     if (adjustable) by('ht').value = Math.round(state.height * 100);
-    else by('gap').textContent = Math.round((state.height - 2.54) * 100);
+    else if (by('gap')) by('gap').textContent = Math.round((state.height - 2 * palletHeight) * 100);
+    unit?.sync();
     if (hardSided) {
-      otherBox.hash = state.view + '-' + state.layers;
+      if (otherBox) otherBox.hash = state.view + '-' + state.layers;
       by('glass').setAttribute('aria-pressed', String(state.glass));
       by('lift').setAttribute('aria-expanded', String(state.lifted));
       by('lift').textContent = state.lifted ? '收起尾板' : '展开选装尾板';
@@ -800,7 +872,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       state.layers === 2
         ? (state.view === 'load' ? '上层编号 34–66。' : '') +
           '双层示意，每托含货高约 ' +
-          (adjustable ? '1.34' : '1.27') +
+          palletHeight.toFixed(2) +
           ' 米，需复核承压、总重与固定条件。'
         : '每托 1.20 × 0.80 米，单层按 11 × 3 排布。';
     for (const button of loads)
@@ -821,6 +893,8 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       if (name === 'side') state.roof = 0;
     }
     if (name === 'hero') state.open = state.door = state.roof = 0;
+    if (name === 'wall') state.open = state.door = state.roof = 0;
+    unit?.view(name);
     if (name === 'side') state.open = 1;
     if (name === 'rear') state.door = 1;
     if (name === 'internal') state.open = state.roof = 1;
@@ -834,7 +908,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   for (const button of loads) {
     button.onclick = () => {
       state.layers = Number(button.dataset.load);
-      if (!['load', 'side', 'internal', 'rear'].includes(state.view)) selectView('side');
+      if (!['load', 'side', 'internal', 'rear', 'air'].includes(state.view)) selectView('side');
       if (state.view === 'load') state.roof = 1;
       else if (state.view === 'rear') state.door = 1;
       else if (!state.glass) state.open = 1;
@@ -843,6 +917,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   }
   for (const key of Object.keys(parts)) {
     by(key).onclick = () => {
+      if (['wall', 'motor', 'evap'].includes(state.view)) selectView('hero');
       if (key === 'door') state.lifted = false;
       if (key === 'open') state.glass = false;
       state[key] = 1 - state[key];
@@ -851,6 +926,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   }
   if (hardSided) {
     by('glass').onclick = () => {
+      if (['wall', 'motor', 'evap'].includes(state.view)) selectView('hero');
       state.glass = !state.glass;
       state.open = 0;
       refresh();
@@ -899,6 +975,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     };
   }
   by('reset').onclick = () => {
+    unit?.reset();
     state.height = initialHeight;
     state.layers = 0;
     selectView('hero');
@@ -965,10 +1042,12 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
         renderer.shadowMap.needsUpdate = true;
       }
       ground.visible = camera.position.y > -1.95 && state.view !== 'load';
+      unit?.render();
       renderer.render(scene, camera);
       dimensions();
     },
     dispose() {
+      unit?.dispose();
       stopPlayback();
       scale.replaceChildren();
       studio.classList.remove('vr-night');

@@ -1,4 +1,18 @@
 <div data-for="all" class="vr-mega">
+  {% if vehicle.body == 'reefer' %}
+  <section class="vr-cooling" aria-label="制冷系统演示">
+    <div class="vr-row"><strong>制冷系统</strong><span id="cool-status" role="status">已停机</span></div>
+    <div class="vr-switch vr-pair">
+      <button type="button" id="cool-power" aria-pressed="false">启动机组</button>
+      <button type="button" id="cool-flow" aria-pressed="false">冷气循环</button>
+    </div>
+    <div class="vr-row">
+      <label for="cool-temp">模拟设定温度</label><output id="cool-value" for="cool-temp">−18 °C</output>
+    </div>
+    <input type="range" id="cool-temp" min="-25" max="20" value="-18" step="1">
+    <div class="vr-row vr-cooling-key"><span>● 蓝色送风</span><span>● 红色回风</span></div>
+  </section>
+  {% endif %}
   <div class="vr-row"><strong>{% if vehicle.hard_sided %}结构观察{% else %}车厢开合{% endif %}</strong><button type="button" class="vr-text" id="mega-reset">恢复初始状态</button></div>
   <div class="vr-switch" role="group" aria-label="货厢结构">
     <button type="button" id="mega-open">{% if vehicle.hard_sided %}剖切侧壁{% else %}拉开侧帘{% endif %}</button>
@@ -30,13 +44,17 @@
   {% else %}
   <button type="button" id="mega-play" aria-pressed="false">逐排装载演示</button>
   <div class="vr-row"><strong>货厢内高</strong><span id="mega-height">{{ vehicle.specs.0.1 }}</span></div>
-  {% if vehicle.hard_sided %}
+  {% if vehicle.box_comparison %}
   <nav class="vr-switch vr-pair" aria-label="切换厢式车规格">
     <a href="{% url 'vehicle-3d' 'box' %}" {% if vehicle.body == 'box' %}aria-current="page"{% endif %}>标准 BOX</a>
     <a href="{% url 'vehicle-3d' 'mega-box' %}" {% if vehicle.body == 'mega-box' %}aria-current="page"{% endif %}>MEGA BOX</a>
   </nav>
   {% endif %}
+  {% if vehicle.box_comparison or vehicle.body == 'curtain' %}
   <p class="vr-hint">双层总高约 2.54 米，顶部余量约 <span id="mega-gap"></span> 厘米。</p>
+  {% else %}
+  <p class="vr-hint">双层仅示意托盘位置，未核算堆码承压及通风净距。</p>
+  {% endif %}
   {% endif %}
   <div class="vr-row vr-volume">
     <div>几何容积 <output id="mega-vol"></output></div>

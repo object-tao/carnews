@@ -23,9 +23,14 @@ class Vehicle:
     notes: tuple = ()
     body: str = ''
     height_cm: int = 0
+    pallet_cm: int = 127
 
     @property
     def hard_sided(self):
+        return self.body in ('box', 'mega-box', 'thermo', 'reefer', 'steel')
+
+    @property
+    def box_comparison(self):
         return self.body in ('box', 'mega-box')
 
     def get_absolute_url(self):
@@ -36,12 +41,12 @@ class Vehicle:
         return self.views[0][3]
 
 
-def freight_trailer(slug, name, kind, summary, height_cm):
-    """The three fixed-height trailers share a pallet layout and camera positions."""
+def freight_trailer(slug, name, kind, summary, height_cm, *, pallet_cm=127):
+    """Fixed-height trailers share a pallet layout and the first eight camera positions."""
     curtain = slug == 'curtain'
     height = height_cm / 100
     volume = 13.62 * 2.48 * height
-    gap = height_cm - 254
+    gap = height_cm - 2 * pallet_cm
     views = (
         ('hero', '整车', '侧帘、双开后门和滑顶可独立开合，便于比较三个方向的装卸空间。' if curtain else
          '车厢两侧和顶板固定，货物从后门装卸。切换透明厢壁可以观察内部。'),
@@ -56,9 +61,23 @@ def freight_trailer(slug, name, kind, summary, height_cm):
         ('wheel', '轮组', '近看三轴挂车的轮胎、轮辋及空气悬挂。'),
         ('chassis', '底盘', '从下方观察驱动桥、挂车三轴、支腿和车架横梁。'),
     )
+    extra_notes = ()
+    if slug in ('thermo', 'reefer'):
+        views += (('wall', '保温夹层', '夹芯板分层示意。从外向内依次是外蒙皮、黄色隔热芯材和内衬，层间距离已放大。'),)
+    if slug == 'steel':
+        views += (('wall', '钢板与加强骨架', '查看外侧钢板和铆钉、中间的加强骨架与内衬板。各层间距已放大。'),)
+    if slug == 'reefer':
+        views += (
+            ('motor', '制冷外机', '隐藏牵引车后，可以看到前壁外侧的冷凝风扇、检修盖和散热格栅。'),
+            ('evap', '蒸发器', '蒸发器和风机组位于货厢前壁上方。此视角隐藏顶架和风道，便于观察风扇与护网。'),
+            ('air', '气流路径', '冷气从顶部送出，在车尾下沉后沿底部回到前壁。打开后门可观察冷气外逸。'),
+        )
+        extra_notes = ('制冷演示中显示的是模拟设定温度。箭头仅表示气流方向，装货时移至近侧显示。模型未计算实际厢温、制冷能力或通风净距。',)
+    elif slug == 'thermo':
+        extra_notes = ('本车型利用隔热夹芯板减缓热量传递，未配置主动制冷机组。',)
     return Vehicle(
         slug=slug, body=slug, name=name, kind='中欧卡航 · ' + kind, summary=summary,
-        height_cm=height_cm, module='vehicles/semitrailer.js', controls='vehicles/semitrailer-controls.html',
+        height_cm=height_cm, pallet_cm=pallet_cm, module='vehicles/semitrailer.js', controls='vehicles/semitrailer-controls.html',
         specs=(('货厢内高', f'{height:.2f} m'), ('几何容积', f'{volume:.2f} m³'), ('单层欧标托盘', '33 托'),
                ('货厢内长', '13.62 m'), ('货厢内宽', '2.48 m'), ('挂车车轴', '3 轴')),
         views=tuple((key, label, text, f'vehicles/{slug}/{key}.webp') for key, label, text in views),
@@ -66,13 +85,21 @@ def freight_trailer(slug, name, kind, summary, height_cm):
             '车型由 4×2 牵引车和三轴半挂车组成。' + (
                 '侧帘可收至前端，滑顶可打开，侧面净开口还受立柱及固定件位置影响。' if curtain else
                 '硬质侧壁与顶板固定，剖切、透明和隐藏顶板仅供观察内部。液压尾板为选装演示。'),
-            f'欧标托盘尺寸为 1.20 × 0.80 米。按每托含货高 1.27 米计算，双层总高约 2.54 米，模型顶部余量约 {gap} 厘米。',
+            f'欧标托盘尺寸为 1.20 × 0.80 米。按每托含货高 {pallet_cm / 100:.2f} 米计算，双层总高约 {pallet_cm / 50:.2f} 米。'
+            + (f'模型顶部余量约 {gap} 厘米。' if slug in ('curtain', 'box', 'mega-box') else '双层仅作位置演示，未核算堆码承压及通风净距。'),
+            *extra_notes,
             '66 托仅为双层排布示意。实际装载需复核门洞、货物承压、固定方式、限重及轴荷。几何容积按内长、内宽和内高相乘计算。',
         ),
     )
 
 
 MODELS = (
+    freight_trailer('thermo', 'THERMO 保温厢式车', '隔热保温半挂车',
+                    '查看外蒙皮、隔热芯材与内衬的分层结构，了解没有主动制冷机组的保温货厢。', 270),
+    freight_trailer('reefer', 'REEFER 冷藏半挂车', '主动制冷半挂车',
+                    '查看制冷外机、厢内蒸发器和保温夹层。启动冷气循环，比较后门开合时的送风和回风路径。', 270, pallet_cm=101),
+    freight_trailer('steel', 'STEEL 钢制厢式车', '钢制硬厢半挂车',
+                    '从分解视图查看钢板、铆钉和加强骨架，再从侧面观察托盘排列。固定式车厢从尾部双开门装卸。', 270),
     freight_trailer('box', 'BOX 标准厢式车', '标准硬厢半挂车',
                     '固定侧壁和顶板围成封闭货厢，货物从后门装卸。可透视厢壁，观察托盘排列与选装液压尾板升降。', 270),
     freight_trailer('curtain', 'CURTAIN 标准侧帘车', '标准侧帘半挂车',
@@ -136,7 +163,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看标准与高容积厢式车、侧帘车及五线十轴挂车的三维模型，比较货厢尺寸、欧标托盘排布和装卸方式。',
+            'description': '查看保温厢式车、冷藏半挂车、钢制厢式车、标准与高容积厢式车、侧帘车和五线十轴挂车的三维模型，比较货厢结构、托盘排布和装卸方式。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

@@ -93,6 +93,18 @@ body:has(.vr-cover){overflow:hidden}
 .vr-studio[data-body] h2{margin-bottom:12px}
 .vr-studio[data-body] #vr-adjust{padding-top:10px}
 .vr-studio[data-body] .vr-volume{margin-top:10px;padding-top:10px}
+.vr-views [data-view="wall"]:last-child{grid-column:1/-1}
+.vr-cooling{margin-bottom:12px;padding:12px 14px;background:#f3f7fc;border:1px solid #d5e3ef;border-radius:8px}
+.vr-cooling .vr-pair{margin:8px 0}
+#cool-status{color:#175886;font-size:13px}
+#cool-temp{width:100%;margin:6px 0 0;cursor:pointer}
+.vr-cooling-key{font-size:12px;color:#0055ac}
+.vr-cooling-key span:last-child{color:#b1182c}
+@media(min-width:961px){
+ .vr-reefer{overflow:clip;background:#f1f3f6}
+ .vr-reefer .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;align-self:start;height:min(85vh,730px);min-height:460px}
+ .vr-reefer .vr-options{background:white}
+}
 @media(max-width:960px) and (min-height:620px){
  .vr-studio[data-body]{overflow:clip}
  .vr-studio[data-body] .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;z-index:2;min-height:220px;max-height:36svh;border-bottom:1px solid #dce2e8}
@@ -112,7 +124,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-shell{padding:18px 0 40px}
  .vr-heading{margin:16px 0 20px;gap:10px}
  .vr-heading h1{font-size:clamp(22px,6.6vw,30px);text-wrap:balance}
- .vr-heading:has(+ .vr-mega-box) h1{font-size:clamp(18px,7.5vw - 6px,30px)}
+ .vr-heading:has(+ :is(.vr-mega-box,.vr-thermo,.vr-reefer,.vr-steel)) h1{font-size:clamp(18px,7.5vw - 6px,30px)}
  .vr-heading a,.vr-shell .breadcrumb{font-size:12px}
  .vr-shell .breadcrumb{gap:6px}
  .vr-summary{padding:22px}

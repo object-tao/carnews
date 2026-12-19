@@ -4406,7 +4406,7 @@ function perforatedWheel(g){
  }}
  gridSkin(g,alloy,pts,ind)
 }
-function solid(g,geo,col,x,y,z){
+export function solid(g,geo,col,x,y,z){
  const part=new $e(geo,surface(col));part.position.set(x,y,z);part.castShadow=true;part.receiveShadow=true;g.add(part);return part
 }
 function panel(g,col,x,y,z,w,h,d,r=0){

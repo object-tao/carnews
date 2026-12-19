@@ -91,6 +91,37 @@ class VehicleCatalogueTests(TestCase):
                     for variant in ('box', 'mega-box'):
                         self.assertContains(page, f'href="/resources/3d/{variant}/"')
 
+    def test_special_bodies_keep_their_own_wall_and_cooling_features(self):
+        listing = self.client.get(reverse('vehicles-3d'))
+        for slug, name in [('thermo', 'THERMO 保温厢式车'), ('reefer', 'REEFER 冷藏半挂车'),
+                           ('steel', 'STEEL 钢制厢式车')]:
+            with self.subTest(slug=slug):
+                self.assertContains(listing, f'<h2>{name}</h2>', count=1)
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, f'<h1>{name}</h1>')
+                self.assertContains(page, 'data-view="wall"', count=1)
+                self.assertContains(page, 'data-view="', count=12 if slug == 'reefer' else 9)
+                self.assertContains(page, '91.20 m³')
+                self.assertContains(page, 'id="mega-lift"')
+                self.assertContains(page, 'id="mega-play"')
+                self.assertNotContains(page, '切换厢式车规格')
+                if slug == 'reefer':
+                    self.assertIsNotNone(finders.find('vehicles/cooling.js'))
+                    self.assertContains(page, 'data-cooling="/static/vehicles/cooling.js"')
+                    for view in ('air', 'motor', 'evap'):
+                        self.assertContains(page, f'data-view="{view}"')
+                    self.assertContains(page, '模拟设定温度')
+                    self.assertContains(page, 'min="-25" max="20" value="-18"')
+                    self.assertContains(page, 'data-pallet="101"')
+                    self.assertContains(page, '双层总高约 2.02 米')
+                    self.assertNotContains(page, '2.54 米')
+                else:
+                    self.assertNotContains(page, 'data-cooling=')
+                    self.assertNotContains(page, 'id="cool-power"')
+                    self.assertContains(page, 'data-pallet="127"')
+                    self.assertContains(page, '双层总高约 2.54 米')
+                    self.assertContains(page, '未配置主动制冷机组' if slug == 'thermo' else '钢板与加强骨架')
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

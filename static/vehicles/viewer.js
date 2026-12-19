@@ -80,6 +80,21 @@ function fallback() {
 }
 
 for (const link of views) {
+  // A fast spin can suppress the next synthetic click on touch screens.
+  // Only handle a short, stationary tap here. Leave scrolling and long presses native.
+  let tap;
+  link.addEventListener('touchstart', event => {
+    tap = event.touches.length === 1 ? event : null;
+  }, {passive: true});
+  link.addEventListener('touchend', event => {
+    const start = tap;
+    tap = null;
+    if (!start || event.touches.length || event.timeStamp - start.timeStamp > 400 || !event.cancelable) return;
+    const from = start.changedTouches[0], to = event.changedTouches[0];
+    if (from.identifier !== to.identifier || Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) > 9) return;
+    event.preventDefault();
+    setView(link);
+  }, {passive: false});
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -159,14 +174,17 @@ async function start() {
       fallback();
       return;
     }
-    const [engine, model] = await Promise.all([import(studio.dataset.engine), import(studio.dataset.scene)]);
+    const [engine, model, cooling] = await Promise.all([
+      import(studio.dataset.engine), import(studio.dataset.scene),
+      studio.dataset.cooling ? import(studio.dataset.cooling) : null
+    ]);
     canvas.hidden = false;
     // Software rendering is expensive. Keep the geometry, skip animated transitions and shadows.
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
     const software = Boolean(debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)));
     still = software || matchMedia('(prefers-reduced-motion: reduce)').matches;
     scene = model.mount(canvas, {
-      engine, software, still,
+      engine, software, still, cooling,
       selectView: name => setView(views.find(link => link.dataset.view === name))
     });
     scene.onChange(() => drawFor());
