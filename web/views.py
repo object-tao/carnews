@@ -133,7 +133,7 @@ def articles(request, kind, topic=None):
     if resource_type: base_title+=' · '+('线路介绍' if resource_type=='routes' else ResourceType.objects.get(slug=resource_type).name)
     return render(request,'articles.html',{
         'title':base_title+(f' · 第{page.number}页' if page.number>1 else ''), 'page':page,'q':q,'kind':kind,
-        'topic':topic, 'topic_slugs':topics, 'description':TOPICS.get(topic),
+        'topic':topic, 'description':TOPICS.get(topic),
         'breadcrumbs':crumbs, 'breadcrumb_schema':breadcrumb_schema(crumbs) if topic else '',
         'canonical':canonical(request, ([] if topic else ['type']) + ['country','category','q','page']),
         'noindex':bool(q or category or country or (resource_type and not topic) or not (page.paginator.count or (kind=='resources' and not resource_type and route_items.exists()))),

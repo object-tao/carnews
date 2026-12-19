@@ -1,0 +1,26 @@
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav">菜单 <span aria-hidden="true"></span></button>
+<nav id="nav" aria-label="主导航">
+  {% for key,label,url,links in sections %}
+    {% if links %}
+    <div class="nav-group nav-{{ key }}{% if key == current %} is-current{% endif %}">
+      <div class="nav-heading">
+        <a href="{{ url }}"{% if key == current %} aria-current="location"{% endif %}>{{ label }}</a>
+        <button type="button" class="nav-toggle" aria-label="{{ label }}子菜单" aria-expanded="false" aria-controls="submenu-{{ key }}">
+          <span>{{ label }}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="nav-panel" id="submenu-{{ key }}">
+        {% for slug,name,href in links %}
+          <a href="{{ href }}"{% if key == current and slug == selected %} aria-current="location"{% endif %}>
+            {% if key == 'resources' %}{% include 'resource-icon.html' with icon=slug only %}{% endif %}
+            <span>{{ name }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <a href="{{ url }}"{% if key == current %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endif %}
+  {% endfor %}
+  <a class="nav-contact" href="{% url 'contact' %}"{% if current == 'contact' %} aria-current="page"{% endif %}>业务咨询 ↗</a>
+</nav>

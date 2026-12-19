@@ -1,0 +1,11 @@
+<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+{% if icon == 'all' %}<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+{% elif icon == 'ports' %}<path d="M2 20h20M5 20V9m14 0v11M3 5h18v4H3zM9 20v-7h6v7M9 5V2h6v3"/>
+{% elif icon == 'vehicles' %}<path d="M3 17H2V5h12v12H8m6-9h4l4 5v4h-2m-6 0h1m0-4h7"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>
+{% elif icon == 'bridges' %}<path d="M2 15h20M6 5v14M18 5v14M2 12q3-2 4-6 6 10 12 0 1 4 4 6m-12-1v4m4-4v4"/>
+{% elif icon == 'knowledge' %}<path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+{% elif icon == 'heavy-cargo' %}<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5V14"/>
+{% elif icon == 'routes' %}<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/>
+{% else %}<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/>
+{% endif %}
+</svg>
