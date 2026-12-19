@@ -18,7 +18,9 @@ class Vehicle:
     module: str
     specs: tuple
     views: tuple
-    cargos: tuple
+    cargos: tuple = ()
+    controls: str = 'vehicles/five-line-controls.html'
+    notes: tuple = ()
 
     def get_absolute_url(self):
         return reverse('vehicle-3d', args=[self.slug])
@@ -29,6 +31,31 @@ class Vehicle:
 
 
 MODELS = (
+    Vehicle(
+        slug='mega-curtainsider',
+        name='MEGA 侧帘车',
+        kind='中欧卡航 · 高容积侧帘半挂车',
+        summary='由 4×2 低底盘牵引车和三轴挂车组成。侧帘、后门和滑顶可分别打开，方便从侧面、尾部和顶部观察装卸空间。',
+        module='vehicles/mega.js',
+        controls='vehicles/mega-controls.html',
+        specs=(('货厢内长', '13.62 m'), ('模型内宽', '2.48 m'), ('单层欧标托盘', '33 托'),
+               ('常见内高', '2.95–3.00 m'), ('挂车自重', '7.2–8.0 t'), ('参考载重', '22–24 t')),
+        views=(
+            ('hero', '整车', '低位鞍座与三轴挂车相连。打开侧帘，可以看到货厢的侧向装卸空间。', 'vehicles/mega/hero.webp'),
+            ('side', '侧面', '侧帘可收至挂车前端，便于从侧面装卸。立柱及固定装置做了简化。', 'vehicles/mega/side.webp'),
+            ('rear', '后门', '从尾部观察对开门、锁杆与铰链。实际装卸还需核对门框净开口。', 'vehicles/mega/rear.webp'),
+            ('load', '托盘俯视', '每层沿车长排 11 列、车宽排 3 排。33 个欧标托盘的净占地为 13.20 × 2.40 米。', 'vehicles/mega/load.webp'),
+            ('internal', '货厢', '从斜上方查看货厢内部。双层示意中，每托连货高约 1.34 米。', 'vehicles/mega/internal.webp'),
+            ('front', '车头', '从驾驶室前方观察 4×2 牵引车与低位鞍座的布置。', 'vehicles/mega/front.webp'),
+            ('wheel', '轮组', '三轴轮组采用小直径轮胎和空气悬挂，以降低货台高度。', 'vehicles/mega/wheel.webp'),
+            ('chassis', '底盘', '从车底查看驱动桥、挂车三轴、空气弹簧、支腿和车架横梁。', 'vehicles/mega/chassis.webp'),
+        ),
+        notes=(
+            '常见内宽为 2.46–2.48 米。模型以 13.62 × 2.48 米为底面，几何容积按底面积乘内高计算，实际可用空间受结构和装载方式影响。',
+            '单层可排 33 个 1.20 × 0.80 米的欧标托盘。66 托仅为双层排布示意，需另核货高、堆码承压、重量与固定条件。',
+            '模型参数表按车组总重 40 吨估算参考载重。地板面载荷参考值约 5 吨/平方米，不能直接换算为局部轮压或整车许可载荷。',
+        ),
+    ),
     Vehicle(
         slug='five-line-ten-axle-trailer',
         name='五线十轴-挂车',
@@ -59,9 +86,9 @@ def catalogue(request, slug=None):
     if slug is None:
         template = 'vehicles/list.html'
         context = {
-            'models': MODELS, 'title': '3D车型｜大件运输车辆模型',
-            'description': '浏览国际公路运输车辆的三维模型，按车型了解挂车结构、货台、轮组和装卸部件。',
-            'keywords': '3D车型,卡车三维模型,大件运输车型,低平板挂车',
+            'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
+            'description': '查看 MEGA 侧帘车、五线十轴挂车的交互三维模型，了解托盘排布、货台、轮组和装卸部件。',
+            'keywords': '3D车型,卡车三维模型,中欧卡航,MEGA侧帘车,大件运输车型,低平板挂车',
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({
                 '@context': 'https://schema.org', '@type': 'ItemList', 'name': '3D车型',

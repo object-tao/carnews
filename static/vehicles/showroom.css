@@ -12,7 +12,7 @@
 .vr-image,.vr-stage{background:#f1f3f6;position:relative;min-width:0;isolation:isolate}
 .vr-image img,.vr-stage img,.vr-stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vr-image{min-height:360px;aspect-ratio:2/1;width:100%;align-self:center}
-.vr-card{background:linear-gradient(90deg,#f1f3f6 0 55%,white 55%)}
+.vr-card{background:#f1f3f6}
 .vr-summary{padding:clamp(30px,3.6vw,58px);align-self:stretch;background:white;display:flex;flex-direction:column;justify-content:center}
 .vr-eyebrow{font-size:13px;color:#b21b32;font-weight:700;letter-spacing:.06em}
 .vr-summary h2{font-size:clamp(26px,2.4vw,38px);margin:9px 0 14px;line-height:1.3}
@@ -60,6 +60,26 @@ body:has(.vr-cover){overflow:hidden}
 .vr-data dt{font-size:13px;color:#576981}
 .vr-data dd{margin:4px 0 0;font-weight:650;font-size:clamp(17px,1.45vw,24px)}
 .vr-data .vr-note{font-size:13px}
+.vr-data .vr-parameters{margin:0 0 9px;font-size:15px}
+#mega-scale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#263e5f;fill:currentColor;font-size:12px;font-weight:600}
+.vr-night #mega-scale,.vr-night .vr-badge{color:white}
+.vr-mega-curtainsider .vr-options{padding:clamp(18px,1.7vw,26px)}
+.vr-mega-curtainsider .vr-views{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vr-mega-curtainsider .vr-views a{font-size:13px;min-height:40px}
+.vr-mega-curtainsider #vr-caption{margin:12px 0;font-size:13px;min-height:3.6em}
+.vr-mega{font-size:14px}
+.vr-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.vr-row output{color:#1d3b68;font-weight:650;font-variant-numeric:tabular-nums}
+.vr-mega button{padding:6px 1px;min-height:38px;font-size:13px}
+.vr-mega button[aria-pressed=true]{color:#173965;background:#e8f0fb;border-color:#8ba6c8;font-weight:600}
+.vr-mega .vr-text{color:#ae1831;border:none;font-size:12px;min-height:24px;padding:2px}
+.vr-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 16px}
+.vr-mega #mega-notice{font-size:12px;margin:-9px 0 16px;min-height:0}
+#mega-ht{width:100%;margin:6px 0 0;cursor:pointer}
+.vr-limits{font-size:12px;color:#5b6a7e}
+.vr-volume{margin-top:16px;padding-top:14px;border-top:1px solid #e4e8ef}
+.vr-volume output{font-size:17px;margin-left:4px}
+#mega-theme{min-height:32px;padding:3px 9px}
 @media(max-width:960px){
  .vr-studio,.vr-card{grid-template-columns:minmax(0,1fr)}
  .vr-options{border-top:1px solid #dce2e8;border-left:0}
@@ -67,6 +87,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-stage{min-height:315px}
  .vr-views{grid-template-columns:repeat(5,minmax(0,1fr))}
  .vr-options p{min-height:0}
+ .vr-mega-curtainsider #vr-caption{min-height:0}
  .vr-data dl{grid-template-columns:repeat(3,1fr);row-gap:22px}
  .vr-data dl div:nth-child(4){border:0;padding:0}
 }
@@ -95,4 +116,11 @@ body:has(.vr-cover){overflow:hidden}
  .vr-data dl{grid-template-columns:repeat(2,1fr)}
  .vr-data dl div:nth-child(4){padding:0 16px;border-left:1px solid #d5dce4}
  .vr-data dl div:nth-child(odd){border:0;padding-left:0}
+ .vr-metrics{gap:16px;justify-content:space-between}
+ .vr-metrics strong{font-size:clamp(16px,4.7vw,21px)}
+ .vr-mega-curtainsider .vr-stage{min-height:250px}
+}
+@media(max-width:370px){
+ .vr-mega-curtainsider .vr-views a,.vr-mega button{font-size:12px}
+ .vr-metrics{gap:6px}
 }

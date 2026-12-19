@@ -7,8 +7,6 @@ const status = stage.querySelector('#vr-status');
 const help = stage.querySelector('#vr-help');
 const caption = studio.querySelector('#vr-caption');
 const adjustments = studio.querySelector('#vr-adjust');
-const cargo = studio.querySelector('#vr-cargo');
-const cab = studio.querySelector('#vr-cab');
 const ramp = studio.querySelector('#rampTravel');
 const full = tools.querySelector('[data-action="full"]');
 const views = Array.from(studio.querySelectorAll('[data-view]'));
@@ -18,7 +16,6 @@ let still = false;
 let frame;
 let previous = 0;
 let remaining = 0;
-let fit = 1;
 
 // Render while something is changing. An idle view needs no animation loop.
 function drawFor(seconds = 0) {
@@ -31,14 +28,8 @@ function draw(now) {
   if (!scene) return;
   const dt = Math.min(.1, Math.max(.001, (now - previous) / 1000));
   previous = now;
-  const axles = selected.dataset.view === 'axles';
   try {
-    scene.update(dt, {
-      variant: cargo.value,
-      loadTons: cargo.value === 'empty' ? 0 : 1, // The renderer only checks whether cargo is present.
-      cabStyle: Number(cab.value),
-      spin: 0
-    }, {}, {step: axles ? 3 : 0});
+    scene.render(dt);
   } catch {
     fallback();
     return;
@@ -55,32 +46,24 @@ function draw(now) {
 function resize() {
   if (!scene || !canvas.clientHeight) return;
   scene.resize();
-  const ratio = canvas.clientWidth / canvas.clientHeight;
-  const scale = Math.max(1.34, Math.min(ratio, 2.25)) / 1.926;
-  scene.zoomBy(scale / fit);
-  fit = scale;
   drawFor();
 }
 
 function setView(link) {
   const name = link.dataset.view;
-  const changing = selected !== link;
   selected.removeAttribute('aria-current');
   selected = link;
   selected.setAttribute('aria-current', 'true');
   caption.textContent = link.dataset.caption;
-  for (const control of adjustments.children) control.hidden = control.dataset.for !== name;
+  for (const control of adjustments.children) {
+    control.hidden = control.dataset.for !== 'all' && control.dataset.for !== name;
+  }
   if (!scene) {
     preview.src = link.href;
     preview.alt = link.textContent + '模型预览';
     return;
   }
-  if (changing) {
-    ramp.value = '0';
-    if (name !== 'hero') cargo.value = 'empty';
-  }
   scene.view(name);
-  fit = 1;
   resize();
   drawFor(name === 'axles' ? 2.5 : 0);
 }
@@ -176,13 +159,16 @@ async function start() {
       fallback();
       return;
     }
-    const model = await import(studio.dataset.scene);
+    const [engine, model] = await Promise.all([import(studio.dataset.engine), import(studio.dataset.scene)]);
     canvas.hidden = false;
     // Software rendering is expensive. Keep the geometry, skip animated transitions and shadows.
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
     const software = Boolean(debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)));
     still = software || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    scene = model.mount(canvas, {software, still});
+    scene = model.mount(canvas, {
+      engine, software, still,
+      selectView: name => setView(views.find(link => link.dataset.view === name))
+    });
     scene.onChange(() => drawFor());
     canvas.addEventListener('webglcontextlost', fallback, {once:true});
     help.textContent = matchMedia('(pointer:coarse)').matches ? '单指旋转 · 双指缩放' : '拖动旋转 · 滚轮缩放 · 右键平移';

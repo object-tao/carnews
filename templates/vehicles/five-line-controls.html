@@ -1,0 +1,13 @@
+<div data-for="hero">
+  <label for="vr-cargo">装载示意</label>
+  <select id="vr-cargo">{% for key,label in vehicle.cargos %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+</div>
+<div data-for="rampDetail" hidden>
+  <label for="rampTravel">液压爬梯</label>
+  <div class="vr-ramp"><button type="button" data-ramp="0">放下</button><input type="range" min="0" max="100" value="0" id="rampTravel" aria-label="爬梯收起进度"><button type="button" data-ramp="100">收起</button></div>
+</div>
+<label data-for="bogieDetail" hidden><input type="checkbox" id="showSpring" checked> 隐藏近侧轮组，查看平衡梁</label>
+<div data-for="frontDetail" hidden>
+  <label for="vr-cab">驾驶室样式</label>
+  <select id="vr-cab"><option value="0">标准车头</option><option value="1">平头</option><option value="2">长头</option><option value="3">高顶</option></select>
+</div>
