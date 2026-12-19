@@ -1,4 +1,4 @@
-// MEGA-侧帘车中欧卡航主流车型.html, adapted to the shared catalogue viewer.
+// Shared cab, chassis and cargo bay adapted from the MEGA, CURTAIN, BOX and MEGA BOX exhibits.
 export function mount(canvas, { engine: kit, software, still, selectView }) {
   const {
     Be,
@@ -165,7 +165,12 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   const { scene, root, camera, renderer, controls } = engine;
   renderer.shadowMap.autoUpdate = false;
   scene.background = new Be(0xf1f3f6);
-  const FLOOR = -0.91,
+  const model = studio.dataset.body;
+  const hardSided = model === 'box' || model === 'mega-box';
+  const adjustable = model === 'mega';
+  const initialHeight = Number(studio.dataset.height) / 100;
+  const rise = initialHeight === 2.7 ? 0.24 : 0;
+  const FLOOR = -0.91 + rise,
     FR = 7.75,
     RE = -5.87,
     MID = 0.94,
@@ -286,6 +291,8 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   rod(cab, shadowSteel, 6.19, -1.506, 0, 0.204, 0.389);
   panel(cab, iron, 9.707, -1.165, 0, 1.265, 0.502, 0.798, 0.066);
   for (let x of tx) axle(x);
+  const deck = add();
+  deck.position.y = rise;
   // Trailer chassis, landing legs, side guards, toolboxes and rear lighting
   for (let s of sides) {
     let z = s * 0.553;
@@ -306,12 +313,12 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     panel(frame, black, 4.414, -1.761, s * 0.863, 0.357, 0.05, 0.296);
     linkBar(frame, iron, [4.414, -1.497, s * 0.837], [3.624, -1.104, s * 0.576], 0.045);
     linkBar(frame, iron, [4.414, -1.508, s * 0.837], [4.414, -1.14, s * 0.034], 0.033);
-    panel(frame, steelBlue, 0.94, -0.999, s * 1.23, 13.742, 0.185, 0.098);
+    panel(deck, steelBlue, 0.94, -0.999, s * 1.23, 13.742, 0.185, 0.098);
     for (let j = 0; j < 24; j++) {
       const x = -5.603 + j * 0.567;
-      panel(frame, j % 2 ? chrome : 0xc62232, x, -1.023, s * 1.284, 0.534, 0.047, 0.016);
-      bolt(frame, x, -0.954, s * 1.284);
-      if (j % 4 === 0) tag(frame, 1.3 * s, x, -1.074, 0.131, 0.055);
+      panel(deck, j % 2 ? chrome : 0xc62232, x, -1.023, s * 1.284, 0.534, 0.047, 0.016);
+      bolt(deck, x, -0.954, s * 1.284);
+      if (j % 4 === 0) tag(deck, 1.3 * s, x, -1.074, 0.131, 0.055);
     }
     panel(frame, gun, -5.794, -1.407, s * 0.757, 0.139, 0.658, 0.141);
     panel(frame, tar, -5.965, -1.241, s * 0.833, 0.122, 0.224, 0.706, 0.047);
@@ -320,14 +327,22 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   }
   panel(frame, nickel, -5.901, -1.684, 0, 0.138, 0.117, 2.463, 0.039);
   panel(frame, 0xe6b635, -5.89, -1.275, 0, 0.06, 0.166, 0.52);
-  panel(frame, iron, MID, -0.981, 0, 13.688, 0.113, 2.458);
+  panel(deck, iron, MID, -0.981, 0, 13.688, 0.113, 2.458);
+  if (!adjustable) {
+    for (let s of sides) {
+      panel(deck, iron, 0.94, -1.16, s * 0.553, 13.62, 0.205, 0.102);
+      for (let k = 0; k < 18; k++) panel(deck, gun, -5.55 + k * 0.76, -1.09, s * 0.868, 0.072, 0.14, 0.694);
+    }
+  }
+  packParts(deck);
   const floor = panel(body, 0xffffff, MID, FLOOR - 0.011, 0, 13.62, 0.022, 2.48);
   floor.material.map = plankMap();
   floor.material.roughness = 0.92;
   for (let j = 0; j < 12; j++) panel(frame, 0x614735, MID, FLOOR + 0.001, -1.15 + j * 0.209, 13.61, 0.002, 0.006);
+  const posts = add();
   for (let s of sides) {
-    panel(frame, steelBlue, FR + 0.052, FLOOR + 1.376, s * 1.222, 0.107, 2.78, 0.094);
-    panel(frame, steelBlue, RE - 0.046, FLOOR + 1.376, s * 1.222, 0.094, 2.78, 0.094);
+    panel(posts, steelBlue, FR + 0.052, 0.5, s * 1.222, 0.107, 1, 0.094);
+    panel(posts, steelBlue, RE - 0.046, 0.5, s * 1.222, 0.094, 1, 0.094);
     for (let x of [FR + 0.05, RE - 0.052]) panel(roof, alloy, x, -0.158, s * 1.223, 0.084, 0.393, 0.078);
     panel(roof, alloy, MID, 0.057, s * 1.226, 13.805, 0.115, 0.112, 0.017);
     panel(roof, tar, MID, 0.002, s * 1.26, 13.786, 0.027, 0.023);
@@ -340,30 +355,69 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   panel(sliders, 0xf2f3f4, 0, 0.088, 0, 13.62, 0.034, 2.414);
   for (let i = 0; i < 19; i++) panel(sliders, nickel, -6.652 + i * 0.739, 0.025, 0, 0.074, 0.049, 2.41);
   for (let g of [shell, cab, frame, under, bulkhead, roof, sliders]) packParts(g);
-  function textile(s) {
+
+  posts.position.y = FLOOR;
+  function makeTailLift() {
+    const tray = add(),
+      links = [];
+    panel(tray, alloy, -0.73, -0.046, 0, 1.46, 0.085, 2.29);
+    for (let k = 0; k < 24; k++) panel(tray, gun, -0.035 - 0.059 * k, 0.001, 0, 0.009, 0.005, 2.26);
+    for (let s of sides) {
+      panel(tray, signal, -0.73, 0.003, s * 1.126, 1.46, 0.008, 0.031);
+      for (let k = 0; k < 7; k++)
+        panel(tray, k % 2 ? red : chrome, -1.47, -0.046, s * (0.086 + 0.16 * k), 0.019, 0.059, 0.145);
+      for (let k = 0; k < 2; k++) {
+        let arm = add(tray);
+        arm.position.set(-0.21, -0.085, s * (0.65 + k * 0.16));
+        panel(arm, k ? iron : 0xd58623, 0.5, 0, 0, 1, 0.08, 0.086);
+        rod(arm, nickel, 0, 0, 0, 0.056, 0.112);
+        links.push({ arm, k });
+      }
+    }
+    tray.visible = false;
+    return () => {
+      tray.visible = state.lifted;
+      if (!tray.visible) return;
+      const y = -1.83 + ((FLOOR + 1.83) * state.lift) / 100;
+      tray.position.set(-6.16, y, 0);
+      for (let { arm, k } of links) {
+        let dy = -1.42 + k * 0.16 - y,
+          dx = 0.97 + k * 0.21;
+        arm.scale.x = Math.hypot(dx, dy);
+        arm.rotation.z = Math.atan2(dy, dx);
+      }
+    };
+  }
+  const updateLift = hardSided ? makeTailLift() : null;
+  function textile() {
     const cv = document.createElement('canvas');
     cv.width = 4096;
     cv.height = 900;
     const ctx = cv.getContext('2d');
-    let gradient = ctx.createLinearGradient(0, 0, 0, 900);
-    gradient.addColorStop(0, '#112952');
-    gradient.addColorStop(0.48, '#1b3868');
-    gradient.addColorStop(1, '#0f2348');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 4096, 900);
-    for (let i = 0; i < 4096; i += 170.6667) {
-      const line = ctx.createLinearGradient(i, 0, i + 171, 0);
-      line.addColorStop(0, '#05152b66');
-      line.addColorStop(0.045, '#cedfff1f');
-      line.addColorStop(0.22, '#ffffff00');
-      line.addColorStop(0.95, '#00061309');
-      line.addColorStop(1, '#0b162155');
-      ctx.fillStyle = line;
-      ctx.fillRect(i, 0, 171, 900);
-    }
-    for (let i = 0; i < 900; i += 4) {
-      ctx.fillStyle = 'rgba(255,255,255,.024)';
-      ctx.fillRect(0, i, 4096, 1);
+    if (hardSided) {
+      ctx.fillStyle = '#e0e7ee';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    } else {
+      let gradient = ctx.createLinearGradient(0, 0, 0, 900);
+      gradient.addColorStop(0, '#112952');
+      gradient.addColorStop(0.48, '#1b3868');
+      gradient.addColorStop(1, '#0f2348');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 4096, 900);
+      for (let i = 0; i < 4096; i += 170.6667) {
+        const line = ctx.createLinearGradient(i, 0, i + 171, 0);
+        line.addColorStop(0, '#05152b66');
+        line.addColorStop(0.045, '#cedfff1f');
+        line.addColorStop(0.22, '#ffffff00');
+        line.addColorStop(0.95, '#00061309');
+        line.addColorStop(1, '#0b162155');
+        ctx.fillStyle = line;
+        ctx.fillRect(i, 0, 171, 900);
+      }
+      for (let i = 0; i < 900; i += 4) {
+        ctx.fillStyle = 'rgba(255,255,255,.024)';
+        ctx.fillRect(0, i, 4096, 1);
+      }
     }
     function stripe(x, w, c) {
       ctx.fillStyle = c;
@@ -377,18 +431,25 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     stripe(755, 65, '#fc3544');
     stripe(842, 216, '#cb172b');
     stripe(1083, 30, '#afcde0');
-    ctx.fillStyle = '#f4f9ff';
+    const ink = model === 'mega-box' ? '#135b67' : '#142956';
+    const [title, tagline] = {
+      box: ['BOX', 'DRY FREIGHT    /    13.62 M'],
+      'mega-box': ['MEGA BOX', 'HIGH VOLUME    /    13.62 M'],
+      curtain: ['CURTAIN', 'SIDE ACCESS    /    13.62 M'],
+      mega: ['MEGA', 'HIGH VOLUME    /    100 m³'],
+    }[model];
+    ctx.fillStyle = hardSided ? ink : '#f4f9ff';
     ctx.font = 'italic 900 317px Arial, sans-serif';
-    ctx.fillText('MEGA', 1232, 517);
+    ctx.fillText(title, adjustable ? 1232 : 1200, 517, 2020);
     ctx.font = 'bold 62px Arial, sans-serif';
-    ctx.fillStyle = '#c5d7eb';
-    ctx.fillText('HIGH VOLUME    /    100 m³', 1273, 642);
-    ctx.fillStyle = '#e9f3fc';
+    ctx.fillStyle = hardSided ? ink : '#c5d7eb';
+    ctx.fillText(tagline, 1273, 642);
+    ctx.fillStyle = hardSided ? ink : '#e9f3fc';
     ctx.font = 'bold 74px Arial, sans-serif';
-    ctx.fillText('3.00 m', 3401, 366);
+    ctx.fillText(initialHeight.toFixed(2) + ' m', 3401, 366);
     ctx.font = 'bold 32px Arial, sans-serif';
-    ctx.fillText('MAX. INTERNAL HEIGHT', 3403, 421);
-    ctx.strokeStyle = '#dce8fa';
+    ctx.fillText(adjustable ? 'MAX. INTERNAL HEIGHT' : 'INTERNAL HEIGHT', 3403, 421);
+    ctx.strokeStyle = hardSided ? ink : '#dce8fa';
     ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.moveTo(3354, 207);
@@ -408,12 +469,12 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   const textileTexture = textile();
   for (let s of sides) {
     const cloth = add(),
-      steps = 288,
-      rows = 10,
+      steps = hardSided ? 1 : 288,
+      rows = hardSided ? 1 : 10,
       points = [],
       idx = [],
       uv = [];
-    cloth.position.set(FR, FLOOR, s * 1.268);
+    cloth.position.set(FR, FLOOR, s * (hardSided ? 1.276 : 1.268));
     for (let i = 0; i <= steps; i++)
       for (let j = 0; j <= rows; j++) {
         let u = i / steps,
@@ -436,16 +497,31 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     mesh.frustumCulled = false;
     const clasps = add(cloth),
       pole = add(cloth);
-    for (let j = 0; j < 24; j++) {
-      let x = -0.282 - j * 0.5675;
-      panel(clasps, 0x151f31, x, 0.167, s * 0.028, 0.058, 0.355, 0.029);
-      panel(clasps, alloy, x, 0.142, s * 0.049, 0.094, 0.137, 0.02);
-      panel(clasps, tar, x, 0.143, s * 0.065, 0.062, 0.073, 0.012);
-      panel(clasps, nickel, x, 0.125, s * 0.08, 0.043, 0.093, 0.014);
-      rod(clasps, chrome, x, 0.187, s * 0.072, 0.013, 0.102, 'x', 10);
-      panel(clasps, iron, x, 0.006, s * 0.043, 0.073, 0.084, 0.036);
+    if (hardSided) {
+      panel(clasps, 0xdce2e8, -6.81, 0.5, -s * 0.019, 13.62, 1, 0.034);
+      for (let i = 0; i <= 12; i++) {
+        let x = -0.025 - i * 1.13;
+        panel(clasps, 0xaebbc8, x, 0.5, s * 0.002, 0.009, 0.995, 0.003);
+        for (let y of [0.016, 0.98]) bolt(clasps, x, y, s * 0.01, 0.012);
+      }
+      for (let y of [0.28, 0.63]) {
+        panel(clasps, nickel, -6.81, y, -s * 0.041, 13.56, 0.035, 0.01);
+        for (let k = 0; k < 112; k++) panel(clasps, gun, -0.1 - k * 0.121, y, -s * 0.048, 0.046, 0.017, 0.004);
+      }
+      panel(clasps, gun, -6.81, 0.043, -s * 0.043, 13.6, 0.085, 0.013);
+      panel(clasps, alloy, -6.81, 0.09, -s * 0.045, 13.6, 0.009, 0.014);
+    } else {
+      for (let j = 0; j < 24; j++) {
+        let x = -0.282 - j * 0.5675;
+        panel(clasps, 0x151f31, x, 0.167, s * 0.028, 0.058, 0.355, 0.029);
+        panel(clasps, alloy, x, 0.142, s * 0.049, 0.094, 0.137, 0.02);
+        panel(clasps, tar, x, 0.143, s * 0.065, 0.062, 0.073, 0.012);
+        panel(clasps, nickel, x, 0.125, s * 0.08, 0.043, 0.093, 0.014);
+        rod(clasps, chrome, x, 0.187, s * 0.072, 0.013, 0.102, 'x', 10);
+        panel(clasps, iron, x, 0.006, s * 0.043, 0.073, 0.084, 0.036);
+      }
+      rod(pole, alloy, 0, 0.5, 0, 0.032, 1, 'y');
     }
-    rod(pole, alloy, 0, 0.5, 0, 0.032, 1, 'y');
     packParts(clasps);
     const door = add(),
       leaf = add(door);
@@ -465,13 +541,14 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     }
     packParts(leaf);
     doors.push({ door, leaf, s });
-    curtains.push({ cloth, attr, geo, clasps, pole, s });
+    curtains.push({ cloth, mesh, attr, geo, clasps, pole, s });
   }
   function loadLayer(level) {
-    let g = add(),
-      timber = 0xa8794a,
+    const layer = add();
+    const timber = 0xa8794a,
       wrap = level ? 0x91b7c9 : 0xc99b68;
-    for (let i = 0; i < 11; i++)
+    for (let i = 0; i < 11; i++) {
+      const g = add(layer);
       for (let j = 0; j < 3; j++) {
         let x = MID + (i - 5) * 1.227,
           z = (j - 1) * 0.815;
@@ -494,42 +571,74 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
             panel(g, iron, x + k * 0.019, 0.969, z + p * 0.399, k % 2 ? 0.012 : 0.005, 0.074, 0.004);
         }
       }
-    g.position.y = FLOOR + level * 1.342;
-    return packParts(g);
+      packParts(g);
+    }
+    const palletHeight = adjustable ? 1.342 : 1.27;
+    layer.position.y = FLOOR + level * palletHeight;
+    layer.scale.y = palletHeight / 1.342;
+    return layer;
   }
   pallets.push(loadLayer(0), loadLayer(1));
   const presets = {
     hero: [[2.49, 0.026, 0], [0.59, 0.307, 1], 18.9, 7.05],
     side: [[2.49, 0.02, 0], [0, 0.015, 1], 18.7, 5.46],
     load: [[0.94, 0.466, 0], [0, 1, 0.002], 15.81, 4.79],
-    rear: [[-5.31, 0.431, 0], [-1, 0.126, 0.396], 6.19, 5.17],
+    rear: hardSided
+      ? [[-5.87, -0.01, 0], [-1, 0.19, 0.59], 7.1, 5.85]
+      : [[-5.31, 0.431, 0], [-1, 0.126, 0.396], 6.19, 5.17],
     chassis: [[1.42, -1, 0], [0.28, -1, 0.34], 18.59, 7.67],
     front: [[9.255, 0.133, 0], [1, 0.28, 0.82], 6.61, 5.21],
     wheel: [[-2.98, -1.348, 0.781], [0.426, -0.131, 1], 5.38, 2.92],
     internal: [[-0.1, 0.47, 0], [-0.68, 0.259, 1], 15.76, 6.15],
   };
-  const state = { view: 'hero', open: 0, door: 0, roof: 0, layers: 0, height: 3, night: false };
+  const state = {
+    view: 'hero',
+    open: 0,
+    door: 0,
+    roof: 0,
+    layers: 0,
+    height: initialHeight,
+    night: false,
+    glass: false,
+    lifted: false,
+    lift: 100,
+  };
   let shown = { open: 0, door: 0, roof: 0 },
     applied = '';
   function geometry() {
     let h = state.height;
     tractor.visible = state.view !== 'load';
-    yFix();
-    function yFix() {
-      roof.position.y = FLOOR + h;
-      bulkhead.scale.y = h;
+    roof.position.y = FLOOR + h;
+    bulkhead.scale.y = posts.scale.y = h;
+    if (hardSided) {
+      sliders.visible = !state.roof;
+      sliders.position.x = MID;
+      updateLift();
+    } else {
+      const cover = 1 - shown.roof * 0.978;
+      sliders.scale.x = cover;
+      sliders.position.x = FR - 6.81 * cover;
     }
-    let cover = 1 - shown.roof * 0.978;
-    sliders.scale.x = cover;
-    sliders.position.x = FR - 6.81 * cover;
-    for (let { door, leaf, s } of doors) {
+    for (const { door, leaf, s } of doors) {
       leaf.scale.y = h;
-      door.rotation.y = s * shown.door * 1.9;
+      door.rotation.y = s * shown.door * (adjustable ? 1.9 : Math.PI * 1.5);
+      if (!adjustable) door.position.z = s * (1.234 + 0.28 * Math.max(0, shown.door * 1.5 - 0.5));
     }
-    for (let { cloth, attr, geo, clasps, pole, s } of curtains) {
+    for (const { cloth, mesh, attr, geo, clasps, pole, s } of curtains) {
+      cloth.scale.y = h;
+      if (hardSided) {
+        cloth.visible = !state.open || s < 0;
+        clasps.visible = !state.glass;
+        if (mesh.material.transparent !== state.glass) {
+          mesh.material.transparent = state.glass;
+          mesh.material.opacity = state.glass ? 0.18 : 1;
+          mesh.material.depthWrite = !state.glass;
+          mesh.material.needsUpdate = true;
+        }
+        continue;
+      }
       let frac = shown.open,
         len = 13.62 * (1 - frac * 0.939);
-      cloth.scale.y = h;
       clasps.scale.y = 1 / h;
       clasps.scale.x = len / 13.62;
       clasps.visible = frac < 0.85;
@@ -555,7 +664,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     const [target, dir, width, height] = presets[state.view],
       aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     // Reserve space for the width label on narrow screens.
-    const margin = state.view === 'load' ? 13.62 * canvas.clientWidth / Math.max(1, canvas.clientWidth - 66) : 0;
+    const margin = state.view === 'load' ? (13.62 * canvas.clientWidth) / Math.max(1, canvas.clientWidth - 66) : 0;
     const half = Math.max(width, height * aspect, margin) / 2;
     camera.left = -half;
     camera.right = half;
@@ -642,30 +751,75 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   // State belongs to this model. The common viewer owns the requestAnimationFrame loop.
   let invalidate = () => {};
   const loads = studio.querySelectorAll('[data-load]');
-  const parts = { open: '侧帘', door: '后门', roof: '滑顶' };
+  const parts = hardSided
+    ? { open: ['剖切侧壁', '恢复侧壁'], door: ['打开后门', '关闭后门'], roof: ['隐藏顶板', '恢复顶板'] }
+    : { open: ['拉开侧帘', '关闭侧帘'], door: ['打开后门', '关闭后门'], roof: ['拉开滑顶', '关闭滑顶'] };
+  // Each box has a canonical URL and its own deck height. Carry the camera preset
+  // and load across the comparison link without changing the page's metadata.
+  const otherBox = studio.querySelector('.vr-pair a:not([aria-current])');
+  const comparison =
+    hardSided && location.hash.match(/^#(hero|side|rear|load|internal|front|wheel|chassis)-([012])$/);
+  if (comparison) state.layers = Number(comparison[2]);
+  let timer = null;
+  function showRows(count) {
+    // Row zero is at the rear. Start at the bulkhead, then fill the upper layer.
+    pallets.forEach((layer, level) =>
+      layer.children.forEach((row, i) => {
+        row.visible = 10 - i + level * 11 < count;
+      }),
+    );
+    renderer.shadowMap.needsUpdate = true;
+    invalidate();
+  }
+  function stopPlayback() {
+    if (timer === null) return;
+    clearInterval(timer);
+    timer = null;
+    by('play').textContent = '逐排装载演示';
+    by('play').setAttribute('aria-pressed', 'false');
+    showRows(22);
+  }
   function refresh() {
-    const height = state.height.toFixed(2);
-    by('height').textContent = height + ' m';
-    by('ht').value = Math.round(state.height * 100);
+    stopPlayback();
+    by('height').textContent = state.height.toFixed(2) + ' m';
+    if (adjustable) by('ht').value = Math.round(state.height * 100);
+    else by('gap').textContent = Math.round((state.height - 2.54) * 100);
+    if (hardSided) {
+      otherBox.hash = state.view + '-' + state.layers;
+      by('glass').setAttribute('aria-pressed', String(state.glass));
+      by('lift').setAttribute('aria-expanded', String(state.lifted));
+      by('lift').textContent = state.lifted ? '收起尾板' : '展开选装尾板';
+      studio.querySelector('#lift-controls').hidden = !state.lifted;
+      by('liftH').value = state.lift;
+      by('liftText').textContent = (0.12 + ((FLOOR + 1.83) * state.lift) / 100).toFixed(2) + ' m';
+      by('liftH').setAttribute('aria-valuetext', by('liftText').textContent);
+    }
     by('vol').textContent = (13.62 * 2.48 * state.height).toFixed(2) + ' m³';
     by('count').textContent = state.layers * 33 + ' 托';
     by('notice').textContent =
       state.layers === 2
         ? (state.view === 'load' ? '上层编号 34–66。' : '') +
-          '双层示意，每托含货高约 1.34 米，需复核承压、总重与固定条件。'
+          '双层示意，每托含货高约 ' +
+          (adjustable ? '1.34' : '1.27') +
+          ' 米，需复核承压、总重与固定条件。'
         : '每托 1.20 × 0.80 米，单层按 11 × 3 排布。';
     for (const button of loads)
       button.setAttribute('aria-pressed', String(Number(button.dataset.load) === state.layers));
-    for (const [key, label] of Object.entries(parts)) {
+    for (const [key, labels] of Object.entries(parts)) {
       const button = by(key);
       button.setAttribute('aria-pressed', String(Boolean(state[key])));
-      button.textContent = (state[key] ? '关闭' : key === 'door' ? '打开' : '拉开') + label;
+      button.textContent = labels[state[key]];
     }
     invalidate();
   }
   function view(name) {
     resetCamera = true;
     state.view = name;
+    if (hardSided) {
+      state.glass = state.lifted = false;
+      if (name === 'rear') state.open = state.roof = 0;
+      if (name === 'side') state.roof = 0;
+    }
     if (name === 'hero') state.open = state.door = state.roof = 0;
     if (name === 'side') state.open = 1;
     if (name === 'rear') state.door = 1;
@@ -683,25 +837,73 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       if (!['load', 'side', 'internal', 'rear'].includes(state.view)) selectView('side');
       if (state.view === 'load') state.roof = 1;
       else if (state.view === 'rear') state.door = 1;
-      else state.open = 1;
+      else if (!state.glass) state.open = 1;
       refresh();
     };
   }
   for (const key of Object.keys(parts)) {
     by(key).onclick = () => {
+      if (key === 'door') state.lifted = false;
+      if (key === 'open') state.glass = false;
       state[key] = 1 - state[key];
       refresh();
     };
   }
-  by('ht').oninput = (event) => {
-    state.height = event.target.valueAsNumber / 100;
-    refresh();
-  };
+  if (hardSided) {
+    by('glass').onclick = () => {
+      state.glass = !state.glass;
+      state.open = 0;
+      refresh();
+    };
+    by('lift').onclick = () => {
+      if (state.lifted) state.lifted = false;
+      else {
+        selectView('rear');
+        state.lifted = true;
+        state.lift = 100;
+      }
+      refresh();
+    };
+    by('liftH').oninput = (event) => {
+      state.lift = event.target.valueAsNumber;
+      refresh();
+    };
+  }
+  if (adjustable) {
+    by('ht').oninput = (event) => {
+      state.height = event.target.valueAsNumber / 100;
+      refresh();
+    };
+  } else {
+    by('play').onclick = () => {
+      if (timer !== null) {
+        refresh();
+        return;
+      }
+      state.layers ||= 1;
+      state.roof = state.door = 0;
+      shown.open = 1;
+      selectView('side');
+      const total = state.layers * 11;
+      let count = 0;
+      by('play').textContent = '结束演示';
+      by('play').setAttribute('aria-pressed', 'true');
+      const step = () => {
+        showRows(count);
+        by('count').textContent = 3 * count + ' 托';
+        by('notice').textContent = '从前向后，每排 3 托。已装 ' + count + ' / ' + total + ' 排。';
+        if (count++ >= total) refresh();
+      };
+      timer = setInterval(step, 470);
+      step();
+    };
+  }
   by('reset').onclick = () => {
-    state.height = 3;
+    state.height = initialHeight;
     state.layers = 0;
     selectView('hero');
   };
+
   by('theme').onclick = () => {
     state.night = !state.night;
     studio.classList.toggle('vr-night', state.night);
@@ -713,6 +915,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
   };
   return {
     view,
+    initialView: comparison?.[1],
     resize() {
       engine.resize();
       fit();
@@ -739,13 +942,23 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
     render(dt) {
       for (const key of Object.keys(parts)) {
         const diff = state[key] - shown[key];
-        if (still || Math.abs(diff) <= dt * 1.47) shown[key] = state[key];
+        if (still || (hardSided && key !== 'door') || Math.abs(diff) <= dt * 1.47) shown[key] = state[key];
         else {
           shown[key] += Math.sign(diff) * dt * 1.47;
           invalidate();
         }
       }
-      const val = [state.view, shown.open, shown.door, shown.roof, state.height, state.layers].join();
+      const val = [
+        state.view,
+        shown.open,
+        shown.door,
+        shown.roof,
+        state.height,
+        state.layers,
+        state.glass,
+        state.lifted,
+        state.lift,
+      ].join();
       if (applied !== val) {
         geometry();
         applied = val;
@@ -756,6 +969,7 @@ export function mount(canvas, { engine: kit, software, still, selectView }) {
       dimensions();
     },
     dispose() {
+      stopPlayback();
       scale.replaceChildren();
       studio.classList.remove('vr-night');
       engine.dispose();

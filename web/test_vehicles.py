@@ -59,6 +59,38 @@ class VehicleCatalogueTests(TestCase):
         self.assertContains(trailer, 'id="rampTravel"')
         self.assertNotContains(trailer, 'id="mega-ht"')
 
+    def test_fixed_height_trailers_have_their_own_specs_and_matching_controls(self):
+        cases = (
+            ('box', 'BOX 标准厢式车', 270, '91.20 m³', 16),
+            ('curtain', 'CURTAIN 标准侧帘车', 270, '91.20 m³', 16),
+            ('mega-box', 'MEGA BOX 高容积厢式车', 295, '99.64 m³', 41),
+        )
+        listing = self.client.get(reverse('vehicles-3d'))
+        for slug, name, height, volume, gap in cases:
+            with self.subTest(slug=slug):
+                self.assertContains(listing, f'<h2>{name}</h2>', count=1)
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, f'data-body="{slug}" data-height="{height}"')
+                self.assertContains(page, f'<h1>{name}</h1>')
+                self.assertContains(page, volume)
+                self.assertContains(page, f'顶部余量约 {gap} 厘米')
+                self.assertContains(page, 'data-view="', count=8)
+                self.assertContains(page, 'id="mega-play"', count=1)
+                self.assertContains(page, '66 托仅为双层排布示意')
+                self.assertNotContains(page, 'id="mega-ht"')
+                if slug == 'curtain':
+                    self.assertContains(page, '拉开滑顶')
+                    self.assertNotContains(page, 'id="mega-lift"')
+                    self.assertNotContains(page, '剖切侧壁')
+                else:
+                    self.assertContains(page, '剖切侧壁')
+                    self.assertContains(page, '透明厢壁')
+                    self.assertContains(page, 'id="mega-liftH"')
+                    self.assertContains(page, '实际装卸从后门进行')
+                    self.assertNotContains(page, '拉开滑顶')
+                    for variant in ('box', 'mega-box'):
+                        self.assertContains(page, f'href="/resources/3d/{variant}/"')
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

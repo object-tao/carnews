@@ -21,6 +21,12 @@ class Vehicle:
     cargos: tuple = ()
     controls: str = 'vehicles/five-line-controls.html'
     notes: tuple = ()
+    body: str = ''
+    height_cm: int = 0
+
+    @property
+    def hard_sided(self):
+        return self.body in ('box', 'mega-box')
 
     def get_absolute_url(self):
         return reverse('vehicle-3d', args=[self.slug])
@@ -30,14 +36,57 @@ class Vehicle:
         return self.views[0][3]
 
 
+def freight_trailer(slug, name, kind, summary, height_cm):
+    """The three fixed-height trailers share a pallet layout and camera positions."""
+    curtain = slug == 'curtain'
+    height = height_cm / 100
+    volume = 13.62 * 2.48 * height
+    gap = height_cm - 254
+    views = (
+        ('hero', '整车', '侧帘、双开后门和滑顶可独立开合，便于比较三个方向的装卸空间。' if curtain else
+         '车厢两侧和顶板固定，货物从后门装卸。切换透明厢壁可以观察内部。'),
+        ('side', '侧面', '侧帘向前收起，露出侧向装卸空间。立柱和固定装置做了简化。' if curtain else
+         '剖切近侧厢壁，查看托盘排布和底部防撞板。剖切仅用于观察内部。'),
+        ('rear', '后门', '查看双开后门、锁杆和铰链。装车前还需核对门框净开口。' if curtain else
+         '从尾部查看双开门与锁杆。选装液压尾板可在接近地面和货台高度之间升降。'),
+        ('load', '托盘俯视', '沿车长排 11 排，每排 3 托。单层 33 个欧标托盘的净占地为 13.20 × 2.40 米。'),
+        ('internal', '货厢', '拉开侧帘和滑顶，观察货厢地板及上方净空。' if curtain else
+         '隐藏顶板和近侧厢壁，观察两道横向固定轨和下方防撞板。'),
+        ('front', '车头', '从前方查看 4×2 牵引车、驾驶室和鞍座的位置。'),
+        ('wheel', '轮组', '近看三轴挂车的轮胎、轮辋及空气悬挂。'),
+        ('chassis', '底盘', '从下方观察驱动桥、挂车三轴、支腿和车架横梁。'),
+    )
+    return Vehicle(
+        slug=slug, body=slug, name=name, kind='中欧卡航 · ' + kind, summary=summary,
+        height_cm=height_cm, module='vehicles/semitrailer.js', controls='vehicles/semitrailer-controls.html',
+        specs=(('货厢内高', f'{height:.2f} m'), ('几何容积', f'{volume:.2f} m³'), ('单层欧标托盘', '33 托'),
+               ('货厢内长', '13.62 m'), ('货厢内宽', '2.48 m'), ('挂车车轴', '3 轴')),
+        views=tuple((key, label, text, f'vehicles/{slug}/{key}.webp') for key, label, text in views),
+        notes=(
+            '车型由 4×2 牵引车和三轴半挂车组成。' + (
+                '侧帘可收至前端，滑顶可打开，侧面净开口还受立柱及固定件位置影响。' if curtain else
+                '硬质侧壁与顶板固定，剖切、透明和隐藏顶板仅供观察内部。液压尾板为选装演示。'),
+            f'欧标托盘尺寸为 1.20 × 0.80 米。按每托含货高 1.27 米计算，双层总高约 2.54 米，模型顶部余量约 {gap} 厘米。',
+            '66 托仅为双层排布示意。实际装载需复核门洞、货物承压、固定方式、限重及轴荷。几何容积按内长、内宽和内高相乘计算。',
+        ),
+    )
+
+
 MODELS = (
+    freight_trailer('box', 'BOX 标准厢式车', '标准硬厢半挂车',
+                    '固定侧壁和顶板围成封闭货厢，货物从后门装卸。可透视厢壁，观察托盘排列与选装液压尾板升降。', 270),
+    freight_trailer('curtain', 'CURTAIN 标准侧帘车', '标准侧帘半挂车',
+                    '拉开侧帘可从侧面装卸，滑顶和后门也能独立打开。可逐排查看欧标托盘从车厢前端向后排布。', 270),
+    freight_trailer('mega-box', 'MEGA BOX 高容积厢式车', '高容积硬厢半挂车',
+                    '较低的货台为封闭货厢留出更多高度。与标准厢式车相比，模型内高增加 25 厘米，单层托盘位相同。', 295),
     Vehicle(
         slug='mega-curtainsider',
+        body='mega', height_cm=300,
         name='MEGA 侧帘车',
         kind='中欧卡航 · 高容积侧帘半挂车',
         summary='由 4×2 低底盘牵引车和三轴挂车组成。侧帘、后门和滑顶可分别打开，方便从侧面、尾部和顶部观察装卸空间。',
-        module='vehicles/mega.js',
-        controls='vehicles/mega-controls.html',
+        module='vehicles/semitrailer.js',
+        controls='vehicles/semitrailer-controls.html',
         specs=(('货厢内长', '13.62 m'), ('模型内宽', '2.48 m'), ('单层欧标托盘', '33 托'),
                ('常见内高', '2.95–3.00 m'), ('挂车自重', '7.2–8.0 t'), ('参考载重', '22–24 t')),
         views=(
@@ -87,8 +136,8 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看 MEGA 侧帘车、五线十轴挂车的交互三维模型，了解托盘排布、货台、轮组和装卸部件。',
-            'keywords': '3D车型,卡车三维模型,中欧卡航,MEGA侧帘车,大件运输车型,低平板挂车',
+            'description': '查看标准与高容积厢式车、侧帘车及五线十轴挂车的三维模型，比较货厢尺寸、欧标托盘排布和装卸方式。',
+            'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({
                 '@context': 'https://schema.org', '@type': 'ItemList', 'name': '3D车型',

@@ -173,7 +173,7 @@ async function start() {
     canvas.addEventListener('webglcontextlost', fallback, {once:true});
     help.textContent = matchMedia('(pointer:coarse)').matches ? '单指旋转 · 双指缩放' : '拖动旋转 · 滚轮缩放 · 右键平移';
     new ResizeObserver(resize).observe(stage);
-    setView(selected);
+    setView(views.find(link => link.dataset.view === scene.initialView) || selected);
   } catch {
     fallback();
   }

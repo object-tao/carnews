@@ -1,0 +1,45 @@
+<div data-for="all" class="vr-mega">
+  <div class="vr-row"><strong>{% if vehicle.hard_sided %}结构观察{% else %}车厢开合{% endif %}</strong><button type="button" class="vr-text" id="mega-reset">恢复初始状态</button></div>
+  <div class="vr-switch" role="group" aria-label="货厢结构">
+    <button type="button" id="mega-open">{% if vehicle.hard_sided %}剖切侧壁{% else %}拉开侧帘{% endif %}</button>
+    <button type="button" id="mega-door">打开后门</button>
+    <button type="button" id="mega-roof">{% if vehicle.hard_sided %}隐藏顶板{% else %}拉开滑顶{% endif %}</button>
+  </div>
+  {% if vehicle.hard_sided %}
+  <div class="vr-switch vr-pair">
+    <button type="button" id="mega-glass" aria-pressed="false">透明厢壁</button>
+    <button type="button" id="mega-lift" aria-expanded="false" aria-controls="lift-controls">展开选装尾板</button>
+  </div>
+  <div id="lift-controls" hidden>
+    <div class="vr-row"><label for="mega-liftH">尾板离地高度</label><output for="mega-liftH" id="mega-liftText"></output></div>
+    <input id="mega-liftH" type="range" min="0" max="100" value="100" aria-label="选装尾板升降进度">
+  </div>
+  <p class="vr-hint">侧壁和顶板固定，实际装卸从后门进行。</p>
+  {% endif %}
+  <div class="vr-row"><strong>欧标托盘装载</strong><output id="mega-count">0 托</output></div>
+  <div class="vr-switch" role="group" aria-label="欧标托盘装载" aria-describedby="mega-notice">
+    <button type="button" data-load="0">空车</button>
+    <button type="button" data-load="1">单层 33 托</button>
+    <button type="button" data-load="2">双层 66 托</button>
+  </div>
+  <p id="mega-notice" aria-live="polite">每托 1.20 × 0.80 米，单层按 11 × 3 排布。</p>
+  {% if vehicle.body == 'mega' %}
+  <div class="vr-row"><label for="mega-ht">货厢内高</label><output for="mega-ht" id="mega-height">3.00 m</output></div>
+  <input id="mega-ht" type="range" min="280" max="300" value="300" step="5" aria-label="货厢内高，厘米">
+  <div class="vr-row vr-limits"><span>2.80 m</span><span>每档 5 cm</span><span>3.00 m</span></div>
+  {% else %}
+  <button type="button" id="mega-play" aria-pressed="false">逐排装载演示</button>
+  <div class="vr-row"><strong>货厢内高</strong><span id="mega-height">{{ vehicle.specs.0.1 }}</span></div>
+  {% if vehicle.hard_sided %}
+  <nav class="vr-switch vr-pair" aria-label="切换厢式车规格">
+    <a href="{% url 'vehicle-3d' 'box' %}" {% if vehicle.body == 'box' %}aria-current="page"{% endif %}>标准 BOX</a>
+    <a href="{% url 'vehicle-3d' 'mega-box' %}" {% if vehicle.body == 'mega-box' %}aria-current="page"{% endif %}>MEGA BOX</a>
+  </nav>
+  {% endif %}
+  <p class="vr-hint">双层总高约 2.54 米，顶部余量约 <span id="mega-gap"></span> 厘米。</p>
+  {% endif %}
+  <div class="vr-row vr-volume">
+    <div>几何容积 <output id="mega-vol"></output></div>
+    <button type="button" id="mega-theme" aria-pressed="false">深色背景</button>
+  </div>
+</div>
