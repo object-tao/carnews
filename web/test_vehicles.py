@@ -172,6 +172,31 @@ class VehicleCatalogueTests(TestCase):
                 self.assertContains(page, 'data-c="', count=3)
                 self.assertNotContains(page, 'id="tel-travel"')
 
+    def test_tower_supports_dimensions_and_front_rear_modules(self):
+        for slug, design, stroke, metric, limits, span in (
+            ('t01', 'flat', '4.8', '挂车长度', '13.60–28.00 m', '12.6–27 m'),
+            ('t02', 'deep', '3.4', '凹心段长度', '9.60–19.80 m', '9–19.2 m'),
+            ('t03', 'adapter', '0', '目标端距', '12.00–26.00 m', '12–26 m'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                adapter = design == 'adapter'
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, 'data-scene="/static/vehicles/tower.js"')
+                self.assertContains(page, f'data-tower="{design}"')
+                self.assertContains(page, f'data-stages="{0 if adapter else 3}" data-stroke="{stroke}"')
+                self.assertContains(page, f'<dt>{metric}</dt><dd>{limits}</dd>')
+                self.assertContains(page, f'<dd>{span}</dd>')
+                self.assertContains(page, 'data-view="', count=8 if adapter else 9)
+                self.assertContains(page, 'data-view="beam"', count=int(not adapter))
+                for key in ('end', 'support', 'axle', 'under'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('play', 'time', 'tubeLen', 'dia', 'travel', 'lift', 'steer', 'glass', 'wheels'):
+                    self.assertContains(page, f'id="tw-{key}"', count=1)
+                self.assertContains(page, '夹爪特写' if adapter else '主梁透视')
+                self.assertNotContains(page, '主梁伸出量' if adapter else '目标端距')
+                self.assertNotContains(page, '150 t')
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

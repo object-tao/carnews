@@ -27,6 +27,11 @@ class Vehicle:
     stages: int = 0
     stroke: float = 0
     deck_mm: int = 0
+    tower: str = ''
+
+    @property
+    def uses_chassis(self):
+        return bool(self.stages or self.deck_mm or self.tower)
 
     @property
     def hard_sided(self):
@@ -164,7 +169,50 @@ def lowbed_trailer(slug, name, kind, summary, *, stages, deck_mm, axles, tractor
     )
 
 
+def tower_trailer(slug, name, kind, summary, *, design, stroke, tube_range, dimension, limits):
+    """Three wind tower configurations share a hoist and a five-line rear bogie."""
+    adapter = design == 'adapter'
+    views = (
+        ('all', '整车', summary),
+        ('side', '正侧', '从侧面观察筒顶离地高度。调节大端直径或液压高度，比较就位后的外廓。'),
+        ('top', '俯视', '从上方观察锥形塔筒两端的直径差，以及支撑点与车架的位置。'),
+        ('end', '端面', '隐藏牵引车，从大端观察法兰孔、加强环和筒内检修梯。'),
+        ('support', '夹持器' if adapter else '鞍座',
+         '拖动吊装进度，观察橙色夹爪与端部法兰对接。' if adapter else
+         '鞍座弧面与对应位置的筒径同步变化，深色部分为缓冲垫。'),
+    )
+    if not adapter:
+        views += (('beam', '主梁', '三节内梁用不同颜色区分。调节伸出量可查看梁段套接和锁销位置。'),)
+    views += (
+        ('axle', '轴组', '模型后轴组有五条轴线，每条轴线左右各一根短轴，每根短轴四个轮胎，共 40 个轮胎。'),
+        ('under', '底盘', '从下方查看前后模块和独立轮架。' if adapter else '从下方查看纵梁、横托与后部轮架。'),
+        ('cab', '车头', '观察 8×4 牵引车的驾驶室与双转向前轴。'),
+    )
+    return Vehicle(
+        slug=slug, name=name, kind='风电大件运输 · ' + kind, summary=summary, tower=design,
+        stages=0 if adapter else 3, stroke=stroke,
+        module='vehicles/tower.js', controls='vehicles/tower-controls.html',
+        specs=(('塔筒长度', tube_range), ('大端直径', '3.2–5.2 m'), ('后轴组', '五线十轴'),
+               (dimension, limits), ('小端直径', '大端的 84%'), ('牵引车', '8×4')),
+        views=tuple((key, label, text, f'vehicles/{slug}/{key}.webp') for key, label, text in views),
+        notes=(
+            '前后模块通过适配器连接塔筒两端的法兰。夹爪退开时，实际显示的端距大于筒长。空车调距仅演示相对位置。'
+            if adapter else f'{dimension}按{"挂车前缘至尾端" if design == "flat" else "前后鞍座所在的凹心货台段"}量取。每级抽拉行程为 {stroke:.2f} 米。',
+            '调节塔筒长度和直径代表更换塔筒规格。实际塔筒不可伸缩。吊具、支承及液压联动均为原理演示，模型未核算载荷、稳定性或通行条件。',
+        ),
+    )
+
+
 MODELS = (
+    tower_trailer('t01', 'T01 抽拉式塔筒板', '高位鞍座',
+                  '查看锥形塔筒吊装到前后高位鞍座的过程，调节筒长观察三级抽拉主梁联动。',
+                  design='flat', stroke=4.8, tube_range='12.6–27 m', dimension='挂车长度', limits='13.60–28.00 m'),
+    tower_trailer('t02', 'T02 凹心式塔筒板', '低位鞍座',
+                  '查看塔筒落入鹅颈和后轴组之间的凹心段，比较台面高度与筒径对筒顶高度的影响。',
+                  design='deep', stroke=3.4, tube_range='9–19.2 m', dimension='凹心段长度', limits='9.60–19.80 m'),
+    tower_trailer('t03', 'T03 法兰夹持式塔筒运输车', '液压法兰适配器',
+                  '调节前后独立模块间距，观察夹爪对接塔筒两端法兰的过程及筒底净高变化。',
+                  design='adapter', stroke=0, tube_range='12–26 m', dimension='目标端距', limits='12.00–26.00 m'),
     lowbed_trailer('rgn', 'RGN 可拆卸鹅颈超低板', '固定货台',
                    '分步查看货台下降、鹅颈解锁、挖掘机前装和重新连接的过程。',
                    stages=0, deck_mm=400, axles=3, tractor='6×4'),
@@ -252,7 +300,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看可拆卸鹅颈、抽拉式和重载模块式超低板、伸缩平板、风叶运输车、五线十轴挂车及厢式车等三维模型，演示前装、货台伸缩与装载高度对比。',
+            'description': '查看抽拉式、凹心式和法兰夹持式塔筒运输车、超低板、伸缩平板、风叶运输车及厢式车等三维模型，演示吊装、前装、货台伸缩与装载高度对比。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

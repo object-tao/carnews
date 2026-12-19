@@ -1,0 +1,59 @@
+<div data-for="all" class="vr-mega vr-telescope vr-tower">
+  <div class="vr-readings">
+    <span>{% if vehicle.tower == 'flat' %}挂车长度{% elif vehicle.tower == 'deep' %}凹心段长度{% else %}适配器端距{% endif %}<b id="tw-lengthM"></b></span>
+    <span>小端 / 大端 (m)<b id="tw-diaM"></b></span>
+    <span>筒顶离地<b id="tw-heightM"></b></span>
+  </div>
+  <div class="vr-row">
+    <label for="tw-time">塔筒吊装</label><output id="tw-phase" for="tw-time"></output>
+  </div>
+  <input id="tw-time" type="range" min="0" max="1000" value="1000" aria-label="吊装进度">
+  <div class="vr-switch vr-hoist">
+    <button type="button" id="tw-play">吊装演示</button>
+    <button type="button" id="tw-air">悬吊</button>
+    <button type="button" id="tw-stow">就位</button>
+    <button type="button" id="tw-clear">空车</button>
+  </div>
+  <div class="vr-row">
+    <label for="tw-tubeLen">塔筒长度</label><output id="tw-len" for="tw-tubeLen" aria-live="off"></output>
+  </div>
+  <input id="tw-tubeLen" type="range" step="0.01" aria-label="塔筒长度（米）">
+  <div class="vr-row">
+    <label for="tw-dia">大端直径</label><output id="tw-diamVal" for="tw-dia"></output>
+  </div>
+  <input id="tw-dia" type="range" min="3.2" max="5.2" step="0.05" value="4.3" aria-label="大端直径（米）">
+  <p class="vr-hint">调节尺寸可切换塔筒规格。调整{% if vehicle.stages %}主梁行程{% else %}模块间距{% endif %}时自动卸货。</p>
+  <div class="vr-row">
+    <label for="tw-travel">{% if vehicle.stages %}主梁伸出量{% else %}目标端距{% endif %}</label>
+    <output id="tw-travelVal" for="tw-travel" aria-live="off"></output>
+  </div>
+  <input id="tw-travel" type="range" step="0.01" min="0">
+  <div class="vr-switch">
+    <button type="button" id="tw-short">{% if vehicle.stages %}收拢{% else %}靠近{% endif %}</button>
+    <button type="button" id="tw-auto">{% if vehicle.stages %}自动伸缩{% else %}自动调距{% endif %}</button>
+    <button type="button" id="tw-long">{% if vehicle.stages %}全展{% else %}拉远{% endif %}</button>
+  </div>
+  <p class="vr-hint" id="tw-extra"></p>
+  <div class="vr-switch">
+    <button type="button" id="tw-glass">塔筒透视</button>
+    <button type="button" id="tw-xray">{% if vehicle.stages %}主梁透视{% else %}夹爪特写{% endif %}</button>
+    <button type="button" id="tw-split">{% if vehicle.stages %}主梁分解{% else %}夹具分解{% endif %}</button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="tw-wheels">轴组分解</button>
+    <button type="button" id="tw-dims">尺寸标注</button>
+  </div>
+  <div class="vr-row">
+    <label for="tw-lift">{% if vehicle.stages %}台面离地高度{% else %}筒底设定净高{% endif %}</label>
+    <output id="tw-liftVal" for="tw-lift"></output>
+  </div>
+  <input type="range" id="tw-lift" step="0.01">
+  <div class="vr-row">
+    <label for="tw-steer">后轴转向</label><output id="tw-deg" for="tw-steer"></output>
+  </div>
+  <input type="range" id="tw-steer" min="-16" max="16" value="0">
+  <div class="vr-switch vr-pair">
+    <button type="button" id="tw-theme">深色背景</button>
+    <button type="button" id="tw-reset">重置模型</button>
+  </div>
+</div>

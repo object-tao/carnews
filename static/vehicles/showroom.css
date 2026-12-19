@@ -126,6 +126,13 @@ body:has(.vr-cover){overflow:hidden}
 .vr-lowbed .vr-row{margin-top:10px}
 .vr-studio[data-deck-mm] #vr-caption{min-height:3.8em}
 .vr-lowbed #bed-detail{width:100%;color:#19436f}
+.vr-tower .vr-readings{grid-template-columns:1fr 1.3fr 1fr}
+.vr-tower .vr-readings b{font-size:13px}
+.vr-tower .vr-readings span{font-size:11px}
+.vr-tower .vr-hoist{grid-template-columns:1.45fr repeat(3,1fr)}
+.vr-tower .vr-row{margin-top:10px}
+.vr-tower #tw-phase{color:#066b72}
+.vr-studio[data-tower=adapter] .vr-views a:nth-last-child(-n+2){grid-column:span 3}
 .vr-studio[data-deck-mm] .vr-stage.vr-comparison .vr-help{display:none}
 @media(min-width:961px){
  :is(.vr-reefer,.vr-studio[data-stages]){overflow:clip;background:#f1f3f6}
@@ -179,7 +186,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:960px){
- .vr-studio[data-deck-mm] .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-studio:is([data-deck-mm],[data-tower]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
 }
 @media(max-width:370px){
  .vr-studio[data-body] .vr-views a,.vr-mega button{font-size:12px}

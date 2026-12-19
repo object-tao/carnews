@@ -320,6 +320,7 @@ export function build(kit, root, modular = false) {
     ground,
     sides,
     tag,
+    bolt,
     axle,
     mr,
     plankMap,

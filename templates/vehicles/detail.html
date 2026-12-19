@@ -8,7 +8,8 @@
     <a href="{% url 'vehicles-3d' %}">← 车型列表</a>
   </div>
   <div class="vr-studio vr-{{ vehicle.slug }}" data-engine="{% static 'vehicles/studio.js' %}" data-scene="{% static vehicle.module %}"
-       {% if vehicle.stages or vehicle.deck_mm %}data-stages="{{ vehicle.stages }}" data-stroke="{{ vehicle.stroke|stringformat:'g' }}" data-chassis="{% static 'vehicles/chassis.js' %}"{% endif %}
+       {% if vehicle.uses_chassis %}data-stages="{{ vehicle.stages }}" data-stroke="{{ vehicle.stroke|stringformat:'g' }}" data-chassis="{% static 'vehicles/chassis.js' %}"{% endif %}
+       {% if vehicle.tower %}data-tower="{{ vehicle.tower }}"{% endif %}
        {% if vehicle.deck_mm %}data-deck-mm="{{ vehicle.deck_mm }}"{% endif %}
        {% if vehicle.body %}data-body="{{ vehicle.body }}" data-height="{{ vehicle.height_cm }}" data-pallet="{{ vehicle.pallet_cm }}"{% endif %}
        {% if vehicle.body == 'reefer' %}data-cooling="{% static 'vehicles/cooling.js' %}"{% endif %}>
@@ -16,7 +17,7 @@
       <img src="{% static vehicle.cover %}" alt="{{ vehicle.name }}整车模型预览" width="1560" height="810">
       <canvas id="vr-canvas" aria-label="{{ vehicle.name }}三维模型，可用方向键旋转、加减键缩放" tabindex="0" hidden></canvas>
       {% if vehicle.body %}<svg id="mega-scale" aria-hidden="true"></svg>{% endif %}
-      {% if vehicle.stages or vehicle.deck_mm %}<svg id="tel-scale" aria-hidden="true"></svg>{% endif %}
+      {% if vehicle.uses_chassis %}<svg id="tel-scale" aria-hidden="true"></svg>{% endif %}
       <span class="vr-badge">{% include 'resource-icon.html' with icon='viewer-3d' only %}<span id="vr-status" role="status">模型预览</span></span>
       <div class="vr-tools" hidden>
         <button type="button" data-action="out" aria-label="缩小" title="缩小">−</button>
