@@ -1,0 +1,59 @@
+{% extends 'base.html' %}{% load static %}
+{% block styles %}<link rel="stylesheet" href="{% static 'vehicles/showroom.css' %}">{% endblock %}
+{% block content %}
+<div class="vr-shell">
+  {% include 'breadcrumbs.html' %}
+  <div class="vr-heading">
+    <h1>{{ vehicle.name }}</h1>
+    <a href="{% url 'vehicles-3d' %}">← 车型列表</a>
+  </div>
+  <div class="vr-studio" data-scene="{% static vehicle.module %}">
+    <div class="vr-stage">
+      <img src="{% static vehicle.cover %}" alt="{{ vehicle.name }}整车模型预览" width="1560" height="810">
+      <canvas id="vr-canvas" aria-label="{{ vehicle.name }}三维模型，可用方向键旋转、加减键缩放" tabindex="0" hidden></canvas>
+      <span class="vr-badge">{% include 'resource-icon.html' with icon='viewer-3d' only %}<span id="vr-status" role="status">模型预览</span></span>
+      <div class="vr-tools" hidden>
+        <button type="button" data-action="out" aria-label="缩小" title="缩小">−</button>
+        <button type="button" data-action="in" aria-label="放大" title="放大">+</button>
+        <button type="button" data-action="reset" aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg></button>
+        <button type="button" data-action="full" aria-label="全屏查看" title="全屏查看" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+      </div>
+      <p class="vr-help" id="vr-help">选择右侧或下方的部件查看特写</p>
+    </div>
+    <aside class="vr-options" aria-label="模型视角与场景">
+      <h2>查看部件</h2>
+      <div class="vr-views">
+        {% for id,label,caption,image in vehicle.views %}
+        <a href="{% static image %}" data-view="{{ id }}" data-caption="{{ caption }}"{% if forloop.first %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+      <p id="vr-caption" aria-live="polite">{{ vehicle.views.0.2 }}</p>
+      <div id="vr-adjust" hidden>
+        <div data-for="hero">
+          <label for="vr-cargo">装载示意</label>
+          <select id="vr-cargo">{% for key,label in vehicle.cargos %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+        </div>
+        <div data-for="rampDetail" hidden>
+          <label for="rampTravel">液压爬梯</label>
+          <div class="vr-ramp"><button type="button" data-ramp="0">放下</button><input type="range" min="0" max="100" value="0" id="rampTravel" aria-label="爬梯收起进度"><button type="button" data-ramp="100">收起</button></div>
+        </div>
+        <label data-for="bogieDetail" hidden><input type="checkbox" id="showSpring" checked> 隐藏近侧轮组，查看平衡梁</label>
+        <div data-for="frontDetail" hidden>
+          <label for="vr-cab">驾驶室样式</label>
+          <select id="vr-cab"><option value="0">标准车头</option><option value="1">平头</option><option value="2">长头</option><option value="3">高顶</option></select>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <section class="vr-data">
+    <h2>车辆信息</h2>
+    <p>{{ vehicle.kind }}，{{ vehicle.summary }}</p>
+    <dl>{% for label,value in vehicle.specs %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+    <p class="vr-note">以上参数来自三维示意模型，仅供了解车辆结构。实际尺寸、核载及装载方案需按具体车辆和货物另行核实。</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="application/ld+json">{{ schema|safe }}</script>
+<script type="module" src="{% static 'vehicles/viewer.js' %}"></script>
+{% endblock %}

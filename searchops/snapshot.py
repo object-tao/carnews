@@ -12,6 +12,7 @@ from web.management.commands.audit_public_seo import Head
 
 PUBLIC_PATH = re.compile(r'/(?:|(?:about|contact|routes|resources|prices|news|faq)/|'
                          r'(?:articles|routes|prices|faq|resources/type|faq/category)/[-\w]+/|'
+                         r'resources/3d/(?:[-\w]+/)?|'
                          r'news/border-updates/(?:europe/)?)', re.ASCII)
 
 

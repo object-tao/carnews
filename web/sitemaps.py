@@ -1,13 +1,14 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 from .models import Route
+from .vehicles import MODELS
 from django.db.models import Max,Q
 from .views import public_articles, public_rates, public_topics
 class Pages(Sitemap):
     protocol='https'
     def items(self):
         from europe_borders.models import Observation
-        pages=['home','about','contact']
+        pages=['home','about','contact','vehicles-3d', *MODELS]
         if Route.objects.filter(published=True).exists(): pages.append('routes')
         if public_articles().filter(kind='news').exists(): pages.append('news')
         if public_articles().filter(kind='resources').exists() or Route.objects.filter(published=True).exists(): pages.append('resources')
@@ -15,7 +16,8 @@ class Pages(Sitemap):
         if public_articles().filter(Q(cgr_report__run__status='success')|Q(horgos_report__run__status='success')|Q(europe_report__isnull=False)).exists(): pages.append('border-updates')
         if Observation.objects.filter(checkpoint__enabled=True).exists(): pages.append('europe-border-updates')
         return pages
-    def location(self,item): return reverse(item)
+    def location(self,item):
+        return reverse(item) if isinstance(item, str) else item.get_absolute_url()
     def lastmod(self,item):
         if item=='routes': return Route.objects.filter(published=True).aggregate(value=Max('updated_at'))['value']
         if item in ['news','resources']: return public_articles().filter(kind=item).aggregate(value=Max('updated_at'))['value']

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, re_path, include
 from searchops.platforms import verify
 from django.contrib.sitemaps.views import sitemap
-from web import views
+from web import views, vehicles
 from web.sitemaps import Pages, Topics, Routes, Articles, FreightRates
 from cgr import views as cgr_views
 from faq import views as faq_views
@@ -12,6 +12,8 @@ from europe_borders import views as europe_views, integration as europe_integrat
 urlpatterns = [
     path('',include('market.views')),
     re_path(r'^(?P<proof>[a-f0-9]{64})\.txt$', verify, name='indexnow-proof'),
+    path('resources/3d/', vehicles.catalogue, name='vehicles-3d'),
+    path('resources/3d/<slug:slug>/', vehicles.catalogue, name='vehicle-3d'),
     path('resources/type/<slug:topic>/', views.articles, {'kind':'resources'}, name='resource-topic'),
     path('llms.txt',views.llms,name='llms'),
     path('news/border-updates/europe/', europe_views.dashboard, name='europe-border-updates'),

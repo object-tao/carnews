@@ -20,6 +20,10 @@ def resource_links():
         url = (reverse('resource-topic', args=[kind.slug]) if kind.is_topic
                else f'{index}?type={kind.slug}')
         yield kind.slug, kind.name, url
+        if kind.slug == 'vehicles':
+            yield 'viewer-3d', '3D车型', reverse('vehicles-3d')
+    if not any(kind.slug == 'vehicles' for kind in types):
+        yield 'viewer-3d', '3D车型', reverse('vehicles-3d')
     yield 'routes', '线路介绍', index + '?type=routes'
 
 
@@ -29,6 +33,8 @@ def selection(context):
     item = context.get('item')
     if page in ('routes', 'route'):
         return 'routes', context.get('region') or getattr(item, 'region', 'all')
+    if page in ('vehicles-3d', 'vehicle-3d'):
+        return 'resources', 'viewer-3d'
     if page in ('resources', 'resource-topic'):
         return 'resources', context.get('resource_type') or 'all'
     if getattr(item, 'kind', None) == 'resources':
