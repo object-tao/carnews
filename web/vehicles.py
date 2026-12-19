@@ -25,6 +25,16 @@ class AxleConfig:
 
 
 @dataclass(frozen=True)
+class DollyConfig:
+    design: str
+    cargo: str
+    length: int
+    mass: int
+    front: float
+    rear: float
+
+
+@dataclass(frozen=True)
 class Vehicle:
     slug: str
     name: str
@@ -46,10 +56,11 @@ class Vehicle:
     blade: str = ''
     nacelle: str = ''
     axle: AxleConfig | None = None
+    dolly: DollyConfig | None = None
 
     @property
     def uses_chassis(self):
-        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle or self.axle)
+        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle or self.axle or self.dolly)
 
     @property
     def hard_sided(self):
@@ -336,7 +347,58 @@ def axle_vehicle(slug, name, summary, *, design, lines, mass):
     )
 
 
+def dolly_vehicle(slug, name, summary, layout, config):
+    beam = config.design == 'beam'
+    remote = config.design == 'remote'
+    views = [
+        ('all', '整车', summary),
+        ('side', '正侧', '从侧面比较前后支点的位置与货物两端的悬出长度。'),
+        ('top', '俯视', '从上方观察货物、前后转盘与轮组的相对位置。'),
+        ('body', '货物', f'查看{config.cargo}的外形与支承方式。可调节货物长度和两端的支点位置。'),
+        ('gear', '前转盘', '查看前支点的回转上盘、齿圈和承载鞍座。'),
+        ('axle', '后转盘', '观察后转盘及下方轮组，过弯时可在此查看转盘夹角。'),
+        ('under', '底盘', '从底部观察前后车组、轮组和货物支点的布局。'),
+        ('cab', '动力端' if beam else '车头', '查看前车的动力模块与操作台。' if beam else '查看车头和牵引车前轴。'),
+        ('susp', '悬挂', '查看后炮车的液压缸与轮毂。'),
+        ('level', '横坡调平', '以红线为水平参考，改变横坡，比较调平前后的台面侧倾角。'),
+        ('split', '结构分解', '分层查看后转盘、齿圈、液压悬挂与轮组。分解距离仅用于展示装配关系。'),
+        ('map', '弯道全景', '从上方观察前后支点轨迹和长筒形设备通过 180° 发卡弯时的扫掠范围。' if remote
+         else '从上方观察双转盘如何在保持支点间距的同时随车组过弯。'),
+        ('follow', '跟车过弯', '跟随货物观察前后车组的方向变化，拖动过弯进度条可定位到任意一段。'),
+    ]
+    if config.design == 'pole':
+        views.append(('tow', '拉杆锁销', '查看六节套筒之间的锁销，空载时可调整拉杆行程。'))
+    if remote:
+        views.append(('obstacle', '障碍物特写', '对比三种转向方式下货物与标记圆柱的最小水平净距，点击结果定位最近时刻。'))
+    return Vehicle(
+        slug=slug, name=name, kind='大件运输 · 分体式炮车', summary=summary, dolly=config,
+        module='vehicles/dolly.js', controls='vehicles/dolly-controls.html',
+        specs=(('示例货物', config.cargo), ('初始货长', f'{config.length} m'), ('示例货重', f'{config.mass} t'),
+               ('车组配置', layout), ('初始支点间距', f'{config.length - config.front - config.rear:.2f} m'),
+               ('货长调节范围', '20–55 m')),
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('轴荷图按水平简支模型估算货物带来的静载增量，组内均分。未计车辆自重、鞍座再分配、坡度及冲击。示例货重不代表车辆核载。',
+               '扫掠范围按货物的水平矩形包络沿途采样。' + ('净距仅针对标记圆柱，重叠表示平面投影相交。' if remote else '') +
+               '未校核车体、路缘、地形和高程，不能作为通行、吊装或配载依据。'),
+    )
+
+
 MODELS = (
+    dolly_vehicle('dp01', 'DP01 普通牵引式炮车',
+                  '长钢管由牵引车后部的回转鞍座和三轴后炮车共同支承。切换过弯视角，观察后车随行轨迹。',
+                  '6×4 牵引车＋三轴后炮车', DollyConfig('towed', '长钢管', 30, 24, 1.2, 4)),
+    dolly_vehicle('dp02', 'DP02 自行式运梁炮车',
+                  '前后动力车组通过双转盘承托预制 T 梁。查看双点吊装、落座及两端支点的载荷变化。',
+                  '前后自行式动力车组', DollyConfig('beam', '预制 T 梁', 40, 83, 2.2, 2.3)),
+    dolly_vehicle('dp03', 'DP03 重型液压轴线炮车',
+                  '两组液压模块分担钢箱梁载荷。前后各可选三至六线，切换后可对比每线静载增量。',
+                  '前后各 3–6 线', DollyConfig('heavy', '钢箱梁', 42, 128, 4, 4)),
+    dolly_vehicle('dp04', 'DP04 伸缩拉杆式炮车',
+                  '六节套筒式拉杆连接前后车组。空载时观察拉杆伸缩与锁销动作，装载后查看钢桁架的支点位置。',
+                  '六节套筒式拉杆', DollyConfig('pole', '钢桁架', 34, 42, 1.2, 5)),
+    dolly_vehicle('dp05', 'DP05 遥控转向式后炮车',
+                  '长筒形设备通过模拟发卡弯。对比被动随行、遥控转向和前后协同三种方式的轨迹与水平净距。',
+                  '8×4 牵引车＋液压转向后车', DollyConfig('remote', '长筒形设备', 50, 102, 4, 6)),
     axle_vehicle('ax01', 'AX01 固定式轴线半挂车',
                  '固定鹅颈连接整体式货台。切换轴线数量，对比不同规格半挂车的轮组布局与鞍座受力。',
                  design='fixed', lines=4, mass=72),
@@ -466,7 +528,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看固定式、液压鹅颈式、组合式、横向并板式和桥式轴线车、SPMT 自行式液压模块运输车，以及机舱、叶片、塔筒运输车和中欧卡航车型的三维模型，演示拼接、转向、吊装和调平。',
+            'description': '查看牵引式炮车、运梁炮车、液压轴线炮车、伸缩拉杆式炮车和遥控转向式后炮车，以及轴线车、SPMT、风电运输车和中欧卡航车型的三维模型。可演示过弯、吊装、转向和调平。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

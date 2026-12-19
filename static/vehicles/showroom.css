@@ -166,6 +166,22 @@ body:has(.vr-cover){overflow:hidden}
 #ax-chart{display:grid;gap:3px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
 #ax-chart div{padding:3px 0;border-radius:4px;color:white;font-weight:600}
 #ax-chart small{display:block;font-size:10px}
+.vr-studio[data-dolly] .vr-views [data-view=follow]:last-child{grid-column:1/-1}
+.vr-studio:is([data-dolly=pole],[data-dolly=remote]) .vr-views a:nth-last-child(-n+2){grid-column:span 3}
+.vr-dolly .vr-readings{grid-template-columns:1fr 1fr 1.65fr}
+.vr-dolly .vr-readings span{font-size:11px}
+.vr-dolly .vr-readings b,.vr-dolly .vr-row b{font-size:13px}
+#dp-heightM{font-size:12px;white-space:normal}
+.vr-dolly .vr-row{margin-top:10px}
+.vr-dolly .vr-drive{grid-template-columns:1.65fr repeat(3,1fr)}
+.vr-dolly .vr-freight button{font-size:12px}
+#dp-phase,#dp-pct,#dp-levelM{color:#066b72}
+#dp-checks button{font-size:12px}
+#dp-checks b{display:block;font-size:11px}
+#dp-loadBox{margin:10px 0;padding:6px 10px;background:#f1f5fa;border-radius:7px}
+#dp-chart{display:grid;gap:3px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px}
+#dp-chart div{padding:3px 0;border-radius:4px;color:white;font-weight:600}
+#dp-chart small{display:block;font-size:10px}
 .vr-route-info{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;font-size:13px;font-weight:600;padding:5px 12px;border-radius:6px;background:#ffffffec;color:#173965;pointer-events:none}
 .vr-stage:has(.vr-route-info:not([hidden])) .vr-help{display:none}
 .vr-studio[data-deck-mm] .vr-stage.vr-comparison .vr-help{display:none}
@@ -221,7 +237,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:960px){
- .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle],[data-dolly]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
  .vr-route-info{font-size:12px;bottom:9px;padding:4px 8px}
 }
 @media(max-width:370px){

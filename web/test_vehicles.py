@@ -287,6 +287,36 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_dolly_models_and_special_controls(self):
+        for slug, design, cargo, length, mass, span in (
+            ('dp01', 'towed', '长钢管', 30, 24, '24.80'),
+            ('dp02', 'beam', '预制 T 梁', 40, 83, '35.50'),
+            ('dp03', 'heavy', '钢箱梁', 42, 128, '34.00'),
+            ('dp04', 'pole', '钢桁架', 34, 42, '27.80'),
+            ('dp05', 'remote', '长筒形设备', 50, 102, '40.00'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/dolly.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-dolly="{design}" data-cargo="{cargo}"')
+                for value in (f'{length} m', f'{mass} t', f'{span} m'):
+                    self.assertContains(page, f'<dd>{value}</dd>')
+                self.assertContains(page, '不能作为通行、吊装或配载依据')
+                self.assertContains(page, 'data-view="', count=14 if design in ('pole', 'remote') else 13)
+                for key in ('map', 'follow', 'split', 'susp', 'gear', 'axle'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                self.assertContains(page, 'data-view="tow"', count=int(design == 'pole'))
+                self.assertContains(page, 'data-view="obstacle"', count=int(design == 'remote'))
+                self.assertContains(page, 'data-m="', count=3 if design == 'remote' else 0)
+                self.assertContains(page, 'data-n="', count=4 if design == 'heavy' else 0)
+                for key in ('len', 'fo', 'bo', 'hook', 'heat', 'level', 'tracks', 'envelope', 'prog', 'drive'):
+                    self.assertContains(page, f'id="dp-{key}"', count=1)
+                for key in ('rod', 'extend', 'rodview'):
+                    self.assertContains(page, f'id="dp-{key}"', count=int(design == 'pole'))
+                for key in ('rock', 'steer', 'trim', 'jump0', 'jump1', 'jump2', 'gapM'):
+                    self.assertContains(page, f'id="dp-{key}"', count=int(design == 'remote'))
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

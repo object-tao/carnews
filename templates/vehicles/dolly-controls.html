@@ -1,0 +1,111 @@
+{% with config=vehicle.dolly %}
+<div data-for="all" class="vr-mega vr-telescope vr-dolly">
+  <div class="vr-readings">
+    <span>货物长度<b id="dp-lengthM"></b></span>
+    <span>支点间距<b id="dp-deckH"></b></span>
+    <span>转盘夹角（前／后）<b id="dp-heightM"></b></span>
+  </div>
+  <div class="vr-row"><label for="dp-prog">{% if config.design == 'remote' %}模拟 180° 发卡弯{% else %}协同过弯{% endif %}</label><output id="dp-pct" for="dp-prog" aria-live="off"></output></div>
+  <div class="vr-switch vr-drive">
+    <button type="button" id="dp-drive">过弯演示</button>
+    <button type="button" id="dp-map">全景</button>
+    <button type="button" id="dp-follow">跟车</button>
+    <button type="button" id="dp-studio">展台</button>
+  </div>
+  <input type="range" id="dp-prog" min="0" max="600" step="1" value="0" aria-label="过弯进度">
+  <div class="vr-switch">
+    <button type="button" id="dp-tracks">支点轨迹</button>
+    <button type="button" id="dp-envelope">货物扫掠</button>
+    <button type="button" id="dp-bend">弯中</button>
+  </div>
+  <p class="vr-hint" id="dp-guide"></p>
+  {% if config.design == 'remote' %}
+  <div class="vr-switch">
+    <button type="button" data-m="0">被动随行</button>
+    <button type="button" data-m="1">遥控转向</button>
+    <button type="button" data-m="2">前后协同</button>
+  </div>
+  <div class="vr-row"><label for="dp-steer">基础转向上限</label><output id="dp-steerM" for="dp-steer" aria-live="off"></output></div>
+  <input type="range" id="dp-steer" min="0" max="55" step="1" value="24">
+  <div class="vr-row"><label for="dp-trim">弯中遥控修正</label><output id="dp-trimM" for="dp-trim" aria-live="off"></output></div>
+  <input type="range" id="dp-trim" min="-14" max="14" step="1" value="0">
+  <div class="vr-switch">
+    <button type="button" id="dp-leftCmd">左修正 ＋2°</button>
+    <button type="button" id="dp-midCmd">归零</button>
+    <button type="button" id="dp-rightCmd">右修正 −2°</button>
+  </div>
+  <div class="vr-row"><label for="dp-rock">内侧障碍物距中心线</label><output id="dp-rockM" for="dp-rock" aria-live="off"></output></div>
+  <input type="range" id="dp-rock" min="4" max="14" step="0.1" value="7">
+  <div class="vr-row">当前水平净距<b id="dp-gapM"></b></div>
+  <div class="vr-switch" id="dp-checks">
+    <button type="button" id="dp-jump0">被动随行<b id="dp-test0"></b></button>
+    <button type="button" id="dp-jump1">遥控转向<b id="dp-test1"></b></button>
+    <button type="button" id="dp-jump2">前后协同<b id="dp-test2"></b></button>
+  </div>
+  <p class="vr-hint">点选上方结果查看全程最小净距的位置。模拟转角合计限于 ±55°。仅检测货物与标记圆柱的平面投影，不可作为通行依据。</p>
+  {% endif %}
+  <div class="vr-row"><strong>车组与支点</strong><b id="dp-distM"></b></div>
+  {% if config.design == 'heavy' %}
+  <div class="vr-switch vr-freight">
+    <button type="button" data-n="3">前3＋后3</button>
+    <button type="button" data-n="4">前4＋后4</button>
+    <button type="button" data-n="5">前5＋后5</button>
+    <button type="button" data-n="6">前6＋后6</button>
+  </div>
+  {% endif %}
+  <div class="vr-switch">
+    <button type="button" id="dp-apart">车组分离</button>
+    <button type="button" id="dp-split">结构分解</button>
+    <button type="button" id="dp-glass">透视</button>
+  </div>
+  {% if config.design == 'pole' %}
+  <div class="vr-switch vr-pair">
+    <button type="button" id="dp-extend">拉杆伸缩</button>
+    <button type="button" id="dp-rodview">锁销特写</button>
+  </div>
+  <div class="vr-row"><label for="dp-rod">空载拉杆行程</label><output id="dp-rodM" for="dp-rod" aria-live="off"></output></div>
+  <input type="range" id="dp-rod" min="0" max="1000" step="1" value="1000">
+  {% endif %}
+  <div class="vr-row"><label for="dp-len">{{ config.cargo }}长度</label><output id="dp-lenM" for="dp-len" aria-live="off"></output></div>
+  <input type="range" id="dp-len" min="20" max="55" step="0.5" value="{{ config.length }}">
+  <div class="vr-row"><label for="dp-fo">前支点距前端</label><output id="dp-frontM" for="dp-fo" aria-live="off"></output></div>
+  <input type="range" id="dp-fo" min="1" max="6" step="0.1" value="{{ config.front|stringformat:'g' }}">
+  <div class="vr-row"><label for="dp-bo">后支点距后端</label><output id="dp-backM" for="dp-bo" aria-live="off"></output></div>
+  <input type="range" id="dp-bo" min="1" max="11" step="0.1" value="{{ config.rear|stringformat:'g' }}">
+  <div class="vr-row"><label for="dp-hook">货物吊装</label><output id="dp-phase" for="dp-hook" aria-live="off"></output></div>
+  <input type="range" id="dp-hook" min="0" max="1000" step="1" value="1000">
+  <div class="vr-switch">
+    <button type="button" id="dp-hoist">吊装演示</button>
+    <button type="button" id="dp-empty">空车</button>
+    <button type="button" id="dp-seat">已装载</button>
+  </div>
+  <div class="vr-row"><strong>液压调平</strong><b id="dp-levelM"></b></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="dp-level">横坡调平</button>
+    <button type="button" id="dp-susp">悬挂特写</button>
+  </div>
+  <div class="vr-row"><label for="dp-slope">横坡</label><output id="dp-slopeM" for="dp-slope" aria-live="off"></output></div>
+  <input type="range" id="dp-slope" min="-3" max="3" step="0.1" value="0">
+  <div class="vr-row"><label for="dp-lift">承载面高度</label><output id="dp-liftM" for="dp-lift" aria-live="off"></output></div>
+  <input type="range" id="dp-lift" min="-6" max="16" step="1" value="0">
+  <div class="vr-row"><label for="dp-mass">货物质量</label><output id="dp-massM" for="dp-mass" aria-live="off"></output></div>
+  <input type="range" id="dp-mass" min="15" max="220" step="1" value="{{ config.mass }}">
+  <div class="vr-row"><label for="dp-offset">重心偏移（向前为正）</label><output id="dp-offsetM" for="dp-offset" aria-live="off"></output></div>
+  <input type="range" id="dp-offset" min="-3" max="3" step="0.1" value="0">
+  <div class="vr-switch vr-drive">
+    <button type="button" id="dp-heat">轴荷热力图</button>
+    <button type="button" id="dp-cg">重心</button>
+    <button type="button" id="dp-dims">尺寸线</button>
+    <button type="button" id="dp-tags">标注</button>
+  </div>
+  <div id="dp-loadBox" hidden>
+    <p class="vr-hint" id="dp-forces"></p>
+    <div id="dp-chart"></div>
+    <p class="vr-hint">单位为吨，颜色越暖表示静载增量越大。仅计货重，不可作为实际配载依据。</p>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="dp-theme">深色背景</button>
+    <button type="button" id="dp-reset">重置模型</button>
+  </div>
+</div>
+{% endwith %}
