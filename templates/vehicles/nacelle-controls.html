@@ -1,0 +1,74 @@
+<div data-for="all" class="vr-mega vr-telescope vr-nacelle">
+  <div class="vr-readings">
+    <span>台面高度<b id="nac-deckH"></b></span>
+    <span>货顶离地<b id="nac-heightM"></b></span>
+    <span>台面状态<b id="nac-levelRead"></b></span>
+  </div>
+  {% if vehicle.nacelle == 'modular' %}
+  <div class="vr-row">
+    <label for="nac-progress">山区坡道</label><output id="nac-grade" for="nac-progress" aria-live="off"></output>
+  </div>
+  <input type="range" id="nac-progress" min="0" max="1000" value="0" aria-label="坡道行驶进度">
+  <div class="vr-switch vr-drive">
+    <button type="button" id="nac-drive">上坡演示</button>
+    <button type="button" id="nac-follow">跟车</button>
+    <button type="button" id="nac-wide">全景</button>
+    <button type="button" id="nac-studio">展台</button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="nac-dual">前拉后推</button>
+    <button type="button" id="nac-push">后推连接特写</button>
+  </div>
+  <p class="vr-hint" id="nac-roadmsg"></p>
+  {% endif %}
+  <div class="vr-row">
+    <label for="nac-liftTime">机舱吊装</label><output id="nac-phase" for="nac-liftTime" aria-live="off"></output>
+  </div>
+  <input type="range" id="nac-liftTime" min="0" max="1000" value="1000">
+  <div class="vr-switch">
+    <button type="button" id="nac-play">吊装演示</button>
+    <button type="button" id="nac-empty">空车</button>
+    <button type="button" id="nac-seat">已装载</button>
+  </div>
+  <div class="vr-row">传动系统</div>
+  <div class="vr-switch vr-freight">
+    <button type="button" id="nac-normal">外观</button>
+    <button type="button" id="nac-glass">透视</button>
+    <button type="button" id="nac-open">去壳</button>
+    <button type="button" id="nac-explode">分解</button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="nac-trans">启动传动</button>
+    <button type="button" id="nac-tags">部件标注</button>
+  </div>
+  <input type="range" id="nac-speed" min="4" max="18" value="10" aria-label="主轴示意转速（转/分钟）">
+  <p class="vr-hint" id="nac-rpm"></p>
+  <div class="vr-row">载荷与调平</div>
+  <div class="vr-switch">
+    <button type="button" id="nac-loadView">轴荷分布</button>
+    <button type="button" id="nac-level">液压调平</button>
+    <button type="button" id="nac-axView">轴组分解</button>
+  </div>
+  <div id="nac-loadBox" hidden>
+    <strong>各线静载增量（吨）</strong>
+    <div id="nac-chart"></div>
+    <p class="vr-hint" id="nac-reactions"></p>
+    <p class="vr-hint">从车头到车尾依次编号。仅计机舱质量，按{% if vehicle.nacelle == 'heavy' %}鞍座与后六线{% elif vehicle.nacelle == 'recessed' %}前二线与后四线{% else %}前五线与后五线{% endif %}两处支点计算，组内均分。不能用于实际配载。</p>
+  </div>
+  <div class="vr-row"><label for="nac-bank">横坡</label><output id="nac-bankVal" for="nac-bank" aria-live="off"></output></div>
+  <input type="range" id="nac-bank" min="-3" max="3" step="0.1" value="0">
+  <div class="vr-row"><label for="nac-lift">台面高度</label><output id="nac-liftVal" for="nac-lift" aria-live="off"></output></div>
+  <input type="range" id="nac-lift" step="0.01">
+  <div class="vr-row"><label for="nac-steer">后轴转向</label><output id="nac-steerVal" for="nac-steer" aria-live="off"></output></div>
+  <input type="range" id="nac-steer" min="-15" max="15" value="0">
+  <div class="vr-row">机舱长宽高（米）<b id="nac-lengthM"></b></div>
+  <div id="nac-params"></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="nac-marker">重心标记</button>
+    <button type="button" id="nac-dims">尺寸标注</button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="nac-theme">深色背景</button>
+    <button type="button" id="nac-reset">重置模型</button>
+  </div>
+</div>

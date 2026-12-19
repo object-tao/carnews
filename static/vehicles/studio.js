@@ -4256,7 +4256,7 @@ function gridSkin(group,hex,pts,idx){
  let m=solid(group,geo,hex,0,0,0);m.material.side=rn;return m
 }
 // Horizontal sections: y, rear, front, half-width, corner radius.
-function coachwork(group,color,sections){
+export function coachwork(group,color,sections){
  const pts=[],idx=[],n=36;
  sections.forEach(([y,x0,x1,z,r],j)=>{
  for(let q=0;q<4;q++)for(let i=0;i<=8;i++){

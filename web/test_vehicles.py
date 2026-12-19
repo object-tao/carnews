@@ -230,6 +230,31 @@ class VehicleCatalogueTests(TestCase):
                     self.assertContains(page, 'data-stages="5" data-stroke="11.28"')
                     self.assertContains(page, '<dd>70.00 m</dd>')
 
+    def test_nacelle_transport_models(self):
+        for slug, design, axes, deck, mass in (
+            ('n01', 'heavy', '六线十二轴', '1.10 m', '76 t'),
+            ('n02', 'recessed', '前二线＋后四线', '0.45 m', '64 t'),
+            ('n03', 'modular', '十线二十轴', '1.20 m', '105 t'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                modular = design == 'modular'
+                self.assertContains(page, 'data-scene="/static/vehicles/nacelle.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-nacelle="{design}"')
+                for value in (axes, deck, mass):
+                    self.assertContains(page, f'<dd>{value}</dd>')
+                self.assertContains(page, '不能用于实际配载')
+                self.assertContains(page, 'data-view="', count=11 if modular else 9)
+                for key in ('gear', 'body', 'level', 'axle'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('tow', 'wide'):
+                    self.assertContains(page, f'data-view="{key}"', count=int(modular))
+                for key in ('liftTime', 'explode', 'trans', 'loadView', 'chart', 'level', 'steer', 'params'):
+                    self.assertContains(page, f'id="nac-{key}"', count=1)
+                for key in ('progress', 'drive', 'dual', 'push'):
+                    self.assertContains(page, f'id="nac-{key}"', count=int(modular))
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

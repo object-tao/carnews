@@ -29,10 +29,11 @@ class Vehicle:
     deck_mm: int = 0
     tower: str = ''
     blade: str = ''
+    nacelle: str = ''
 
     @property
     def uses_chassis(self):
-        return bool(self.stages or self.deck_mm or self.tower or self.blade)
+        return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle)
 
     @property
     def hard_sided(self):
@@ -248,7 +249,46 @@ def blade_trailer(slug, name, kind, summary, *, design):
     )
 
 
+def nacelle_trailer(slug, name, summary, *, design, axes, deck, mass):
+    modular = design == 'modular'
+    views = [
+        ('all', '整车', summary),
+        ('side', '正侧', '从侧面查看机舱底座与台面的位置。货顶离地高度不含吊具。'),
+        ('top', '俯视', '从上方对照机舱宽度、台面边缘和牵引车的位置。'),
+        ('body', '机舱', '查看机舱罩、主轴法兰和运输底座。去壳后可查看内部部件。'),
+        ('gear', '齿轮箱', '两级齿轮各由 32 齿带动 16 齿，输出转速为主轴的四倍。传动仅作独立演示。'),
+        ('axle', '悬挂', '查看左右短轴、轮组和液压悬挂，观察各线转向角的变化。'),
+        ('under', '底盘', '从底部查看纵梁、横梁与各组轮胎的排列。'),
+        ('cab', '车头', '查看 8×4 牵引车的驾驶室与前轴。'),
+        ('level', '调平', '红线为水平参考。改变横坡，比较液压调平前后的台面侧倾角。'),
+    ]
+    if modular:
+        views.extend([
+            ('tow', '后推连接', '后车通过刚性推杆连接模块尾梁，可切换单车牵引和前拉后推。'),
+            ('wide', '坡道全景', '从上方观察车组在模拟坡道上的位置，拖动进度条查看不同坡段。'),
+        ])
+    return Vehicle(
+        slug=slug, name=name, kind='风电大件运输 · 机舱运输', summary=summary, nacelle=design,
+        module='vehicles/nacelle.js', controls='vehicles/nacelle-controls.html',
+        specs=(('挂车轴组', axes), ('初始台高', deck), ('机舱示例质量', mass),
+               ('牵引配置', '双 8×4' if modular else '8×4'), ('机舱初始长宽高', '10.40 × 3.78 × 3.76 m'),
+               ('重心纵向偏移', '±1.30 m')),
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('机舱质量、尺寸和重心可独立调整。静载增量只计算水平状态下的机舱载荷，未计车辆自重、坡道力、制动、冲击、绑扎及悬挂刚度，不能用于实际配载。',
+               '传动演示用于观察机舱内部结构。实际运输时设备不运转。'),
+    )
+
+
 MODELS = (
+    nacelle_trailer('n01', 'N01 重型低平板机舱运输车',
+                    '鹅颈连接牵引鞍座，后部六线承托货台。移动机舱重心，比较鞍座与后轴组的静载增量。',
+                    design='heavy', axes='六线十二轴', deck='1.10 m', mass='76 t'),
+    nacelle_trailer('n02', 'N02 凹心式超低板机舱运输车',
+                    '机舱坐落在前二线和后四线之间的下沉货台上。调节台面高度，观察货顶离地高度变化。',
+                    design='recessed', axes='前二线＋后四线', deck='0.45 m', mass='64 t'),
+    nacelle_trailer('n03', 'N03 液压模块式机舱运输车',
+                    '十线液压模块由前后两辆牵引车配合。切换跟车与全景视角，观察上坡时推杆和悬挂的变化。',
+                    design='modular', axes='十线二十轴', deck='1.20 m', mass='105 t'),
     blade_trailer('b01', 'B01 多级抽拉式叶片板', '五级抽拉',
                   '查看五级主梁如何展开，切换叶片长度，观察叶根法兰与后支座的位置变化。', design='extend'),
     blade_trailer('b02', 'B02 前后分体式叶片运输车', '双转盘协同转向',
@@ -351,7 +391,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看多级抽拉式、前后分体式和液压举升式叶片运输车、塔筒运输车、超低板、伸缩平板及厢式车等三维模型，演示吊装、过弯、货台伸缩与装载高度对比。',
+            'description': '查看重型低平板、凹心式超低板和液压模块式机舱运输车，以及叶片运输车、塔筒运输车、伸缩平板和厢式车等三维模型，演示吊装、调平、过弯与货台伸缩。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({
