@@ -24,6 +24,8 @@ class Vehicle:
     body: str = ''
     height_cm: int = 0
     pallet_cm: int = 127
+    stages: int = 0
+    stroke: int = 0
 
     @property
     def hard_sided(self):
@@ -93,7 +95,50 @@ def freight_trailer(slug, name, kind, summary, height_cm, *, pallet_cm=127):
     )
 
 
+def telescopic_trailer(slug, name, kind, summary, *, stages, stroke, length, axles):
+    """Lengths refer to the trailer, excluding the cab, ramps and any overhang."""
+    low = slug == 'low'
+    travel = stages * stroke
+    views = (
+        ('all', '整车', summary),
+        ('side', '正侧', '拖动行程条，观察后轴组与尾梁随主梁伸出而移动。'),
+        ('top', '俯视', '从上方对比前后货台的位置和中间的伸缩空间。'),
+        ('beam', '主梁', '单独查看套接的主梁。切换分解视图，可对照各节内梁的位置。'),
+        ('pin', '锁止销', '橙色部件为锁止销。移动时退出，停在孔位对齐处时插入。'),
+        ('under', '底盘', '从车底观察主梁、车架横梁与后轴组的连接。'),
+        ('axle', '轴组', f'调节后轴转向，观察挂车的 {axles} 根车轴如何联动。'),
+        ('cab', '车头', '查看牵引车驾驶室、前轮和车架。'),
+        ('tail', '车尾', '调节液压爬梯，观察油缸与铰点的联动。' if low else '查看尾梁、尾灯和后部防护结构。'),
+    )
+    cargos = ('空车', '钢梁', '钢管', '设备')
+    if slug == 'wind':
+        views += (
+            ('hub', '叶根法兰', '转动视角，观察叶根的环形法兰、螺栓孔与弧形托架。'),
+            ('cradle', '后支座', '后支座随轴组移动，支撑叶片末段。支撑位置仅作示意。'),
+        )
+        cargos += ('风叶',)
+    return Vehicle(
+        slug=slug, name=name, kind='大件运输 · ' + kind, summary=summary, stages=stages, stroke=stroke,
+        module='vehicles/telescopic.js', controls='vehicles/telescopic-controls.html',
+        specs=(('收拢长度', f'{length:.2f} m'), ('全展长度', f'{length + travel:.2f} m'), ('伸缩级数', f'{stages} 级'),
+               ('最大伸出', f'{travel} m'), ('单级行程', f'{stroke} m'), ('挂车车轴', f'{axles} 轴')),
+        views=tuple((key, label, text, f'vehicles/{slug}/{key}.webp') for key, label, text in views),
+        cargos=tuple(enumerate(cargos)),
+        notes=('挂车长度从前缘量至尾梁，不含牵引车、爬梯和外伸货物。伸缩间隙不等于连续承载面。',
+               '主梁颜色、锁销动作与转向角度仅作原理演示。示例尺寸不用于配载、选车或道路通行判断。'),
+    )
+
+
 MODELS = (
+    telescopic_trailer('flat', 'FLAT 可伸缩普通平板半挂车', '直通平板',
+                       '沿车长方向展开单级平板，查看伸缩主梁与锁止销，模拟装载钢梁或钢管。',
+                       stages=1, stroke=7, length=14.6, axles=3),
+    telescopic_trailer('wind', 'WIND 多级伸缩风叶运输车', '风电叶片运输',
+                       '观察四级主梁依次伸出，查看 58 米风叶的叶根法兰、托架与后支座。',
+                       stages=4, stroke=10, length=18, axles=5),
+    telescopic_trailer('low', 'LOW 抽拉式低平板半挂车', '鹅颈低货台',
+                       '查看鹅颈与低货台的连接，演示两级主梁抽拉、活动横托移动和液压双爬梯收放。',
+                       stages=2, stroke=7, length=14.6, axles=4),
     freight_trailer('thermo', 'THERMO 保温厢式车', '隔热保温半挂车',
                     '查看外蒙皮、隔热芯材与内衬的分层结构，了解没有主动制冷机组的保温货厢。', 270),
     freight_trailer('reefer', 'REEFER 冷藏半挂车', '主动制冷半挂车',
@@ -163,7 +208,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看保温厢式车、冷藏半挂车、钢制厢式车、标准与高容积厢式车、侧帘车和五线十轴挂车的三维模型，比较货厢结构、托盘排布和装卸方式。',
+            'description': '查看伸缩平板、风叶运输车、低平板、五线十轴挂车、厢式车、冷藏车和侧帘车等三维模型，比较伸缩主梁、货厢结构、托盘排布和装卸方式。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

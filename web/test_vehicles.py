@@ -122,6 +122,26 @@ class VehicleCatalogueTests(TestCase):
                     self.assertContains(page, '双层总高约 2.54 米')
                     self.assertContains(page, '未配置主动制冷机组' if slug == 'thermo' else '钢板与加强骨架')
 
+    def test_telescopic_trailers_match_their_travel_and_equipment(self):
+        for slug, stages, stroke, closed, axles in (
+            ('flat', 1, 7, 14.6, 3), ('wind', 4, 10, 18, 5), ('low', 2, 7, 14.6, 4),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/telescopic.js"')
+                self.assertContains(page, f'data-stages="{stages}" data-stroke="{stroke}"')
+                self.assertContains(page, f'<dd>{closed:.2f} m</dd>')
+                self.assertContains(page, f'<dd>{closed + stages * stroke:.2f} m</dd>')
+                self.assertContains(page, f'<dd>{axles} 轴</dd>')
+                self.assertContains(page, 'data-view="', count=11 if slug == 'wind' else 9)
+                self.assertContains(page, 'data-c="', count=5 if slug == 'wind' else 4)
+                self.assertContains(page, 'id="tel-rampTravel"', count=int(slug == 'low'))
+                for key in ('hub', 'cradle'):
+                    self.assertContains(page, f'data-view="{key}"', count=int(slug == 'wind'))
+                for key in ('beam', 'pin', 'axle', 'tail'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                self.assertNotContains(page, 'id="mega-scale"')
+
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)

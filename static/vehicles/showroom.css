@@ -61,7 +61,7 @@ body:has(.vr-cover){overflow:hidden}
 .vr-data dd{margin:4px 0 0;font-weight:650;font-size:clamp(17px,1.45vw,24px)}
 .vr-data .vr-note{font-size:13px}
 .vr-data .vr-parameters{margin:0 0 9px;font-size:15px}
-#mega-scale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#263e5f;fill:currentColor;font-size:12px;font-weight:600}
+#mega-scale,#tel-scale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#263e5f;fill:currentColor;font-size:12px;font-weight:600}
 .vr-night #mega-scale,.vr-night .vr-badge{color:white}
 .vr-studio[data-body] .vr-options{padding:clamp(18px,1.7vw,26px)}
 .vr-studio[data-body] .vr-views{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -100,14 +100,31 @@ body:has(.vr-cover){overflow:hidden}
 #cool-temp{width:100%;margin:6px 0 0;cursor:pointer}
 .vr-cooling-key{font-size:12px;color:#0055ac}
 .vr-cooling-key span:last-child{color:#b1182c}
+#tel-scale{--paper:#fff}
+.vr-night #tel-scale{--paper:#1d2939}
+.vr-studio[data-stages] .vr-options{padding:18px 22px}
+.vr-studio[data-stages] h2{margin-bottom:12px}
+.vr-studio[data-stages] .vr-views{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.vr-studio[data-stages] .vr-views a{grid-column:span 2;min-height:38px;font-size:13px}
+.vr-wind[data-stages] .vr-views :is([data-view=hub],[data-view=cradle]){grid-column:span 3}
+.vr-studio[data-stages] #vr-caption{font-size:13px;min-height:0;margin:12px 0}
+.vr-telescope input{display:block;width:100%;margin:5px 0 8px;min-height:22px}
+.vr-telescope .vr-switch{margin:6px 0}
+.vr-telescope .vr-freight{grid-template-columns:repeat(4,1fr)}
+.vr-wind .vr-freight{grid-template-columns:repeat(5,1fr)}
+#tel-lengthM{font-size:17px}
+#tel-delta{color:#08717c;font-weight:600;font-variant-numeric:tabular-nums}
+#tel-stages>div{display:grid;align-items:center;grid-template-columns:44px 1fr 54px;margin:6px 0;font-size:12px;color:#445674;font-variant-numeric:tabular-nums}
+#tel-stages i,#tel-stages em{display:block;height:6px;border-radius:4px;background:#e5eaf1}
+#tel-stages span{text-align:right}
 @media(min-width:961px){
- .vr-reefer{overflow:clip;background:#f1f3f6}
- .vr-reefer .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;align-self:start;height:min(85vh,730px);min-height:460px}
- .vr-reefer .vr-options{background:white}
+ :is(.vr-reefer,.vr-studio[data-stages]){overflow:clip;background:#f1f3f6}
+ :is(.vr-reefer,.vr-studio[data-stages]) .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;align-self:start;height:min(85vh,730px);min-height:460px}
+ :is(.vr-reefer,.vr-studio[data-stages]) .vr-options{background:white}
 }
 @media(max-width:960px) and (min-height:620px){
- .vr-studio[data-body]{overflow:clip}
- .vr-studio[data-body] .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;z-index:2;min-height:220px;max-height:36svh;border-bottom:1px solid #dce2e8}
+ .vr-studio:is([data-body],[data-stages]){overflow:clip}
+ .vr-studio:is([data-body],[data-stages]) .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;z-index:2;min-height:220px;max-height:36svh;border-bottom:1px solid #dce2e8}
 }
 @media(max-width:960px){
  .vr-studio,.vr-card{grid-template-columns:minmax(0,1fr)}
@@ -125,6 +142,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-heading{margin:16px 0 20px;gap:10px}
  .vr-heading h1{font-size:clamp(22px,6.6vw,30px);text-wrap:balance}
  .vr-heading:has(+ :is(.vr-mega-box,.vr-thermo,.vr-reefer,.vr-steel)) h1{font-size:clamp(18px,7.5vw - 6px,30px)}
+ .vr-heading:has(+ [data-stages]) h1{font-size:clamp(16px,7.5vw - 8px,30px)}
  .vr-heading a,.vr-shell .breadcrumb{font-size:12px}
  .vr-shell .breadcrumb{gap:6px}
  .vr-summary{padding:22px}
@@ -148,7 +166,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-data dl div:nth-child(odd){border:0;padding-left:0}
  .vr-metrics{gap:16px;justify-content:space-between}
  .vr-metrics strong{font-size:clamp(16px,4.7vw,21px)}
- .vr-studio[data-body] .vr-stage{min-height:250px}
+ .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:370px){
  .vr-studio[data-body] .vr-views a,.vr-mega button{font-size:12px}
