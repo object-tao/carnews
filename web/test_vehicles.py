@@ -130,6 +130,8 @@ class VehicleCatalogueTests(TestCase):
                 page = self.client.get(reverse('vehicle-3d', args=[slug]))
                 self.assertContains(page, 'data-scene="/static/vehicles/telescopic.js"')
                 self.assertContains(page, f'data-stages="{stages}" data-stroke="{stroke}"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertNotContains(page, 'data-deck-mm=')
                 self.assertContains(page, f'<dd>{closed:.2f} m</dd>')
                 self.assertContains(page, f'<dd>{closed + stages * stroke:.2f} m</dd>')
                 self.assertContains(page, f'<dd>{axles} 轴</dd>')
@@ -141,6 +143,34 @@ class VehicleCatalogueTests(TestCase):
                 for key in ('beam', 'pin', 'axle', 'tail'):
                     self.assertContains(page, f'data-view="{key}"', count=1)
                 self.assertNotContains(page, 'id="mega-scale"')
+
+    def test_lowbeds_have_front_loading_and_matching_extensions(self):
+        self.assertIsNotNone(finders.find('vehicles/chassis.js'))
+        for slug, stages, height, length, axles, tractor in (
+            ('rgn', 0, 400, '9.60', '3 轴', '6×4'),
+            ('ext', 1, 350, '13.20', '4 轴', '6×4'),
+            ('mod', 2, 450, '16.80', '6 轴线', '8×4'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                stroke = '3.6' if stages else '0'
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, 'data-scene="/static/vehicles/lowbed.js"')
+                self.assertContains(page, f'data-stages="{stages}" data-stroke="{stroke}"')
+                self.assertContains(page, f'data-deck-mm="{height}"')
+                self.assertContains(page, f'<dd>{height} mm</dd>')
+                self.assertContains(page, f'<dd>{length} m</dd>')
+                self.assertContains(page, f'<dd>{tractor}</dd>')
+                self.assertContains(page, f'<dd>{axles}</dd>')
+                self.assertContains(page, 'data-view="', count=9)
+                for key in ('neck', 'beam', 'axle', 'compare'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for control in ('time', 'play', 'next', 'back', 'lift', 'steer', 'detail'):
+                    self.assertContains(page, f'id="bed-{control}"', count=1)
+                for control in ('travel', 'extend', 'auto'):
+                    self.assertContains(page, f'id="bed-{control}"', count=int(stages > 0))
+                self.assertContains(page, 'data-c="', count=3)
+                self.assertNotContains(page, 'id="tel-travel"')
 
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):

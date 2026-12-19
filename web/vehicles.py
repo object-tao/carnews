@@ -25,7 +25,8 @@ class Vehicle:
     height_cm: int = 0
     pallet_cm: int = 127
     stages: int = 0
-    stroke: int = 0
+    stroke: float = 0
+    deck_mm: int = 0
 
     @property
     def hard_sided(self):
@@ -129,7 +130,50 @@ def telescopic_trailer(slug, name, kind, summary, *, stages, stroke, length, axl
     )
 
 
+def lowbed_trailer(slug, name, kind, summary, *, stages, deck_mm, axles, tractor):
+    """The model measures the well between the gooseneck and the rear axle group."""
+    modular = slug == 'mod'
+    views = (
+        ('all', '整车', '凹心货台位于可拆卸鹅颈与后轴组之间。前装演示可分步查看挖掘机从车头方向驶上货台的过程。'),
+        ('side', '正侧', '从侧面观察货台与地面的距离，调节台面高度可查看货顶高度变化。'),
+        ('top', '俯视', '从上方观察前装通道、履带对正与设备在货台上的位置。'),
+        ('neck', '鹅颈', '近看鹅颈锁销和液压机构。拖动前装进度条，观察鹅颈如何与货台分离、重新连接。'),
+        ('beam', '主梁', '观察内外主梁的套接关系，分解后可查看各节主梁的位置。' if stages else
+         '两根纵梁贯穿固定货台。分解后可以看到铺板与纵梁的相对位置。'),
+        ('axle', '轴组', '六条轴线，每条轴线左右各有一组独立短轴轮架。' if modular else
+         f'调节后轴转向，观察挂车 {axles} 根车轴的转角变化。'),
+        ('under', '底盘', '从下方查看双纵梁、连接座和后部轴组。'),
+        ('cab', '车头', f'查看 {tractor} 牵引车的驾驶室与前轮布置。'),
+        ('compare', '高度对比', '上方为台面高 1 米的普通低平板，下方为超低板。两车装载相同的示例货物。'),
+    )
+    return Vehicle(
+        slug=slug, name=name, kind='大件运输 · ' + kind, summary=summary, stages=stages, deck_mm=deck_mm,
+        stroke=3.6 if stages else 0,
+        module='vehicles/lowbed.js', controls='vehicles/lowbed-controls.html',
+        specs=(('货台初始长度', '9.60 m'), ('初始台面高度', f'{deck_mm} mm'),
+               ('挂车轴线' if modular else '挂车车轴', f'{axles} 轴线' if modular else f'{axles} 轴'),
+               ('牵引车', tractor), ('最大伸出', f'{3.6 * stages:.2f} m' if stages else '固定货台'),
+               ('货台最大长度', f'{9.6 + 3.6 * stages:.2f} m')),
+        views=tuple((key, label, text, f'vehicles/{slug}/{key}.webp') for key, label, text in views),
+        cargos=((0, '空车'), (1, '挖掘机'), (2, '工业设备')),
+        notes=(
+            '长度只量取凹心货台段。台面和货顶高度均以地面为基准，对比用普通低平板的台面高度设为 1 米。',
+            *(('每级抽拉行程为 3.60 米，伸出区没有连续铺板。伸缩演示自动卸货，前装演示自动收拢货台。',) if stages else ()),
+            '模型简化了载荷、固定、支撑及液压回路。前装动画仅演示结构与动作，不作为实际装卸或通行依据。',
+        ),
+    )
+
+
 MODELS = (
+    lowbed_trailer('rgn', 'RGN 可拆卸鹅颈超低板', '固定货台',
+                   '分步查看货台下降、鹅颈解锁、挖掘机前装和重新连接的过程。',
+                   stages=0, deck_mm=400, axles=3, tractor='6×4'),
+    lowbed_trailer('ext', 'EXT 抽拉式超低板', '单级抽拉',
+                   '将凹心货台从 9.60 米展开至 13.20 米，观察主梁套接、锁销和四轴转向。',
+                   stages=1, deck_mm=350, axles=4, tractor='6×4'),
+    lowbed_trailer('mod', 'MOD 重载模块式超低板', '双级抽拉',
+                   '查看双级抽拉主梁、六轴线独立轮架和 8×4 牵引车，对比同一设备装在不同货台上的高度。',
+                   stages=2, deck_mm=450, axles=6, tractor='8×4'),
     telescopic_trailer('flat', 'FLAT 可伸缩普通平板半挂车', '直通平板',
                        '沿车长方向展开单级平板，查看伸缩主梁与锁止销，模拟装载钢梁或钢管。',
                        stages=1, stroke=7, length=14.6, axles=3),
@@ -208,7 +252,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看伸缩平板、风叶运输车、低平板、五线十轴挂车、厢式车、冷藏车和侧帘车等三维模型，比较伸缩主梁、货厢结构、托盘排布和装卸方式。',
+            'description': '查看可拆卸鹅颈、抽拉式和重载模块式超低板、伸缩平板、风叶运输车、五线十轴挂车及厢式车等三维模型，演示前装、货台伸缩与装载高度对比。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

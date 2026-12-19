@@ -117,6 +117,16 @@ body:has(.vr-cover){overflow:hidden}
 #tel-stages>div{display:grid;align-items:center;grid-template-columns:44px 1fr 54px;margin:6px 0;font-size:12px;color:#445674;font-variant-numeric:tabular-nums}
 #tel-stages i,#tel-stages em{display:block;height:6px;border-radius:4px;background:#e5eaf1}
 #tel-stages span{text-align:right}
+.vr-readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f1f5fa;padding:10px 0;border-radius:7px;margin-bottom:14px}
+.vr-readings span{font-size:12px;color:#506076;text-align:center}
+.vr-readings span+span{border-left:1px solid #dbe3ef}
+.vr-readings b{display:block;color:#173965;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vr-lowbed #bed-diff,.vr-lowbed #bed-phase{color:#066b72}
+.vr-lowbed #bed-desc{min-height:3em}
+.vr-lowbed .vr-row{margin-top:10px}
+.vr-studio[data-deck-mm] #vr-caption{min-height:3.8em}
+.vr-lowbed #bed-detail{width:100%;color:#19436f}
+.vr-studio[data-deck-mm] .vr-stage.vr-comparison .vr-help{display:none}
 @media(min-width:961px){
  :is(.vr-reefer,.vr-studio[data-stages]){overflow:clip;background:#f1f3f6}
  :is(.vr-reefer,.vr-studio[data-stages]) .vr-stage:not(:fullscreen):not(.vr-cover){position:sticky;top:0;align-self:start;height:min(85vh,730px);min-height:460px}
@@ -167,6 +177,9 @@ body:has(.vr-cover){overflow:hidden}
  .vr-metrics{gap:16px;justify-content:space-between}
  .vr-metrics strong{font-size:clamp(16px,4.7vw,21px)}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
+}
+@media(max-width:960px){
+ .vr-studio[data-deck-mm] .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
 }
 @media(max-width:370px){
  .vr-studio[data-body] .vr-views a,.vr-mega button{font-size:12px}
