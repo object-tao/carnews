@@ -287,6 +287,29 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_reach_stackers_and_transfers(self):
+        listing = self.client.get(reverse('vehicles-3d'))
+        self.assertContains(listing, '查看换装演示', count=3)
+        for number, spec in enumerate(('6.4 m', '5 m', '7.5 m', '8 m', '6.5 m', '7.25 m',
+                                       '6 款', '接驳骨架车', '准轨铁路平车', '宽轨 1520 mm'), 1):
+            slug = f'rs{number:02d}'
+            with self.subTest(slug=slug):
+                url = reverse('vehicle-3d', args=[slug])
+                self.assertContains(listing, f'href="{url}"')
+                page = self.client.get(url)
+                self.assertContains(page, 'data-scene="/static/vehicles/reach.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-reach="{number}"')
+                self.assertContains(page, f'<dd>{spec}</dd>')
+                self.assertContains(page, 'data-pick=', count=6 if number == 7 else 0)
+                self.assertContains(page, 'data-step=', count=8)
+                self.assertContains(page, 'id="rs-weight" type="range" min="2" max="55" step="0.5" '
+                                    f'value="{3 if number in (2, 7) else 22}"')
+                for key in ('all', 'side', 'top', 'follow', 'cab', 'spreader', 'lock', 'under',
+                            'explode', 'manual', 'stack', 'road', 'intermodal', 'rail', 'gauge'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                    self.assertContains(page, f'href="/static/vehicles/{slug}/{key}.webp"')
+
     def test_container_chassis_and_load_comparisons(self):
         for slug, design, plan, floor, total in (
             ('cx01', 'short', '20GP', '1.31 m', '32.63 t'),

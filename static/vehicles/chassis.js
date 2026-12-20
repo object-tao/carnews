@@ -503,7 +503,7 @@ export function createTurn(kit, trucks, groundY) {
 
 // The stacked-trailer and container models share the same tractor, suspension,
 // yard and road geometry. All caches belong to one mounted scene.
-export function trailerRig(kit, root, val) {
+export function trailerRig(kit, root, val, { yardOnly = false } = {}) {
   const {
     L,
     alloy,
@@ -682,7 +682,7 @@ export function trailerRig(kit, root, val) {
     packParts(cab);
 
     tractor.position.set(-5.5525, 1.505, 0);
-    tractorTemplate = tractor;
+    tractorTemplate = reuse(tractor);
     return tractor.clone();
   }
   // The tractor and trailer pivot around the hitch. Sample both inner
@@ -938,8 +938,10 @@ export function trailerRig(kit, root, val) {
     c.trailer.position.copy(pin.sub(vec(d, 1.044, 0).applyAxisAngle(vec(0, 0, 1), B)));
     c.trailer.rotation.set(0, 0, B);
   }
-  roads();
-  makeSlope();
+  if (!yardOnly) {
+    roads();
+    makeSlope();
+  }
   function cabHeight(c) {
     c.lead.updateMatrixWorld(true);
     let h = 0;
@@ -1022,4 +1024,254 @@ export function trailerRig(kit, root, val) {
     updateRoad,
     wheelPaths,
   };
+}
+
+// ISO boxes, chassis locks and hydraulic struts are common to the CX and RS scenes.
+export function containerParts(kit, rig, four = false) {
+  const { L, Pt, alloy, iron, led, nickel, ns, packParts, rod } = kit;
+  const { add, axleSet, black, blue, bolt, box, gold, gun, link, red, sides, steel, wheel, white } = rig;
+  const pi = Math.PI,
+    L20 = 6.058,
+    L45 = 13.716,
+    crimson = 0xb83e27,
+    teal = 0x127378,
+    vec = (x, y, z) => new L(x, y, z);
+  function lettering(g, s, w, h, x, y, z, side) {
+    let el = document.createElement('canvas');
+    el.width = 768;
+    el.height = 128;
+    let p = el.getContext('2d');
+    p.fillStyle = '#ebf3f4';
+    p.font = 'bold 101px Arial';
+    p.textAlign = 'center';
+    p.fillText(s, 384, 103, 745);
+    let texture = new ns(el);
+    texture.colorSpace = Pt;
+    texture.repeat.set(1, 1);
+    texture.needsUpdate = true;
+    let part = box(g, white, x, y, z, w, h, 0.003);
+    if (side < 0) part.rotation.y = pi;
+    part.material = part.material.clone();
+    part.material.map = texture;
+    part.material.transparent = true;
+    part.material.alphaTest = 0.25;
+    part.material.needsUpdate = true;
+  }
+  function container(c, L, H, x, i) {
+    let g = add(c.boxes),
+      shell = add(g),
+      rim = add(g),
+      doors = [],
+      goods = add(g),
+      color = [0x1a5382, crimson, teal, 0x2557a0, 0x90432e, 0x187675][(c.id + i + (four ? c.i : 0)) % 6];
+    for (let s of sides) {
+      let z = s * 1.193;
+      box(shell, color, 0, H / 2, z, L - 0.176, H - 0.164, 0.035);
+      for (let X = -L / 2 + 0.31; X < L / 2 - 0.21; X += 0.278)
+        box(shell, color, X, H / 2, z + s * 0.011, 0.133, H - 0.266, 0.056);
+      for (let y of [0.083, H - 0.074]) box(rim, color, 0, y, z, L - 0.18, 0.146, 0.059);
+      for (let a of sides) {
+        let X = a * (L / 2 - 0.083);
+        box(rim, color, X, H / 2, s * 1.15, 0.144, H - 0.16, 0.118);
+        for (let y of [0.058, H - 0.058]) {
+          box(rim, gun, X, y, s * 1.15, 0.177, 0.116, 0.151);
+          box(rim, black, X, y, s * 1.228, 0.076, 0.054, 0.007);
+          box(rim, black, X, y + 0.056, z - s * 0.047, 0.118, 0.012, 0.058);
+        }
+      }
+    }
+    box(shell, color, 0, H - 0.042, 0, L - 0.149, 0.081, 2.36);
+    if (c.id === 4) {
+      box(shell, color, -2.146, 0.052, 0, L - 4.44, 0.081, 2.36);
+      for (let sign of sides) {
+        box(shell, color, L / 2 - 2.22, 0.052, sign * 0.975, 4.296, 0.081, 0.402);
+        box(shell, steel, L / 2 - 2.22, 0.123, sign * 0.763, 4.296, 0.212, 0.04);
+      }
+      box(shell, gun, L / 2 - 2.22, 0.222, 0, 4.296, 0.057, 1.51);
+    } else box(shell, color, 0, 0.052, 0, L - 0.149, 0.081, 2.36);
+    box(shell, color, L * 0.5 - 0.049, H / 2, 0, 0.066, H - 0.22, 2.23);
+    for (let z = -1; z < 1; z += 0.227) box(shell, color, L / 2 - 0.035, H / 2, z, 0.061, H - 0.31, 0.121);
+    for (let X = -L / 2 + 0.32; X < L / 2 - 0.21; X += 0.336)
+      box(shell, color, X, H - 0.026, 0, 0.142, 0.036, 2.07);
+    packParts(shell);
+    packParts(rim);
+    for (let sign of sides) {
+      lettering(
+        shell,
+        L === L20
+          ? '20  /  ' + (H > 2.7 ? 'HQ' : 'GP')
+          : L === L45
+            ? '45  /  HQ'
+            : '40  /  ' + (H > 2.7 ? 'HQ' : 'GP'),
+        L === L20 ? 2.61 : 3.95,
+        L === L20 ? 0.48 : 0.71,
+        0,
+        H * 0.61,
+        sign * 1.236,
+        sign,
+      );
+      lettering(shell, 'INTERMODAL', L === L20 ? 1.87 : 2.51, 0.238, 0, H * 0.398, sign * 1.236, sign);
+      box(shell, gold, -L * 0.5 + 0.37, H - 0.365, sign * 1.239, 0.192, 0.203, 0.011);
+      for (let j = 0; j < 4; j++)
+        box(shell, white, L * 0.5 - 0.58, H - 0.28 - 0.074 * j, sign * 1.238, 0.52 - j * 0.067, 0.032, 0.011);
+    }
+    for (let s of sides) {
+      let door = add(g);
+      door.position.set(-L / 2, 0, s * 1.1);
+      doors.push({ door, s });
+      box(door, black, 0, H / 2, -s * 0.55, 0.074, H - 0.136, 1.096);
+      box(door, color, -0.023, H / 2, -s * 0.55, 0.086, H - 0.195, 1.037);
+      for (let j = 0; j < 5; j++)
+        box(door, color, -0.067, 0.416 + (j * (H - 0.78)) / 4, -s * 0.55, 0.038, 0.211, 0.924);
+      for (let z of [0.241, 0.831]) {
+        rod(door, alloy, -0.104, H / 2, -s * z, 0.023, H - 0.115, 'y');
+        for (let y of [0.147, 0.72, H - 0.51, H - 0.151])
+          box(door, nickel, -0.11, y, -s * z, 0.058, 0.051, 0.09);
+        box(door, alloy, -0.136, 0.86, -s * (z - 0.119), 0.024, 0.039, 0.271);
+      }
+      for (let y of [0.27, 0.97, H - 0.97, H - 0.27]) {
+        box(door, iron, -0.12, y, 0, 0.043, 0.085, 0.322);
+        rod(door, nickel, -0.137, y, 0, 0.041, 0.147, 'y');
+      }
+      if (s === 1) box(door, gold, -0.141, 1.72, -0.471, 0.034, 0.202, 0.29);
+      packParts(door);
+    }
+    for (let j = 0; j < Math.floor((L - 0.28) / 1.16); j++)
+      for (let s of sides) {
+        let X = L / 2 - 0.74 - j * 1.16;
+        box(goods, 0xb98454, X, 0.182, s * 0.558, 1.102, 0.117, 1.022);
+        for (let y of [0.65, 1.472]) {
+          box(goods, 0xd7af78, X, y, s * 0.558, 1.071, 0.805, 0.994);
+          box(goods, 0x8c633b, X, y, s * 0.558, 0.063, 0.816, 1.001);
+          box(goods, white, X + 0.274, y, s * 1.059, 0.25, 0.127, 0.006);
+        }
+      }
+    packParts(goods);
+    return {
+      g,
+      shell,
+      rim,
+      goods,
+      doors,
+      x,
+      L,
+      H,
+      i,
+      tare: L === L20 ? (H > 2.7 ? 2.35 : 2.22) : L === L45 ? 4.8 : H > 2.7 ? 3.89 : 3.73,
+    };
+  }
+  function cross(c, x, live) {
+    let h = add(c.chassis);
+    h.position.set(x, c.floor, 0);
+    box(h, blue, 0, -0.12, 0, 0.189, 0.204, 2.496);
+    for (let s of sides) {
+      let z = s * 1.129;
+      box(h, gun, 0, -0.071, z, 0.24, 0.138, 0.234);
+      box(h, white, 0, -0.137, s * 1.259, 0.154, 0.066, 0.022);
+      link(h, nickel, [0, -0.34, s * 0.585], [0, -0.156, s * 0.994], 0.049);
+      let stem = add(h);
+      stem.position.z = z;
+      rod(stem, alloy, 0, -0.08, 0, 0.036, 0.352, 'y');
+      box(stem, gold, 0, 0.085, 0, 0.122, 0.061, 0.055);
+      box(stem, gold, 0, -0.254, 0.123 * s, 0.036, 0.029, 0.276);
+      rod(stem, red, 0, -0.273, s * 0.251, 0.025, 0.092, 'y');
+      c.locks.push({ stem, live, x, s });
+    }
+  }
+  function frame(c) {
+    let g = c.chassis,
+      f = c.floor,
+      end = -c.rear,
+      n = c.axN;
+    c.rails = [];
+    c.wheels = [];
+    c.locks = [];
+    for (let s of sides) {
+      let z = 0.55 * s,
+        beam = add(g);
+      c.rails.push(beam);
+      let H = c.id === 4 ? 0.216 : 0.341;
+      box(beam, blue, 0, f - H * 0.5 - 0.035, z, 1, H, 0.101);
+      for (let y of [f - 0.048, f - H - 0.035]) box(beam, steel, 0, y, z, 1, 0.049, 0.188);
+      if (c.id === 3) {
+        box(g, blue, end + 2.46, f - 0.239, z, 5.05, 0.358, 0.245);
+        for (let i = 0; i < 10; i++) {
+          let x = end + 0.25 + i * 0.48;
+          rod(g, nickel, x, f - 0.227, z + s * 0.13, 0.042, 0.037);
+          bolt(g, x, f - 0.227, z + s * 0.151);
+        }
+        box(g, gold, end + 4.879, f - 0.23, z, 0.166, 0.401, 0.279);
+      }
+      if (c.id === 4) {
+        link(g, blue, [c.wb - 3.1, f - 0.121, z], [c.wb - 2.14, f + 0.078, z], 0.134);
+        box(g, blue, c.wb - 1.02, f + 0.069, z, 2.24, 0.147, 0.17);
+      }
+      let leg = add(g);
+      c.rails.push(leg);
+      leg.position.x = c.wb - (c.id === 0 ? 0.52 : 1.1);
+      box(leg, gun, 0, f - 0.426, s * 0.842, 0.178, 0.533, 0.184);
+      box(leg, alloy, 0, f - 0.764, s * 0.842, 0.13, 0.169, 0.144);
+      box(leg, black, 0, f - 0.854, s * 0.842, 0.307, 0.057, 0.245);
+      link(leg, iron, [0, f - 0.561, s * 0.837], [-0.78, f - 0.165, s * 0.545], 0.036);
+      for (let i = 0; i < n; i++) {
+        let x = (i - (n - 1) / 2) * 1.255;
+        box(g, black, x - 0.566, 0.444, s * 0.952, 0.042, 0.564, 0.561);
+        box(g, gun, x, 0.881, s * 0.967, 1.129, 0.043, 0.607);
+        box(g, white, x, 0.839, s * 1.269, 0.902, 0.055, 0.018);
+      }
+      for (let j = 0; j < 3; j++)
+        box(g, [red, gold, led][j], end - 0.153, 0.62, s * (1.07 - j * 0.17), 0.065, 0.111, 0.154);
+    }
+    for (let i = 0; i < n; i++) {
+      let x = (i - (n - 1) / 2) * 1.255,
+        r = c.id === 4 ? 0.872 : 1;
+      axleSet(g, x, r);
+      let w = wheel.clone();
+      w.position.set(x, 0.423 * r, 0);
+      w.scale.set(r, r, 1);
+      g.add(w);
+      c.wheels.push(w);
+    }
+    for (let x = end + 0.39; x < 2.73; x += 1.11) box(g, iron, x, f - 0.202, 0, 0.137, 0.172, 1.136);
+    box(g, iron, end - 0.072, 0.601, 0, 0.136, 0.175, 2.417);
+    box(g, led, end - 0.152, 0.597, 0, 0.018, 0.145, 0.433);
+    c.pinplate = add(g);
+    box(c.pinplate, iron, 0, 1.137, 0, 1.25, 0.128, 1.37);
+    rod(c.pinplate, nickel, 0, 1.045, 0, 0.087, 0.276, 'y');
+    let X = c.center,
+      A = c.L / 2 - 0.102;
+    if (c.id === 5)
+      for (let a of sides)
+        for (let s of sides) box(g, iron, X + a * (c.L / 2 + 0.165), 1.269, s * 0.563, 0.971, 0.241, 0.174);
+    if (c.id === 3)
+      for (let s of sides)
+        for (let j = 0; j < 3; j++)
+          box(
+            c.rails[s === -1 ? 0 : 2],
+            gold,
+            -0.47 + 0.022 * j,
+            -0.005 + f - 0.223,
+            0.672 * s,
+            0.011,
+            0.135,
+            0.019,
+          );
+    let slots = c.units.flatMap((b) => [b.x + b.L / 2 - 0.102, b.x - b.L / 2 + 0.102]);
+    for (let a of slots) cross(c, a, true);
+    if (c.id === 2)
+      for (let a of [-A, A, -0.14, 0.14, -2.927, 2.927])
+        if (!slots.some((x) => Math.abs(x - X - a) < 0.02)) cross(c, X + a, false);
+  }
+  function strut(g, color, w, round = false) {
+    let group = add(g);
+    if (round) rod(group, color, 0, 0.5, 0, w, 1, 'y');
+    else box(group, color, 0, 0.5, 0, w, 1, w * 0.85);
+    return (a, b) => {
+      let v = b.clone().sub(a);
+      group.position.copy(a);
+      group.scale.y = v.length();
+      group.quaternion.setFromUnitVectors(vec(0, 1, 0), v.normalize());
+    };
+  }
+  return { container, frame, strut };
 }

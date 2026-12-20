@@ -1,0 +1,83 @@
+<div data-for="all" class="vr-mega vr-telescope vr-reach">
+  {% if vehicle.reach == 7 %}
+  <div class="vr-row"><strong id="rs-readout">正面吊机型</strong><button type="button" id="rs-all">返回同屏</button></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" data-pick="0">标准重箱</button>
+    <button type="button" data-pick="1">轻型空箱</button>
+    <button type="button" data-pick="2">铁路专用</button>
+    <button type="button" data-pick="3">长轴距重型</button>
+    <button type="button" data-pick="4">纯电动</button>
+    <button type="button" data-pick="5">多功能</button>
+  </div>
+  <p class="vr-hint">同屏数字为各机型在 3 米半径处的示例载荷。选择一款查看单机数据。</p>
+  {% endif %}
+  <div class="vr-readings">
+    <span>工作半径<b id="rs-radius"></b></span>
+    <span>吊具高度<b id="rs-height"></b></span>
+    <span>示例总重<b id="rs-total"></b></span>
+  </div>
+  <div class="vr-row"><strong id="rs-job"></strong><span id="rs-phase"></span></div>
+  <div class="vr-switch">
+    <button type="button" id="rs-manual">手动操作</button>
+    <button type="button" id="rs-port">口岸换装</button>
+    <button type="button" id="rs-stack">堆垛演示</button>
+  </div>
+  <div class="vr-row"><label for="rs-route">换装路线</label><button type="button" id="rs-gauge">查看轨距</button></div>
+  <select id="rs-route">
+    <option value="0">公路骨架车 → 公路骨架车</option>
+    <option value="1">公路骨架车 → 铁路平车</option>
+    <option value="2">准轨 1435 mm → 宽轨 1520 mm</option>
+  </select>
+  <div class="vr-row"><label for="rs-time">演示进度</label><output id="rs-percent" for="rs-time"></output></div>
+  <input id="rs-time" type="range" min="0" max="1000" value="0">
+  <div class="vr-switch">
+    <button type="button" id="rs-start">从头播放</button>
+    <button type="button" id="rs-pause">播放</button>
+    <button type="button" id="rs-reverse">反向播放</button>
+  </div>
+  <div class="vr-switch rs-steps">
+    <button type="button" data-step="0">进场</button>
+    <button type="button" data-step="1">对位</button>
+    <button type="button" data-step="2">锁箱</button>
+    <button type="button" data-step="3">起升</button>
+    <button type="button" data-step="4">移箱</button>
+    <button type="button" data-step="5">落位</button>
+    <button type="button" data-step="6">解锁</button>
+    <button type="button" data-step="7">驶离</button>
+  </div>
+  <p class="vr-hint" id="rs-hint"></p>
+  <div class="rs-options">
+    <label>箱型<select id="rs-kind"><option value="0">20GP</option><option value="1">40GP</option><option value="2">40HQ</option></select></label>
+    <label>堆垛目标<select id="rs-level"><option value="1">1 层</option><option value="2">2 层</option><option value="3">3 层</option><option value="4">4 层</option><option value="5">5 层</option></select></label>
+    <label>播放速度<select id="rs-speed"><option value="0.5">0.5 倍</option><option value="1">1 倍</option><option value="2">2 倍</option></select></label>
+  </div>
+  <div class="vr-row"><label for="rs-weight">集装箱总重</label><output id="rs-oweight" for="rs-weight"></output></div>
+  <input id="rs-weight" type="range" min="2" max="55" step="0.5" value="{% if vehicle.reach == 2 or vehicle.reach == 7 %}3{% else %}22{% endif %}">
+  <strong id="rs-alarm" role="status"></strong>
+  <div id="rs-bars"></div>
+  <p id="rs-values" class="vr-hint"></p>
+  <div class="vr-row"><strong>示例载荷曲线</strong><button type="button" id="rs-cog">标记重心</button></div>
+  <div id="rs-plot" aria-hidden="true"></div>
+  <p class="vr-hint">横轴为工作半径，纵轴为箱重。红点为模拟工况。示例数据仅用于理解结构与动作，不能作为吊装依据。</p>
+  <div class="vr-row"><strong>结构与动作</strong><button type="button" id="rs-reset">恢复默认</button></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="rs-blast">结构分解</button>
+    <button type="button" id="rs-ghost">箱体透视</button>
+    <button type="button" id="rs-lock">旋锁开合</button>
+    <button type="button" id="rs-attach">吊具伸缩</button>
+    <button type="button" id="rs-jack">支腿伸收</button>
+    <button type="button" id="rs-hook" hidden>辅助抓臂</button>
+  </div>
+  <div class="vr-row"><label for="rs-length">目标臂长</label><output id="rs-olength" for="rs-length"></output></div>
+  <input type="range" id="rs-length" min="7" max="19" step="0.1" value="11">
+  <div class="vr-row"><label for="rs-angle">目标仰角</label><output id="rs-oangle" for="rs-angle"></output></div>
+  <input type="range" id="rs-angle" min="0" max="68" step="1" value="13">
+  <div class="vr-row"><label for="rs-spin">吊具回转</label><output id="rs-ospin" for="rs-spin"></output></div>
+  <input type="range" id="rs-spin" min="-90" max="90" step="1" value="0">
+  <div class="vr-row"><label for="rs-offset">吊具侧移</label><output id="rs-ooffset" for="rs-offset"></output></div>
+  <input type="range" id="rs-offset" min="-0.65" max="0.65" step="0.01" value="0">
+  <div class="vr-row"><label for="rs-cab">驾驶室滑移</label><output id="rs-ocab" for="rs-cab"></output></div>
+  <input type="range" id="rs-cab" min="-0.65" max="0.75" step="0.05" value="0">
+  <div class="vr-row"><label for="rs-steer">后轮转角</label><output id="rs-osteer" for="rs-steer"></output></div>
+  <input type="range" id="rs-steer" min="-52" max="52" step="1" value="0">
+</div>

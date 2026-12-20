@@ -74,12 +74,13 @@ class Vehicle:
     carrier: str = ''
     stack: str = ''
     container: str = ''
+    reach: int = 0
 
     @property
     def uses_chassis(self):
         return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
                     or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier
-                    or self.stack or self.container)
+                    or self.stack or self.container or self.reach)
 
     @property
     def hard_sided(self):
@@ -594,7 +595,72 @@ def container_chassis(slug, name, design, summary, *, plan='', floor='', total='
     )
 
 
+def reach_stacker(number, name, summary, *, wheelbase='', mass='', loads=''):
+    slug = f'rs{number:02d}'
+    kind = '集装箱装卸 · 正面吊'
+    first = '整机'
+    if number == 7:
+        first = '六机同屏'
+        specs = (('同屏设备', '6 款'), ('模型轴距', '5–8 m'), ('示例自重', '39–91 t'),
+                 ('初始箱型', '40GP'), ('初始箱重', '3 t'), ('示例半径', '3 / 5 / 8 m'))
+    elif number >= 8:
+        first = '换装全景'
+        kind = '集装箱装卸 · 换装演示'
+        source, target = (
+            ('发运骨架车', '接驳骨架车'),
+            ('公路骨架车', '准轨铁路平车'),
+            ('准轨 1435 mm', '宽轨 1520 mm'),
+        )[number - 8]
+        specs = (('发运侧', source), ('接收侧', target), ('换装步骤', '8 步'),
+                 ('正面吊', '标准重箱' if number == 8 else '铁路专用'),
+                 ('初始箱型', '40GP'), ('初始箱重', '22 t'))
+    else:
+        specs = (('模型轴距', wheelbase), ('示例自重', mass), ('示例载荷', loads),
+                 ('对应工作半径', '3 / 5 / 8 m'), ('初始箱型', '20GP' if number == 2 else '40GP'),
+                 ('初始箱重', '3 t' if number == 2 else '22 t'))
+    views = (
+        ('all', first, summary),
+        ('side', '正侧', '从侧面观察臂架仰角、伸出长度与配重位置。'),
+        ('top', '俯视', '从上方观察吊具回转和箱体侧移。'),
+        ('follow', '跟随', '播放换装或堆垛过程，视角跟随吊具移动。'),
+        ('cab', '驾驶室', '观察驾驶室与伸缩臂的位置关系。'),
+        ('spreader', '吊具', '观察吊具伸缩、回转与侧移。'),
+        ('lock', '旋锁特写', '透过箱体查看吊具锁头的转动。'),
+        ('under', '底盘', '从下方查看底盘、车桥及转向轮。'),
+        ('explode', '结构分解', '分开动力舱、臂架、吊具和底盘，查看主要部件。'),
+        ('manual', '手动操作', '调整臂长、仰角和箱重，观察工作半径与前后桥受力变化。'),
+        ('stack', '堆垛', '选择目标层数，查看起升、前伸、堆垛及收臂。'),
+        ('road', '公路换装', '查看集装箱在两辆公路骨架车之间转移的过程。'),
+        ('intermodal', '公铁换装', '查看集装箱从公路骨架车移至铁路平车。'),
+        ('rail', '准宽轨换装', '对比准轨与宽轨平车之间的集装箱换装过程。'),
+        ('gauge', '轨距对比', '从上方观察两侧钢轨内缘间距，比较 1435 mm 与 1520 mm 轨距。'),
+    )
+    return Vehicle(
+        slug=slug, name=f'{slug.upper()} {name}', kind=kind, summary=summary, specs=specs,
+        reach=number, module='vehicles/reach.js', controls='vehicles/reach-controls.html',
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('模型提供 20GP、40GP 和 40HQ 三种箱型。箱重包含集装箱自重及货物重量。',
+               '载荷曲线、重心及桥荷为教学示例。请以实际设备的载荷表和现场作业方案为准。'),
+    )
+
+
 MODELS = (
+    reach_stacker(1, '标准重箱正面吊', '查看重箱吊具与箱角的连接，调整臂长和仰角，观察重心与前后桥受力的变化。',
+                  wheelbase='6.4 m', mass='70 t', loads='45 / 31 / 16 t'),
+    reach_stacker(2, '空箱正面吊', '从 20 尺空箱示例出发，查看轻型设备的吊具伸缩、起升和多层堆垛。',
+                  wheelbase='5 m', mass='39 t', loads='10 / 7 / 4 t'),
+    reach_stacker(3, '铁路专用正面吊', '查看铁路专用机型的支腿和伸缩臂，跟随吊具完成公路与铁路之间的换装。',
+                  wheelbase='7.5 m', mass='82 t', loads='45 / 41 / 31 t'),
+    reach_stacker(4, '长轴距重型正面吊', '查看加长底盘、配重和支腿布局，比较不同工作半径下的载荷示例。',
+                  wheelbase='8 m', mass='91 t', loads='45 / 43 / 37 t'),
+    reach_stacker(5, '纯电动正面吊', '分解查看电动机型的动力舱和臂架，通过旋锁特写观察锁箱动作。',
+                  wheelbase='6.5 m', mass='76 t', loads='45 / 31 / 16 t'),
+    reach_stacker(6, '多功能正面吊', '展开辅助抓臂、切换吊具长度，观察多功能吊具与支腿的动作。',
+                  wheelbase='7.25 m', mass='80 t', loads='45 / 37 / 22 t'),
+    reach_stacker(7, '正面吊六机同屏对比', '按同一比例比较六款正面吊的车身、轴距和臂架，选择单机查看示例载荷曲线。'),
+    reach_stacker(8, '公路骨架车换装', '观察两辆骨架车的对位与交接，逐步查看重箱正面吊锁箱、起升、移箱和落位。'),
+    reach_stacker(9, '公路铁路换装', '跟随铁路专用正面吊，将集装箱从公路骨架车转移至准轨铁路平车。'),
+    reach_stacker(10, '准轨宽轨换装', '查看集装箱从 1435 mm 准轨平车换装至 1520 mm 宽轨平车的过程，俯视比较轨距。'),
     container_chassis('cx01', 'CX01 20尺短骨架车', 'short',
                       '短轴距双轴挂车承载单只 20 尺箱。切换普箱和高箱，查看整车高度与锁位。',
                       plan='20GP', floor='1.31 m', total='32.63 t', options='20GP、20HQ'),
@@ -839,7 +905,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '同屏比较六款轿运车的装卸与过弯，查看普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
+            'description': '对比六款集装箱正面吊，演示公路、公铁及准轨宽轨换装。查看骨架车、轿运车、普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({
