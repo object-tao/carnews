@@ -548,6 +548,77 @@ class VehicleCatalogueTests(TestCase):
                     self.assertContains(page, f'id="dp-{key}"', count=int(design == 'remote'))
 
     @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
+    def test_model_sections_and_search_pages(self):
+        from .vehicles import SECTIONS
+        from .vehicle_filters import section_slug
+        from collections import Counter
+        import json
+
+        listing = self.client.get(reverse('vehicles-3d'))
+        sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)
+        llms = self.client.get('/llms.txt')
+        counts = Counter(section_slug(v) for v in MODELS)
+        self.assertEqual(sum(counts.values()), len(MODELS))
+        self.assertEqual({s.slug: n for s, n in SECTIONS}, counts)
+        self.assertFalse(set(counts).intersection(v.slug for v in MODELS))
+        for section, count in SECTIONS:
+            with self.subTest(section=section.slug):
+                url = section.get_absolute_url()
+                page = self.client.get(url)
+                self.assertTrue(allowed(url))
+                self.assertContains(sitemap, f'<loc>https://truck.diwuzhou.cn{url}</loc>', count=1)
+                self.assertContains(llms, url)
+                self.assertContains(listing, f'href="{url}"')
+                self.assertContains(page, f'<h1>{section.title}</h1>')
+                self.assertContains(page, 'class="vr-card"', count=count)
+                self.assertNotContains(page, 'noindex')
+                data = json.loads(page.context['schema'])
+                self.assertEqual(data['numberOfItems'], count)
+                expected = [v for v in MODELS if section_slug(v) == section.slug]
+                self.assertEqual(page.context['models'], expected)
+                self.assertEqual([item['name'] for item in data['itemListElement']], [v.name for v in expected])
+                filtered = self.client.get(url, {'q': '17米', 'axles': '5轴'})
+                self.assertContains(filtered, 'name="robots" content="noindex,follow"')
+                self.assertContains(filtered, f'rel="canonical" href="https://truck.diwuzhou.cn{url}"')
+
+    def test_filters_survive_switching_to_an_incompatible_category(self):
+        url = reverse('vehicle-3d', args=['flatbed'])
+        page = self.client.get(url, {'cargo': '冷链货物', 'view': '作业演示'})
+        options = {key: choices for key, _, choices in page.context['groups']}
+        self.assertIn('冷链货物', options['cargo'])
+        self.assertIn('作业演示', options['view'])
+        self.assertNotContains(self.client.get(url, {'cargo': 'unknown-cargo'}), 'unknown-cargo')
+
+    def test_vehicle_search_facets(self):
+        from .vehicle_filters import entry, CARGO, MODES
+        from dataclasses import replace
+
+        rows = {v.slug: entry(v)['filters']['tags'] for v in MODELS}
+        for slug, tags in rows.items():
+            self.assertTrue(tags['style'], slug)
+            if 'cargo' in tags:
+                self.assertTrue(tags['cargo'] and set(tags['cargo']) <= set(CARGO), slug)
+            self.assertIn(tags['view'][0], MODES)
+        for slug in ['rs07', 'rmg07', 'cx07', 'cx08', 'dt05', 'db07', 'jy07']:
+            self.assertEqual(rows[slug]['view'], ['同屏对比'])
+        self.assertEqual(rows['rmg12']['view'], ['数字沙盘'])
+        self.assertEqual(rows['rs09']['operation'], ['公铁换装'])
+        self.assertEqual(rows['rmg08']['view'], ['作业演示'])
+        self.assertEqual(rows['cx04']['size'], ['20尺', '40尺', '45尺'])
+        self.assertEqual(rows['five-line-ten-axle-trailer']['axles'], ['10轴'])
+        self.assertEqual(rows['five-line-ten-axle-trailer']['lines'], ['5线'])
+        self.assertNotIn('axles', rows['ax05'])
+        self.assertEqual(rows['flat-17-5']['style'], ['17米平板'])
+        self.assertEqual(rows['flat-17-5']['axles'], ['5轴'])
+        self.assertIn('变压器', rows['pj01']['cargo'])
+        self.assertIn('冷链货物', rows['reefer']['cargo'])
+        self.assertIn('工业设备', rows['ext']['cargo'])
+        self.assertNotIn('height', rows['dt04'])
+        extra = replace(next(v for v in MODELS if v.slug == 'flat-17-5'), slug='new-variant')
+        self.assertEqual(entry(extra)['section'], 'flatbed')
+        self.assertEqual(entry(extra)['filters']['tags'], rows['flat-17-5'])
+
+    @override_settings(ALLOWED_HOSTS=['truck.diwuzhou.cn', 'testserver'])
     def test_public_search_integration(self):
         sitemap = self.client.get('/sitemap.xml', HTTP_HOST='truck.diwuzhou.cn', secure=True)
         self.assertContains(self.client.get('/llms.txt'), '/resources/3d/')

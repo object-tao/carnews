@@ -1,29 +1,109 @@
 {% extends 'base.html' %}{% load static %}
-{% block styles %}<link rel="stylesheet" href="{% static 'vehicles/showroom.css' %}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'vehicles/catalogue.css' %}">{% endblock %}
 {% block content %}
-<div class="vr-shell">
-  {% include 'breadcrumbs.html' %}
-  <div class="vr-heading">
-    <h1>3D车型</h1>
-    <a href="{% url 'resources' %}?type=vehicles">查看车型介绍 <span aria-hidden="true">↗</span></a>
+<div class="catalogue" id="vehicle-catalogue" data-root="{% url 'vehicles-3d' %}">
+  <div class="cat-path">
+    {% include 'breadcrumbs.html' %}
+    <a href="{% url 'resources' %}?type=vehicles">车型介绍 <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="cat-heading">
+    <h1>{{ heading }}</h1>
+    <label class="cat-search" data-enhance hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="cat-query" maxlength="80" aria-label="搜索车型、设备、型号" placeholder="搜索车型、设备或型号，如 17米、MEGA" autocomplete="off">
+    </label>
+  </div>
+  {% if section %}<p class="cat-about">{{ section.summary }}</p>{% endif %}
+
+  <div class="cat-panel">
+    <button type="button" class="cat-toggle" data-enhance aria-controls="cat-options" aria-expanded="true" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+      <strong>筛选车型</strong><span id="cat-toggle-label">展开筛选</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="cat-options">
+      <div class="cat-line cat-sections" role="group" aria-label="业务分类">
+        <b>业务分类</b>
+        <div class="cat-options">
+          <a href="{% url 'vehicles-3d' %}" {% if not section %}aria-current="page"{% endif %}>全部 <span>{{ total }}</span></a>
+          {% for s,count in sections %}
+          <a href="{{ s.get_absolute_url }}" {% if s == section %}aria-current="page"{% endif %}>{{ s.label }} <span>{{ count }}</span></a>
+          {% endfor %}
+        </div>
+      </div>
+      {% for key,label,values in groups %}
+      <div class="cat-line" data-enhance data-key="{{ key }}" role="group" aria-label="{{ label }}" hidden>
+        <b>{{ label }}</b>
+        <div class="cat-options">
+          <button type="button" value="" aria-pressed="true">全部</button>
+          {% for value in values %}<button type="button" value="{{ value }}" aria-pressed="false">{{ value }}</button>{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if extra %}
+      <div class="cat-line" data-enhance hidden>
+        <b>参数筛选</b>
+        <div class="cat-options cat-specs">
+          {% for key,label,values in extra %}
+          <label>{{ label }}
+            <select data-key="{{ key }}" aria-label="{{ label }}">
+              <option value="">全部</option>
+              {% for value in values %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
+            </select>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="cat-toolbar">
+    <div class="cat-result" role="status" aria-live="polite">共 <strong id="cat-count">{{ rows|length }}</strong> 套模型</div>
+    <div class="cat-actions" data-enhance hidden>
+      <button type="button" id="cat-share">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4M8 10l-3 3a4.24 4.24 0 1 0 6 6l3-3m-4-8 3-3a4.24 4.24 0 1 1 6 6l-3 3"/></svg>
+        <span role="status">复制链接</span>
+      </button>
+      <select id="cat-sort" aria-label="排序方式">
+        <option value="">默认排序</option><option value="asc">名称升序</option><option value="desc">名称降序</option>
+      </select>
+    </div>
+  </div>
+  <input id="cat-address" readonly hidden aria-label="请手动复制筛选链接">
+  <div class="cat-applied" hidden>
+    <div id="cat-chips"></div>
+    <button type="button" data-reset>清空筛选</button>
+  </div>
+  <p class="cat-help" id="cat-help" hidden>按货物匹配的车型仅供初选，装运前请核对货物尺寸、重量、装卸条件和线路限制。</p>
+  <div class="cat-empty" hidden>
+    <h2>没有符合条件的模型</h2>
+    <p>试试其他关键词，或移除部分筛选条件。</p>
+    <button type="button" data-reset>查看全部模型</button>
   </div>
   <ul class="vr-list">
-    {% for v in models %}
+    {% for row in rows %}{% with v=row.vehicle %}
     <li><a class="vr-card" href="{{ v.get_absolute_url }}">
       <div class="vr-image">
         <img src="{% static v.cover %}" alt="{{ v.name }}三维模型" width="1560" height="810"{% if not forloop.first %} loading="lazy"{% endif %}>
-        <span class="vr-badge">{% include 'resource-icon.html' with icon='viewer-3d' only %} 360° 视图</span>
       </div>
       <div class="vr-summary">
-        <span class="vr-eyebrow">{{ v.kind }}</span>
+        <div class="cat-kind">
+          <span class="vr-eyebrow">{{ v.kind }}</span>
+          <span class="vr-badge">{% include 'resource-icon.html' with icon='viewer-3d' only %} {% if row.mode == '单体模型' %}360° 视图{% else %}{{ row.mode }}{% endif %}</span>
+        </div>
         <h2>{{ v.name }}</h2>
         <p>{{ v.summary }}</p>
         <div class="vr-metrics">{% for label,value in v.specs|slice:':3' %}<span><strong>{{ value }}</strong>{{ label }}</span>{% endfor %}</div>
-        <span class="vr-enter">{% if v.gantry == 12 %}进入数字沙盘{% elif v.gantry >= 8 %}查看作业演示{% elif v.gantry == 7 or v.reach == 7 %}六机同屏对比{% elif v.reach >= 8 %}查看换装演示{% elif v.container == "loads" %}四种装载方式对比{% elif v.container == "compare" or v.stack == "compare" or v.carrier == "compare" %}六车同屏对比{% elif v.curtain_style == "compare" %}四车同屏对比{% else %}查看 3D 模型{% endif %} <span aria-hidden="true">→</span></span>
+        <span class="vr-enter">{{ row.action }} <span aria-hidden="true">→</span></span>
       </div>
     </a></li>
-    {% endfor %}
+    {% endwith %}{% endfor %}
   </ul>
 </div>
 {% endblock %}
-{% block scripts %}<script type="application/ld+json">{{ schema|safe }}</script>{% endblock %}
+{% block scripts %}
+{{ filter_rows|json_script:"cat-data" }}
+<script src="{% static 'vehicles/catalogue.js' %}" defer></script>
+<script type="application/ld+json">{{ schema|safe }}</script>
+{% endblock %}

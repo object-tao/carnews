@@ -5,7 +5,7 @@
   {% include 'breadcrumbs.html' %}
   <div class="vr-heading">
     <h1>{{ vehicle.name }}</h1>
-    <a href="{% url 'vehicles-3d' %}">← 车型列表</a>
+    <a data-catalogue-return href="{% url 'vehicles-3d' %}">← 车型列表</a>
   </div>
   <div class="vr-studio vr-{{ vehicle.slug }}" data-engine="{% static 'vehicles/studio.js' %}" data-scene="{% static vehicle.module %}"
        {% if vehicle.flatbed %}data-flat-mm="{{ vehicle.flatbed.length_mm }}" data-flat-axles="{{ vehicle.flatbed.axles }}" data-chassis="{% static 'vehicles/five-line.js' %}"{% endif %}
@@ -76,5 +76,6 @@
 {% endblock %}
 {% block scripts %}
 <script type="application/ld+json">{{ schema|safe }}</script>
+<script src="{% static 'vehicles/catalogue-return.js' %}" defer></script>
 <script type="module" src="{% static 'vehicles/viewer.js' %}"></script>
 {% endblock %}

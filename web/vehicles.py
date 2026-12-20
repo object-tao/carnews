@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.templatetags.static import static
 from django.urls import reverse
 
+from .vehicle_filters import catalogue_sections, entry, facets, section_slug
 from .seo import absolute, breadcrumb_schema, schema_json
 
 
@@ -1011,21 +1012,39 @@ MODELS = (
 )
 
 
+ENTRIES = tuple(map(entry, MODELS))
+SECTIONS = catalogue_sections(ENTRIES)
+
+
 def catalogue(request, slug=None):
     index = reverse('vehicles-3d')
     crumbs = [('首页', reverse('home')), ('资源库', reverse('resources')), ('3D车型', index)]
-    if slug is None:
+    section = next((s for s, count in SECTIONS if s.slug == slug), None)
+    if slug is None or section:
         template = 'vehicles/list.html'
+        rows = ENTRIES
+        heading = '3D车型与运输设备库'
+        description = ('查看中欧卡航、普通平板、大件、风电、车辆和集装箱运输的3D车型，'
+                       '按货物、车型和参数查找模型，对比车辆结构，观看正面吊、龙门吊换装演示和铁路口岸数字沙盘。')
+        keywords = '卡车三维模型,中欧卡航,平板车,大件运输车型,低平板挂车,风电运输,集装箱,正面吊,龙门吊'
+        if section:
+            heading = section.title
+            description, keywords = section.summary, section.keywords
+            crumbs.append((heading, section.get_absolute_url()))
+            rows = [row for row in ENTRIES if row['section'] == section.slug]
+        models = [row['vehicle'] for row in rows]
         context = {
-            'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '对比 13.6 米、17 米平板车的五至八轴布置，在铁路口岸数字沙盘中查看龙门吊与正面吊换装。查看骨架车、轿运车、普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
-            'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
-            'share_image': absolute(static(MODELS[0].cover)),
+            'rows': rows, 'models': models, 'sections': SECTIONS, 'section': section, 'total': len(MODELS),
+            'heading': heading, 'title': heading + ('｜3D车型与运输设备库' if section else '｜中欧卡航与大件运输'),
+            'description': description, 'keywords': '3D车型,' + keywords, 'noindex': bool(request.GET),
+            'share_image': absolute(static(models[0].cover)),
+            **facets(rows, section, request.GET),
             'schema': schema_json({
-                '@context': 'https://schema.org', '@type': 'ItemList', 'name': '3D车型',
+                '@context': 'https://schema.org', '@type': 'ItemList', 'name': heading,
+                'description': description, 'url': absolute(request.path), 'numberOfItems': len(models),
                 'itemListElement': [
                     {'@type': 'ListItem', 'position': i, 'name': v.name, 'url': absolute(v.get_absolute_url())}
-                    for i, v in enumerate(MODELS, 1)
+                    for i, v in enumerate(models, 1)
                 ],
             }),
         }
@@ -1033,6 +1052,8 @@ def catalogue(request, slug=None):
         vehicle = next((v for v in MODELS if v.slug == slug), None)
         if not vehicle:
             raise Http404
+        section = next(s for s, _ in SECTIONS if s.slug == section_slug(vehicle))
+        crumbs.append((section.label, section.get_absolute_url()))
         crumbs.append((vehicle.name, vehicle.get_absolute_url()))
         template = 'vehicles/detail.html'
         context = {

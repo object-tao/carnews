@@ -1,14 +1,14 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 from .models import Route
-from .vehicles import MODELS
+from .vehicles import MODELS, SECTIONS
 from django.db.models import Max,Q
 from .views import public_articles, public_rates, public_topics
 class Pages(Sitemap):
     protocol='https'
     def items(self):
         from europe_borders.models import Observation
-        pages=['home','about','contact','vehicles-3d', *MODELS]
+        pages=['home','about','contact','vehicles-3d', *(section for section, _ in SECTIONS), *MODELS]
         if Route.objects.filter(published=True).exists(): pages.append('routes')
         if public_articles().filter(kind='news').exists(): pages.append('news')
         if public_articles().filter(kind='resources').exists() or Route.objects.filter(published=True).exists(): pages.append('resources')
