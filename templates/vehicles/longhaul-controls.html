@@ -1,0 +1,95 @@
+<div data-for="all" class="vr-mega vr-telescope vr-longhaul">
+  {% if vehicle.curtain_style == 'compare' %}
+  <div id="dt-rows" role="group" aria-label="选择对比车型">
+    <div><b>车型</b><span>容积 m³</span><span>已装</span><span id="dt-compareLimit">最多</span></div>
+    <button type="button" data-i="0"><b>普通篷布</b><span></span><span></span><span></span></button>
+    <button type="button" data-i="1"><b>MEGA</b><span></span><span></span><span></span></button>
+    <button type="button" data-i="2"><b>大通道</b><span></span><span></span><span></span></button>
+    <button type="button" data-i="3"><b>二节子</b><span></span><span></span><span></span></button>
+  </div>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="dt-together">四车同屏</button>
+    <button type="button" id="dt-single">单车特写</button>
+  </div>
+  <p class="vr-hint">点选车型可单独调整尺寸与净载上限。同屏时各车同步开合、装载和转弯。</p>
+  {% endif %}
+  <div class="vr-readings">
+    <span>内长 (m)<b id="dt-lengthM"></b></span>
+    <span>几何容积<b id="dt-volume"></b></span>
+    <span>单层欧标托位<b id="dt-positions"></b></span>
+  </div>
+  <div class="vr-row"><strong>篷布与车门</strong><b id="dt-sect"></b></div>
+  {% if vehicle.curtain_style == 'tandem' or vehicle.curtain_style == 'compare' %}
+  <div class="vr-switch" id="dt-part">
+    <button type="button" data-p="0">两厢同步</button>
+    <button type="button" data-p="1">主车</button>
+    <button type="button" data-p="2">挂车</button>
+  </div>
+  {% endif %}
+  <div class="vr-switch vr-freight">
+    <button type="button" id="dt-near">右侧帘</button>
+    <button type="button" id="dt-far">左侧帘</button>
+    <button type="button" id="dt-roof">滑顶</button>
+    <button type="button" id="dt-door">后门</button>
+  </div>
+  <div class="vr-switch vr-freight">
+    <button type="button" id="dt-allOpen">全开</button>
+    <button type="button" id="dt-shut">闭合</button>
+    <button type="button" id="dt-glass">透视</button>
+    <button type="button" id="dt-dims">尺寸</button>
+  </div>
+  <div class="vr-row"><strong>货厢尺寸</strong><b id="dt-edit"></b></div>
+  <div id="dt-sizes"></div>
+  <div class="vr-switch" id="dt-presets">
+    <button type="button" data-l="13.6">13.6米</button>
+    <button type="button" data-l="16">16米</button>
+    <button type="button" data-l="17.5">17.5米</button>
+  </div>
+  <p class="vr-hint" id="dt-metrics"></p>
+  <div class="vr-row"><strong>货物装载</strong><b id="dt-count"></b></div>
+  <div class="vr-switch dt-five">
+    <button type="button" data-c="0">欧标托</button>
+    <button type="button" data-c="1">国内托</button>
+    <button type="button" data-c="2">纸箱</button>
+    <button type="button" data-c="3">家具</button>
+    <button type="button" data-c="4">袋装</button>
+  </div>
+  <div class="vr-switch vr-freight">
+    <button type="button" id="dt-animate">装载演示</button>
+    <button type="button" id="dt-empty">空车</button>
+    <button type="button" id="dt-full">装满</button>
+    <button type="button" id="dt-double">双层</button>
+  </div>
+  <input type="range" id="dt-load" min="0" max="1000" value="0" aria-label="装载进度">
+  <p class="vr-hint" id="dt-pack"></p>
+  <div class="vr-row"><label for="dt-weight">单件毛重</label><b id="dt-weightR"></b></div>
+  <input type="range" id="dt-weight" min="5" max="1500" value="350">
+  <div class="vr-row"><label for="dt-cap">示例净载上限</label><b id="dt-capR"></b></div>
+  <input type="range" id="dt-cap" min="15" max="40" value="23">
+  <div class="vr-switch vr-pair">
+    <button type="button" id="dt-light">轻泡货</button>
+    <button type="button" id="dt-dense">重货</button>
+  </div>
+  <div class="vr-row"><strong>满方与满载</strong><b id="dt-limitText"></b></div>
+  <div class="vr-row"><strong>体积利用率</strong><b id="dt-volR"></b></div>
+  <div class="dt-meter"><i id="dt-volbar"></i></div>
+  <div class="vr-row"><strong>重量利用率</strong><b id="dt-massR"></b></div>
+  <div class="dt-meter"><i id="dt-massbar"></i></div>
+  <p class="vr-hint" id="dt-compareText"></p>
+  <div class="vr-row"><strong>90° 转弯与内轮差</strong><b id="dt-diff"></b></div>
+  <div class="vr-switch vr-freight">
+    <button type="button" id="dt-drive">转弯演示</button>
+    <button type="button" id="dt-bend">弯中</button>
+    <button type="button" id="dt-track">轨迹</button>
+    <button type="button" id="dt-exitRoad">展台</button>
+  </div>
+  <input type="range" id="dt-progress" min="0" max="600" value="0" aria-label="转弯进度">
+  <div class="vr-row"><label for="dt-radius">前轴中心转弯半径</label><b id="dt-radiusR"></b></div>
+  <input type="range" id="dt-radius" min="18" max="35" value="23">
+  <p class="vr-hint" id="dt-roadText"></p>
+  <div class="vr-switch vr-pair">
+    <button type="button" id="dt-theme">深色背景</button>
+    <button type="button" id="dt-reset">恢复初始配置</button>
+  </div>
+  <p class="vr-hint" id="dt-note"></p>
+</div>

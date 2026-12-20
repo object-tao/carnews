@@ -70,11 +70,12 @@ class Vehicle:
     axle: AxleConfig | None = None
     dolly: DollyConfig | None = None
     splice: SpliceConfig | None = None
+    curtain_style: str = ''
 
     @property
     def uses_chassis(self):
         return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
-                    or self.axle or self.dolly or self.splice)
+                    or self.axle or self.dolly or self.splice or self.curtain_style)
 
     @property
     def hard_sided(self):
@@ -429,7 +430,58 @@ def splice_vehicle(slug, name, summary, config):
     )
 
 
+def curtain_vehicle(slug, name, style, summary, specs):
+    compare = style == 'compare'
+    tandem = style == 'tandem'
+    views = [
+        ('all', '整车', summary),
+        ('side', '正侧', '观察所选车型的货厢长度和轴组位置。'),
+        ('top', '俯视', '从上方观察滑顶开启后的货厢。装载托盘后可在宽屏查看底层托位编号。'),
+        ('inside', '厢内', '查看货厢内的地板和侧立柱。二节子可切换主车和挂车。' if tandem or compare
+         else '自动打开侧帘和滑顶，查看货厢地板、侧立柱及装载空间。'),
+        ('rear', '后门', '打开尾门，查看门框与装卸开口。'),
+        ('under', '底盘', '从下方观察车架、悬挂和轴组布局。'),
+        ('cab', '车头', '查看驾驶室和前轮结构。'),
+        ('wheel', '车轴', '查看挂车轴组、轮胎及悬挂结构。'),
+        ('joint', '牵引连接', '查看主车与中置轴挂车之间的 A 字牵引杆。' if tandem
+         else '比较半挂车的鞍座与二节子的牵引杆。' if compare else '查看牵引车鞍座与半挂车牵引销。'),
+        ('open', '全部开启', '同时打开左右侧帘、滑顶及后门，观察不同装卸方向。'),
+        ('load', '装载排布', '按当前货物、尺寸和示例净载上限装满，比较体积与重量利用率。'),
+        ('turn', '转弯轨迹', '模拟 90° 转弯。青色表示前内轮，黄色表示主车后内轮，红色表示挂车内轮。'),
+    ]
+    return Vehicle(
+        slug=slug, name=name, kind='中欧卡航 · 车型对比' if compare else '中欧卡航 · 篷布车',
+        summary=summary, curtain_style=style, specs=specs, module='vehicles/longhaul.js',
+        controls='vehicles/longhaul-controls.html',
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('容积按货厢净尺寸计算，双厢分别计算后相加。欧标托盘按 1.20 × 0.80 米固定方向整排摆放，预留约 1 厘米行距，未做混排优化。',
+               '装载件数取空间和示例净载上限允许件数的较小值。二节子的两段货厢共用一个净载上限。模型未校核轴荷、堆码强度及绑扎条件。',
+               '转弯轨迹按低速无侧滑铰接模型估算，轴组简化为单轴。内轮差取弯内前内轮与最内侧后轴组内轮的轨迹半径差峰值。'
+               '未计车身扫掠和道路边界，不能作为通行或配载依据。'),
+    )
+
+
 MODELS = (
+    curtain_vehicle('dt01', 'DT01 标准大通道篷布车', 'standard',
+                    '16 米单厢加长侧帘半挂车。调节内长，查看单层托盘排布和滑顶、侧帘的开启方式。',
+                    (('初始内长', '16 m'), ('几何容积', '112 m³'), ('单层欧标托位', '39 位'),
+                     ('内宽', '2.50 m'), ('内高', '2.80 m'), ('示例净载上限', '24 t'))),
+    curtain_vehicle('dt02', 'DT02 加长高容积大通道', 'extended',
+                    '低底盘、高货厢的侧帘半挂车。以 17.5 米假设配置演示轻泡货装载，比较体积与重量利用率。',
+                    (('初始内长', '17.5 m'), ('几何容积', '131.25 m³'), ('单层欧标托位', '42 位'),
+                     ('内宽', '2.50 m'), ('内高', '3.00 m'), ('示例净载上限', '23 t'))),
+    curtain_vehicle('dt03', 'DT03 五轴重载大通道', 'heavy',
+                    '五轴指挂车本身，另配三轴牵引车。切换重货和轻泡货，比较净载与货位对装载件数的影响。',
+                    (('初始内长', '13.5 m'), ('几何容积', '94.5 m³'), ('单层欧标托位', '33 位'),
+                     ('内宽', '2.50 m'), ('内高', '2.80 m'), ('示例净载上限', '35 t'))),
+    curtain_vehicle('dt04', 'DT04 二节子篷布车', 'tandem',
+                    '主车货厢与中置轴挂车通过牵引杆连接。两厢可分别调整内长和开合状态，查看各自的托盘排布。',
+                    (('货厢数量', '2 段'), ('合计容积', '123.43 m³'), ('单层欧标托位', '39 位'),
+                     ('主车内长', '7.70 m'), ('挂车内长', '8.80 m'), ('合计示例净载上限', '23 t'))),
+    curtain_vehicle('dt05', 'DT05 四车同屏对比', 'compare',
+                    '按同一比例对比普通篷布车、MEGA、大通道和二节子。同步装载同类货物，比较可装件数和转弯内轮差。',
+                    (('同屏车型', '4 款'), ('货物类型', '5 种'), ('模拟转弯', '90°'),
+                     ('普通篷布车内长', '13.60 m'), ('MEGA 内长', '13.62 m'), ('大通道内长', '16.00 m'))),
     splice_vehicle('pj01', 'PJ01 标准纵向拼接板',
                    '两块三线模块纵向串接，承托电力变压器。可分步查看耳板对齐、锁销就位与油管连接。',
                    SpliceConfig('inline', '电力变压器', 98, (3, 3), 1, 0, 10, 25)),
@@ -592,7 +644,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '查看牵引式炮车、运梁炮车、液压轴线炮车、伸缩拉杆式炮车和遥控转向式后炮车，以及轴线车、SPMT、风电运输车和中欧卡航车型的三维模型。可演示过弯、吊装、转向和调平。',
+            'description': '对比普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

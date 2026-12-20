@@ -1,33 +1,22 @@
-// Shared tractor, running gear and fittings for the six heavy-haul models.
-// Keep the wheel cache local to the scene so each renderer can dispose its own resources.
-export function build(kit, root, modular = false) {
+// Each scene owns its wheel cache and deck texture.
+export function wheelAndDeck(kit) {
   const {
-    L,
     Pt,
     alloy,
-    cabShell,
     chrome,
     embossTire,
-    gridSkin,
-    gu,
     iron,
-    lacquer,
-    linkBar,
     nickel,
     ns,
     packParts,
-    panel,
     perforatedWheel,
     rod,
     rt,
     shadowSteel,
-    signal,
     tar,
     turning,
     tyre,
   } = kit;
-  const red = 0xb61329,
-    black = 0x141c29;
   function mr(i, e, steer = false) {
     let truck = i > 5,
       outer = truck ? Math.abs(e) > 0.94 : Math.abs(e) > 0.93,
@@ -157,6 +146,32 @@ export function build(kit, root, modular = false) {
     map.anisotropy = 8;
     return map;
   }
+  return { mr, plankMap };
+}
+
+export function build(kit, root, modular = false) {
+  const { mr, plankMap } = wheelAndDeck(kit);
+  const {
+    L,
+    alloy,
+    cabShell,
+    gridSkin,
+    gu,
+    iron,
+    lacquer,
+    linkBar,
+    nickel,
+    packParts,
+    panel,
+    rod,
+    rt,
+    shadowSteel,
+    signal,
+    tar,
+    turning,
+  } = kit;
+  const red = 0xb61329,
+    black = 0x141c29;
   const marine = 0x23486c,
     gun = 0x394859,
     brass = 0xc99747,

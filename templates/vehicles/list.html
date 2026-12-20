@@ -19,7 +19,7 @@
         <h2>{{ v.name }}</h2>
         <p>{{ v.summary }}</p>
         <div class="vr-metrics">{% for label,value in v.specs|slice:':3' %}<span><strong>{{ value }}</strong>{{ label }}</span>{% endfor %}</div>
-        <span class="vr-enter">查看 3D 模型 <span aria-hidden="true">→</span></span>
+        <span class="vr-enter">{% if v.curtain_style == "compare" %}四车同屏对比{% else %}查看 3D 模型{% endif %} <span aria-hidden="true">→</span></span>
       </div>
     </a></li>
     {% endfor %}

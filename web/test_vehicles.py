@@ -287,6 +287,38 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_longhaul_models_and_comparison(self):
+        for slug, style, length, volume, pallets in (
+            ('dt01', 'standard', '16 m', '112 m³', '39 位'),
+            ('dt02', 'extended', '17.5 m', '131.25 m³', '42 位'),
+            ('dt03', 'heavy', '13.5 m', '94.5 m³', '33 位'),
+            ('dt04', 'tandem', '7.70 m', '123.43 m³', '39 位'),
+            ('dt05', 'compare', '4 款', '5 种', '90°'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/longhaul.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-curtain-style="{style}"')
+                for spec in (length, volume, pallets):
+                    self.assertContains(page, f'<dd>{spec}</dd>')
+                self.assertContains(page, 'data-view="', count=12)
+                for key in ('open', 'load', 'turn', 'inside', 'joint', 'rear'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('guide', 'near', 'far', 'roof', 'door', 'load', 'weight', 'cap', 'radius',
+                            'progress', 'double', 'bend', 'reset'):
+                    self.assertContains(page, f'id="dt-{key}"', count=1)
+                self.assertContains(page, 'data-c="', count=5)
+                self.assertContains(page, 'data-p="', count=3 if style in ('tandem', 'compare') else 0)
+                self.assertContains(page, 'id="dt-rows"', count=int(style == 'compare'))
+                self.assertContains(page, 'data-i="', count=4 if style == 'compare' else 0)
+                self.assertContains(page, '不能作为通行或配载依据')
+                if style == 'compare':
+                    for model in ('普通篷布', 'MEGA', '大通道', '二节子'):
+                        self.assertContains(page, f'<b>{model}</b>')
+                if style == 'heavy':
+                    self.assertContains(page, '五轴指挂车本身，另配三轴牵引车')
+
     def test_splice_platform_defaults_assembly_and_controls(self):
         for slug, design, cargo, modules, cols, middle, length, mass in (
             ('pj01', 'inline', '电力变压器', '3,3', 1, 0, '8.94', 98),
