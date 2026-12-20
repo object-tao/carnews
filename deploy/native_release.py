@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Receive a CI source archive and release only the Kunteng application."""
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
 import hashlib
-import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -13,12 +13,13 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 ROOT=Path('/opt/kunteng-truck')
-MAX_ARCHIVE=128*1024*1024
+MAX_ARCHIVE=192*1024*1024
 MAX_EXPANDED=512*1024*1024
 
 
@@ -26,6 +27,28 @@ def validate_sha(value):
     if not re.fullmatch(r'[a-f0-9]{40}',value):
         raise ValueError('Expected a complete lowercase Git commit SHA')
     return value
+
+
+@contextmanager
+def source_package(stream, directory):
+    """Bound the upload before extraction and hash the exact bytes sent by CI."""
+    digest = hashlib.sha256()
+    received = 0
+    with tempfile.TemporaryFile(dir=directory) as archive:
+        while True:
+            chunk = stream.read(min(1024 * 1024, MAX_ARCHIVE - received + 1))
+            if not chunk:
+                break
+            received += len(chunk)
+            if received > MAX_ARCHIVE:
+                raise ValueError(f'Source archive exceeds the {MAX_ARCHIVE // 1048576} MiB limit')
+            digest.update(chunk)
+            archive.write(chunk)
+        if not received:
+            raise ValueError('Source archive is empty')
+        archive.seek(0)
+        with tarfile.open(fileobj=archive, mode='r:gz') as package:
+            yield package, digest.hexdigest()
 
 
 def checked_members(package):
@@ -81,10 +104,7 @@ def main():
         raise PermissionError('Release helper requires its configured sudo entrypoint')
     with (ROOT/'.deploy.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        archive=sys.stdin.buffer.read(MAX_ARCHIVE+1)
-        if not archive or len(archive)>MAX_ARCHIVE:
-            raise ValueError('Source archive is empty or exceeds the size limit')
-        with tarfile.open(fileobj=io.BytesIO(archive),mode='r:gz') as package:
+        with source_package(sys.stdin.buffer, ROOT/'releases') as (package, source_hash):
             members=checked_members(package)
             stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
             release=ROOT/'releases'/f'{stamp}-{sha[:12]}'
@@ -132,7 +152,7 @@ def main():
             else:
                 subprocess.run(['systemctl','stop','kunteng-truck.service'],check=True)
             raise
-        record={'commit':sha,'source_sha256':hashlib.sha256(archive).hexdigest(),'release':str(release),'previous':str(previous) if previous else None,'site_url':env['SITE_URL'],'released_at':datetime.now(timezone.utc).isoformat(),'health':'passed'}
+        record={'commit':sha,'source_sha256':source_hash,'release':str(release),'previous':str(previous) if previous else None,'site_url':env['SITE_URL'],'released_at':datetime.now(timezone.utc).isoformat(),'health':'passed'}
         (ROOT/'current-release.json').write_text(json.dumps(record,indent=2)+'\n')
         print(json.dumps(record),flush=True)
 

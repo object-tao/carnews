@@ -38,6 +38,7 @@ GitHub `production` 环境包含 `ECS_HOST`、`ECS_USER`、`ECS_PORT`、`ECS_SSH
 部署使用新建专用密钥；已有服务器 root 运维密钥不上传 GitHub。账号被强制限制为 `deploy <40位SHA>`，不允许交互 Shell、端口转发或任意命令。
 
 服务器受控入口为 `/usr/local/bin/kunteng-deploy-entrypoint`、`/usr/local/sbin/kunteng-release` 和 `/usr/local/lib/kunteng-native-release.py`。入口文件由 root 管理，不能由部署账号或运行中的网站更改。
+发布入口在 releases 目录用临时文件分块接收归档，压缩包上限为 192 MiB，展开后的文件总量上限为 512 MiB。更新仓库里的发布入口后，需由服务器管理员同步安装到上述受控位置。
 `native_release.py` 拒绝路径穿越、链接、设备节点、重复文件和私有数据目录；先安装独立版本、备份，再运行 `prepare_release.py` 的迁移及重复安全内容导入，最后切换当前链接并检查健康状态。
 失败时可恢复先前应用版本；数据库不会自动降级。涉及不兼容迁移时，需要结合当次备份评估恢复。
 
