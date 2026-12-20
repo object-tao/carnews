@@ -1,0 +1,92 @@
+<div data-for="all" class="vr-mega vr-telescope vr-container">
+  {% if vehicle.container == 'compare' or vehicle.container == 'loads' %}
+  <div class="vr-row"><strong>鞍座 / 挂车轴组载荷</strong><button type="button" id="cx-all">返回同屏</button></div>
+  <div id="cx-list" class="vr-switch vr-pair">
+    {% if vehicle.container == 'loads' %}
+    <button type="button" data-cx-index="0">20GP 居中<span></span></button>
+    <button type="button" data-cx-index="1">20GP 靠后<span></span></button>
+    <button type="button" data-cx-index="2">双 20GP<span></span></button>
+    <button type="button" data-cx-index="3">40GP<span></span></button>
+    {% else %}
+    <button type="button" data-cx-index="0">20尺短骨架<span></span></button>
+    <button type="button" data-cx-index="1">40尺标准骨架<span></span></button>
+    <button type="button" data-cx-index="2">多功能<span></span></button>
+    <button type="button" data-cx-index="3">伸缩式<span></span></button>
+    <button type="button" data-cx-index="4">鹅颈低底盘<span></span></button>
+    <button type="button" data-cx-index="5">液压侧吊<span></span></button>
+    {% endif %}
+  </div>
+  <p class="vr-hint">选择一项单独查看。调整货重后可返回同屏比较，其他方案保持原值。</p>
+  {% endif %}
+  <div class="vr-readings">
+    <span>整车高度<b id="cx-height"></b></span>
+    <span>车上箱重<b id="cx-loadWeight"></b></span>
+    <span>示例总重<b id="cx-total"></b></span>
+  </div>
+  <div class="vr-row"><label for="cx-type">箱型与锁位</label><strong id="cx-name"></strong></div>
+  <select id="cx-type"></select>
+  <p class="vr-hint" id="cx-spec"></p>
+  <div class="vr-switch">
+    <button type="button" id="cx-load">吊装上车</button>
+    <button type="button" id="cx-unload">吊卸落地</button>
+    <button type="button" id="cx-port">口岸换装</button>
+    <button type="button" id="cx-empty">空骨架</button>
+    <button type="button" id="cx-lock">旋锁动作</button>
+    <button type="button" id="cx-close">旋锁特写</button>
+    <button type="button" id="cx-ghost">箱体透视</button>
+    <button type="button" id="cx-door">箱门开合</button>
+    <button type="button" id="cx-full">运输状态</button>
+  </div>
+  {% if vehicle.container == 'telescopic' or vehicle.container == 'compare' %}
+  <button type="button" id="cx-extend">空架伸缩 · 20 尺至 45 尺</button>
+  {% endif %}
+  {% if vehicle.container == 'gooseneck' or vehicle.container == 'compare' %}
+  <button type="button" id="cx-neck">鹅颈槽配合特写</button>
+  {% endif %}
+  {% if vehicle.container == 'sidelifter' or vehicle.container == 'compare' %}
+  <div class="vr-switch">
+    <button type="button" id="cx-sidelift">液压侧吊</button>
+    <button type="button" id="cx-rail">公铁换装</button>
+    <button type="button" id="cx-end">端面观察</button>
+  </div>
+  {% endif %}
+  <div class="vr-row"><label for="cx-time">演示进度</label><output id="cx-percent" for="cx-time"></output><button type="button" id="cx-pause">暂停</button></div>
+  <input type="range" id="cx-time" min="0" max="1000" value="1000">
+  <p id="cx-phase" class="vr-hint"></p>
+  <strong>货物与轴荷（吨 / 轴）</strong>
+  <div class="vr-row"><label for="cx-w0"><span id="cx-firstLabel">货物净重</span></label><output id="cx-m0" for="cx-w0"></output></div>
+  <input type="range" id="cx-w0" min="0" max="28" step="0.25" value="18">
+  <p class="vr-hint" id="cx-limit" hidden>双箱货重合计超过单箱演示范围，已将单箱货重调至滑块上限 28 吨。</p>
+  <div id="cx-rearWeight" hidden>
+  <div class="vr-row"><label for="cx-w1">后箱货重</label><output id="cx-m1" for="cx-w1"></output></div>
+  <input type="range" id="cx-w1" min="0" max="28" step="0.25" value="9">
+  </div>
+  <div class="vr-switch">
+    <button type="button" id="cx-cog">重心</button>
+    <button type="button" id="cx-dim">尺寸</button>
+    <button type="button" id="cx-explode">结构分解</button>
+  </div>
+  <p id="cx-report" class="vr-hint"></p>
+  <div id="cx-bars" aria-label="从车头至车尾的示例轴荷"></div>
+  <p class="vr-hint">从左至右为前轴、双驱动轴和挂车各轴。红色表示模型轴荷超过 9 吨或出现负值，颜色仅供演示。</p>
+  <strong>道路通过</strong>
+  <div class="vr-switch">
+    <button type="button" id="cx-gate">限高架</button>
+    <button type="button" id="cx-bridge">桥梁通过</button>
+    <button type="button" id="cx-slope">山区坡道</button>
+    <button type="button" id="cx-turn">90°转弯</button>
+    <button type="button" id="cx-hill">发卡弯</button>
+    <button type="button" id="cx-peak">峰值位置</button>
+    <button type="button" id="cx-tracks">轮迹</button>
+    <button type="button" id="cx-sweep">尾部扫掠</button>
+    <button type="button" id="cx-follow">跟车</button>
+  </div>
+  <div class="vr-row"><label for="cx-clearance">净空高度</label><output id="cx-oclearance" for="cx-clearance"></output></div>
+  <input type="range" id="cx-clearance" min="3" max="8" step="0.05" value="4.5">
+  <div class="vr-row"><label for="cx-grade">道路纵坡</label><output id="cx-ograde" for="cx-grade"></output></div>
+  <input type="range" id="cx-grade" min="2" max="15" step="0.5" value="8">
+  <div class="vr-row"><label for="cx-rad">转弯半径</label><output id="cx-orad" for="cx-rad"></output></div>
+  <input type="range" id="cx-rad" min="23" max="42" step="1" value="28">
+  <p id="cx-delta" class="vr-hint"></p>
+  <button type="button" id="cx-reset">恢复初始配置</button>
+</div>

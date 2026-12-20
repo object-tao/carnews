@@ -73,11 +73,13 @@ class Vehicle:
     curtain_style: str = ''
     carrier: str = ''
     stack: str = ''
+    container: str = ''
 
     @property
     def uses_chassis(self):
         return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
-                    or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier or self.stack)
+                    or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier
+                    or self.stack or self.container)
 
     @property
     def hard_sided(self):
@@ -539,7 +541,82 @@ def trailer_stack(slug, name, design, summary, *, count=0, height='', total=''):
     )
 
 
+def container_chassis(slug, name, design, summary, *, plan='', floor='', total='', options=''):
+    compare = design == 'compare'
+    loads = design == 'loads'
+    views = [
+        ('all', '六车同屏' if compare else '四种装载' if loads else '整车', summary),
+        ('side', '正侧', '从侧面观察箱体位置、车架高度和挂车轴组。'),
+        ('top', '俯视', '从上方查看集装箱在底盘上的前后位置。'),
+        ('cab', '车头', '查看牵引车驾驶室和前轴。'),
+        ('tyre', '轮组', '查看挂车轮胎、轮毂及悬挂结构。'),
+        ('under', '底盘', '查看纵梁、横梁、支腿和牵引连接。'),
+        ('empty', '空骨架', '移开集装箱，查看横梁和备用锁位。空载状态不计箱体和货物重量。'),
+        ('lock', '旋锁特写', '观察锁头与手柄，拖动进度查看旋锁从 0° 转到 90°。'),
+        ('rear', '箱门开启', '切到箱尾查看开启的箱门与内部货物。双箱方案展示后箱。'),
+        ('ghost', '箱体透视', '透过箱壁查看箱内货物分布。画面中的货物仅作示意。'),
+        ('explode', '结构分解', '分开箱体与底盘，观察箱角和旋锁的对应位置。数据按装妥状态计算。'),
+        ('load', '场地吊装', '拖动进度查看吊装或吊卸。双箱按顺序转移，可分别调节前后箱货重。'),
+        ('port', '口岸换装', '查看集装箱从本车转移至接驳骨架车的过程。'),
+        ('gate', '限高架', '调节净空高度，与整车高度比较。模型超高时在入口前停车。'),
+        ('bridge', '桥梁通过', '观察桥下静态余高。模型不计算桥梁承载能力。'),
+        ('slope', '山区坡道', '调节纵坡，观察牵引车和挂车通过坡脚与坡顶时的变化。'),
+        ('turn', '90° 转弯', '调整转弯半径，查看内轮差和车尾扫掠。'),
+        ('hill', '发卡弯', '观察 180° 回转中的轮迹，可开启跟车视角或定位最大内轮差。'),
+    ]
+    if compare or design == 'telescopic':
+        views.append(('extend', '空架伸缩', '查看伸缩式骨架车从 20 尺到 45 尺的空架调节过程。'))
+    if compare or design == 'gooseneck':
+        views.append(('neck', '鹅颈槽', '观察低底盘前部鹅颈与箱底凹槽的配合位置。'))
+    if compare or design == 'sidelifter':
+        views.extend((
+            ('sidelift', '液压侧吊', '查看支腿展开、吊臂举升和集装箱侧向转移。'),
+            ('rail', '公铁换装', '查看侧吊骨架车与铁路平车之间的集装箱换装。'),
+            ('end', '端面观察', '沿车身方向观察液压侧吊臂、油缸和支腿动作。'),
+        ))
+    if compare:
+        specs = (('骨架车', '6 款'), ('单箱货重示例', '18 t'), ('双箱货重示例', '2 × 9 t'),
+                 ('箱长范围', '20–45 尺'), ('默认净空', '4.50 m'), ('默认转弯半径', '28 m'))
+    elif loads:
+        specs = (('装载方式', '4 种'), ('对比底盘', '多功能骨架车'), ('默认货物净重', '18 t'),
+                 ('单 20 尺', '居中或靠后'), ('双 20 尺', '前后各 9 t'), ('单 40 尺', '40GP'))
+    else:
+        specs = (('默认装载', plan), ('承载面高度', floor), ('示例总重', total),
+                 ('挂车轴数', '2 轴' if design == 'short' else '3 轴'),
+                 ('默认货物净重', '18 t'), ('示例箱型与锁位', options))
+    return Vehicle(
+        slug=slug, name=name, kind='集装箱运输 · 装载对比' if loads else '集装箱运输 · 骨架车',
+        summary=summary, container=design, specs=specs, module='vehicles/container.js',
+        controls='vehicles/container-controls.html',
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('示例总重包括牵引车、骨架、已落位集装箱的自重和箱内货物。双 20 尺方案按前后两箱分别计算。',
+               '轴荷按平地静态受力及轴组均分估算，货物按均布处理。未校核强度、稳定性、作业半径和实际净空，不能作为吊装或通行依据。'),
+    )
+
+
 MODELS = (
+    container_chassis('cx01', 'CX01 20尺短骨架车', 'short',
+                      '短轴距双轴挂车承载单只 20 尺箱。切换普箱和高箱，查看整车高度与锁位。',
+                      plan='20GP', floor='1.31 m', total='32.63 t', options='20GP、20HQ'),
+    container_chassis('cx02', 'CX02 40尺标准骨架车', 'standard',
+                      '三轴骨架搭载单只 40 尺箱。观察四角旋锁、箱门及口岸换装过程。',
+                      plan='40GP', floor='1.34 m', total='35.91 t', options='40GP、40HQ'),
+    container_chassis('cx03', 'CX03 多功能骨架车', 'multi',
+                      '切换单 20 尺、双 20 尺与单 40 尺方案，比较锁位与前后箱配重对轴荷的影响。',
+                      plan='双 20GP', floor='1.34 m', total='36.88 t', options='20GP 居中、靠后、双箱及 40GP、40HQ'),
+    container_chassis('cx04', 'CX04 伸缩式骨架车', 'telescopic',
+                      '观察纵梁伸缩与锁位移动，比较不同箱长下的车身长度和转弯轨迹。',
+                      plan='45HQ', floor='1.335 m', total='37.95 t', options='20GP、20HQ、双 20GP、40GP、40HQ、45HQ'),
+    container_chassis('cx05', 'CX05 鹅颈低底盘骨架车', 'gooseneck',
+                      '从箱底观察鹅颈槽与前部纵梁的配合，比较高箱承载面和整车高度。',
+                      plan='40HQ', floor='1.08 m', total='36.51 t', options='40GP、40HQ、45HQ'),
+    container_chassis('cx06', 'CX06 液压侧吊骨架车', 'sidelifter',
+                      '通过侧面和端面观察液压机构、支腿及吊臂，演示场地侧吊与公铁换装。',
+                      plan='40GP', floor='1.432 m', total='40.03 t', options='20GP、40GP、40HQ'),
+    container_chassis('cx07', 'CX07 骨架车六车同屏对比', 'compare',
+                      '按同一比例对比六款骨架车，点选单车可查看锁位、箱型和轴荷分布。'),
+    container_chassis('cx08', 'CX08 四种装载方式对比', 'loads',
+                      '用同一款多功能骨架车对比 20 尺居中、20 尺靠后、双 20 尺及单 40 尺时的鞍座载荷与挂车轴荷。'),
     trailer_stack('db01', 'DB01 双层叠板车', 'double',
                   '一辆挂车作为行驶底层，上方叠放另一辆挂车。可观察支撑位置和层间余量。',
                   count=2, height='4.04 m', total='22.60 t'),

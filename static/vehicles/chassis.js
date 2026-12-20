@@ -138,7 +138,14 @@ export function wheelAndDeck(kit) {
       p.lineWidth = rng() * 1.75;
       p.beginPath();
       p.moveTo(x, y);
-      p.bezierCurveTo(x + 55, y + rng() * 6 - 3, x + 132, y - rng() * 4, x + 240 * rng() + 150, y + rng() * 4 - 2);
+      p.bezierCurveTo(
+        x + 55,
+        y + rng() * 6 - 3,
+        x + 132,
+        y - rng() * 4,
+        x + 240 * rng() + 150,
+        y + rng() * 4 - 2,
+      );
       p.stroke();
     }
     let map = new ns(c);
@@ -263,7 +270,13 @@ export function build(kit, root, modular = false) {
       rod(under, alloy, x + 0.43, h + 0.189, b, 0.05, 0.216);
       rod(under, black, x - 0.223, h + 0.269, b, 0.125, 0.192, 'y');
       for (let k of [-1, 1]) rod(under, nickel, x - 0.223, h + 0.269 + k * 0.095, b, 0.133, 0.026, 'y');
-      linkBar(under, 0xce7026, [x + 0.025, h + 0.049, b - s * 0.122], [x + 0.231, -1.231, b - s * 0.122], 0.04);
+      linkBar(
+        under,
+        0xce7026,
+        [x + 0.025, h + 0.049, b - s * 0.122],
+        [x + 0.231, -1.231, b - s * 0.122],
+        0.04,
+      );
       linkBar(under, nickel, [x + 0.231, -1.231, b - s * 0.122], [x + 0.291, -1.108, b - s * 0.122], 0.02);
       rod(under, iron, x + 0.114, h, s * 0.341, 0.088, 0.176);
       panel(under, black, x - 0.508, -1.66, s * 0.952, 0.033, 0.409, 0.595);
@@ -486,4 +499,527 @@ export function createTurn(kit, trucks, groundY) {
     }
   }
   return { anchor, computeRoute, roadShape };
+}
+
+// The stacked-trailer and container models share the same tractor, suspension,
+// yard and road geometry. All caches belong to one mounted scene.
+export function trailerRig(kit, root, val) {
+  const {
+    L,
+    alloy,
+    cabShell,
+    gridSkin,
+    iron,
+    lacquer,
+    led,
+    linkBar,
+    nickel,
+    packParts,
+    panel,
+    rod,
+    rt,
+    shadowSteel,
+    signal,
+    tar,
+    turning,
+  } = kit;
+  const silver = 0xbac6cd,
+    blue = 0x244676,
+    red = 0xb61329,
+    black = 0x141c29,
+    gun = 0x394859;
+
+  const { mr } = wheelAndDeck(kit);
+  const steel = 0x334858,
+    white = 0xe2e9eb,
+    gold = 0xf89626;
+  const { cos, sin, PI: pi } = Math,
+    vec = (x, y, z) => new L(x, y, z);
+  let map = null,
+    sceneKey = '';
+  // Layer frames and wheels are cloned across the fleet. Only release unique
+  // support and road geometry, plus the individual transparency materials.
+  const shared = new WeakSet();
+  function reuse(group) {
+    group.traverse((o) => {
+      if (o.isMesh) shared.add(o.geometry);
+    });
+    return group;
+  }
+  function release(group) {
+    group.removeFromParent();
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!shared.has(o.geometry)) {
+        o.geometry.dispose();
+        o.material.map?.dispose();
+        o.material.dispose();
+      } else if (o.userData.own) o.material.dispose();
+    });
+  }
+  const add = (parent = root) => {
+    const a = new rt();
+    parent.add(a);
+    return a;
+  };
+  const sides = [-1, 1];
+  function bolt(g, x, y, z, r = 0.018) {
+    rod(g, alloy, x, y, z, r, 0.02, 'z', 6);
+  }
+  function tag(g, z, x, y, w, h) {
+    panel(g, black, x, y, z, w, h, 0.025);
+    panel(g, signal, x, y, z + Math.sign(z) * 0.02, w * 0.72, h * 0.55, 0.017);
+  }
+  function anchor(p, a, x, z = 0) {
+    return vec(p.x + x * cos(a) + z * sin(a), 0, p.z - x * sin(a) + z * cos(a));
+  }
+  function follow(p, q, d) {
+    let v = q.clone().sub(p).normalize();
+    return p.clone().addScaledVector(v, d);
+  }
+  function yaw(p, q) {
+    return Math.atan2(q.z - p.z, p.x - q.x);
+  }
+
+  let tractorTemplate;
+  function tractorUnit() {
+    if (tractorTemplate) return tractorTemplate.clone();
+    const tractor = new rt(),
+      cab = add(tractor),
+      paint = lacquer;
+    function axle(x, steer) {
+      const under = cab,
+        h = steer ? -1.445 : -1.505;
+      rod(under, iron, x, h, 0, 0.099, 1.975);
+      for (let s of sides) {
+        for (let off of steer ? [1.04] : [0.786, 1.107]) {
+          const tire = mr(Math.max(6, x), s * off, steer);
+          tire.position.x = x;
+          tire.userData.steer = steer;
+          tire.userData.r = tire.children[0].scale.x;
+          tractor.add(tire);
+        }
+        let b = s * 0.552;
+        rod(under, shadowSteel, x, h, b, 0.175, 0.189);
+        rod(under, alloy, x, h, b + s * 0.105, 0.192, 0.033);
+        for (let i = 0; i < 8; i++)
+          bolt(under, x + 0.139 * Math.cos(i * 0.7854), h + 0.139 * Math.sin(i * 0.7854), s * 0.689);
+        panel(under, iron, x, h + 0.129, b, 0.311, 0.114, 0.182);
+        if (steer) continue;
+        panel(under, shadowSteel, x + 0.083, h + 0.14, b, 0.91, 0.095, 0.139).rotation.z = 0.15;
+        panel(under, iron, x + 0.43, h + 0.319, b, 0.135, 0.327, 0.147);
+        rod(under, alloy, x + 0.43, h + 0.189, b, 0.05, 0.216);
+        rod(under, black, x - 0.223, h + 0.269, b, 0.125, 0.192, 'y');
+        for (let k of [-1, 1]) rod(under, nickel, x - 0.223, h + 0.269 + k * 0.095, b, 0.133, 0.026, 'y');
+        linkBar(
+          under,
+          0xce7026,
+          [x + 0.025, h + 0.049, b - s * 0.122],
+          [x + 0.231, -1.231, b - s * 0.122],
+          0.04,
+        );
+        linkBar(under, nickel, [x + 0.231, -1.231, b - s * 0.122], [x + 0.291, -1.108, b - s * 0.122], 0.02);
+        rod(under, iron, x + 0.114, h, s * 0.341, 0.088, 0.176);
+        panel(under, black, x - 0.508, -1.66, s * 0.952, 0.033, 0.409, 0.595);
+      }
+    }
+
+    const shell = add(cab);
+    cabShell(shell, paint, 2.215);
+    shell.scale.y = 0.965;
+    shell.position.y = -0.07;
+    for (let x of [4.91, 6.195, 9.4]) {
+      axle(x, x > 9);
+      for (let s of sides) {
+        let arch = turning(
+          cab,
+          x > 9 ? paint : iron,
+          [
+            [0.542, -0.221],
+            [0.6, -0.221],
+            [0.6, 0.221],
+            [0.542, 0.221],
+            [0.542, -0.221],
+          ],
+          0.155,
+          Math.PI - 0.31,
+          32,
+        );
+        arch.position.set(x, x > 9 ? -1.445 : -1.505, s * 1.013);
+        if (x > 9) tag(cab, s * 1.25, x, -0.873, 0.186, 0.066);
+      }
+    }
+    for (let s of sides) {
+      panel(cab, iron, 7.051, -1.184, s * 0.491, 6.37, 0.196, 0.187);
+      panel(cab, black, 7.727, -1.397, s * 0.862, 1.566, 0.522, 0.543, 0.086);
+      panel(cab, paint, 7.701, -1.333, s * 1.165, 1.538, 0.568, 0.108, 0.043);
+      for (let j = 0; j < 3; j++) panel(cab, tar, 8.194, -1.391 - j * 0.071, s * 1.223, 0.302, 0.034, 0.018);
+      panel(cab, alloy, 7.74, -1.071, s * 1.225, 1.386, 0.023, 0.016);
+      rod(cab, iron, 8.316, 0.064, s * 0.904, 0.087, 1.995, 'y');
+      for (let j = 0; j < 2; j++) panel(cab, black, 8.317, 0.709 + j * 0.343, s * 0.943, 0.159, 0.085, 0.165);
+      panel(cab, shadowSteel, 8.304, 0.396, s * 1.11, 0.125, 2.254, 0.05);
+      let prev = [7.806, -0.118, s * 0.54];
+      for (let j = 1; j <= 40; j++) {
+        let u = j / 40,
+          next = [
+            7.806 + u * 0.656,
+            -0.118 + 0.44 * u + 0.061 * Math.sin(u * 40),
+            s * (0.54 + 0.063 * Math.cos(u * 40)),
+          ];
+        linkBar(cab, s < 0 ? black : red, prev, next, 0.021);
+        prev = next;
+      }
+    }
+    {
+      rod(cab, black, 6.527, -1.109, 0, 0.471, 0.105, 'y');
+      rod(cab, alloy, 6.527, -1.061, 0, 0.126, 0.236, 'y');
+      rod(cab, iron, 7.52, -1.416, 0, 0.085, 2.528, 'x');
+      rod(cab, shadowSteel, 6.19, -1.506, 0, 0.204, 0.389);
+    }
+    panel(cab, iron, 9.707, -1.165, 0, 1.265, 0.502, 0.798, 0.066);
+
+    packParts(shell);
+    packParts(cab);
+
+    tractor.position.set(-5.5525, 1.505, 0);
+    tractorTemplate = tractor;
+    return tractor.clone();
+  }
+  // The tractor and trailer pivot around the hitch. Sample both inner
+  // wheel paths and the two rear corners through 90 or 180 degrees.
+  function route(c, R, ang) {
+    let key = [R, ang, c.nodes[1].d, c.nodes[1].tail].join();
+    if (c.key === key) return;
+    c.key = key;
+    let arr = [],
+      worst = 0,
+      diff = 0,
+      N = 640;
+    for (let i = 0; i <= N; i++) {
+      let s = -12 + ((R * ang + 57) * i) / N,
+        a = Math.min(ang, Math.max(0, s / R)),
+        e = s - a * R;
+      let pivot = vec(R * sin(a) + e * cos(a), 0, R * cos(a) - e * sin(a)),
+        wheel = anchor(pivot, a, 0, -1.04),
+        row = [],
+        err = 0;
+      c.nodes.forEach(({ d, offset, tail }, j) => {
+        let old = arr[i - 1]?.row[j],
+          p = old ? follow(pivot, old.p, d) : anchor(pivot, 0, -d),
+          h = yaw(pivot, p),
+          inner = anchor(p, h, 0, -1.04);
+        let theta = Math.atan2(inner.x, inner.z);
+        if (theta >= 0 && theta <= ang) err = Math.max(err, R - 1.04 - inner.length());
+        row.push({ p, h, inner, theta, dist: old ? old.dist + p.distanceTo(old.p) : 0 });
+        pivot = anchor(p, h, offset);
+      });
+      let end = row.at(-1),
+        tail = c.nodes.at(-1).tail;
+      let corners = sides.map((q) => anchor(end.p, end.h, -tail, q * 1.28));
+      arr.push({ row, wheel, corners, err, a });
+      if (err > diff) {
+        diff = err;
+        worst = i;
+      }
+    }
+    c.arr = arr;
+    c.diff = diff;
+    c.worst = worst;
+  }
+  function landscape(R, ang) {
+    let key = [ang, R].join();
+    if (key === sceneKey) return;
+    sceneKey = key;
+    if (map) release(map);
+    map = add();
+    function point(s, z) {
+      let h = Math.max(0, Math.min(ang, s / R)),
+        e = s - h * R;
+      return [(R + z) * sin(h) + e * cos(h), (R + z) * cos(h) - e * sin(h), h];
+    }
+    function strip(l, r, y, color) {
+      let pts = [],
+        indices = [];
+      for (let i = 0; i <= 170; i++) {
+        let s = -46 + ((ang * R + 92) * i) / 170;
+        for (let z of [l, r]) {
+          let [x, b] = point(s, z);
+          pts.push(vec(x, y, b));
+        }
+        let k = i * 2;
+        if (i) indices.push(k - 2, k - 1, k, k, k - 1, k + 1);
+      }
+      gridSkin(map, color, pts, indices);
+    }
+    strip(-12, 5, -0.04, 0x485967);
+    strip(-11.6, -11.4, 0, led);
+    strip(4.36, 4.57, 0, led);
+    for (let s = -44; s < ang * R + 43; s += 3.6) {
+      let [x, z, h] = point(s, -3.1);
+      panel(map, gold, x, 0, z, 2, 0.03, 0.173).rotation.y = h;
+      if (ang === pi) {
+        let [a, b] = point(s, 5);
+        panel(map, alloy, a, 0.56, b, 3.63, 0.215, 0.076).rotation.y = h;
+        panel(map, gun, a, 0.247, b, 0.133, 0.64, 0.114);
+        panel(map, gold, a, 0.74, b, 0.24, 0.174, 0.212).rotation.y = h;
+      }
+    }
+    if (ang === pi) {
+      panel(map, 0x526a56, -6, -0.264, 0, 108, 0.3, 112);
+      let W = R - 13.6,
+        pts = [],
+        idx = [],
+        nr = 17,
+        nc = 73;
+      for (let i = 0; i <= nc; i++)
+        for (let j = 0; j <= nr; j++) {
+          let u = i / nc,
+            v = (j / nr) * 2 - 1,
+            x = -45 + u * (44 + W * Math.sqrt(1 - v * v)),
+            z = v * W;
+          let y = Math.max(
+            0,
+            (1 - Math.abs(v) ** 1.38) *
+              Math.min(1, 8 * u, 9 * (1 - u)) *
+              (6.6 +
+                1.5 * cos(x * 0.43) +
+                sin(z * 1.113) +
+                1.38 * sin(z * 0.68 + x * 0.471) +
+                0.64 * cos(i * 11 + j * 9)),
+          );
+          let k = pts.length;
+          pts.push(vec(x, y, z));
+          if (i && j) idx.push(k - nr - 2, k - nr - 1, k, k - nr - 2, k, k - 1);
+          if (i % 3 === 0 && j % 2 && (Math.abs(v) > 0.58 || i > 66 || (y < 5 && cos(i * 3 + j) > 0))) {
+            rod(map, 0x392b1c, x, y + 0.63, z, 0.121, 1.66, 'y');
+            for (let l = 0; l < 3; l++) {
+              let pine = [vec(x, y + 2.33 + l * 0.61, z)],
+                ix = [];
+              for (let q = 0; q < 8; q++) {
+                let r = 1.05 - l * 0.19;
+                pine.push(vec(x + r * cos((pi * q) / 4), y + 0.49 + l * 0.68, z + r * sin((pi * q) / 4)));
+                ix.push(0, 1 + ((q + 1) % 8), q + 1);
+              }
+              gridSkin(map, [0x0c372d, 0x144733, 0x235738][l], pine, ix);
+            }
+          }
+        }
+      gridSkin(map, 0x38483a, pts, idx);
+      for (let k = 1; k <= 11; k++) {
+        let [x, z, h] = point((k * pi * R) / 12, 4.85),
+          sign = add(map);
+        sign.position.set(x, 0, z);
+        sign.rotation.y = h;
+        rod(sign, iron, 0, 1, 0, 0.048, 2, 'y');
+        panel(sign, gold, 0, 2, 0, 1.14, 1.03, 0.088);
+        for (let a of sides)
+          panel(sign, black, 0, 2 + 0.186 * a, -0.069, 0.631, 0.185, 0.023).rotation.z = -a * 0.655;
+      }
+    }
+    packParts(map);
+  }
+  function link(g, col, a, b, r = 0.038) {
+    linkBar(g, col, a, b, r);
+  }
+  function box(g, col, x, y, z, w, h, d) {
+    return panel(g, col, x, y, z, w, h, d);
+  }
+  function axleSet(g, x, scale = 1) {
+    let h = add(g);
+    h.position.set(x, 0.423 * scale, 0);
+    h.scale.set(scale, scale, 1);
+    rod(h, iron, 0, 0, 0, 0.094, 2.05);
+    for (let s of sides) {
+      let z = 0.559 * s;
+      rod(h, gun, 0, 0, z, 0.196, 0.223);
+      rod(h, alloy, 0, 0, s * 0.698, 0.151, 0.079);
+      rod(h, nickel, 0, 0, 0.955 * s, 0.118, 0.501);
+      for (let j = 0; j < 10; j++) {
+        let u = (pi * j) / 5;
+        rod(h, nickel, 0.097 * cos(u), 0.097 * sin(u), s * 1.217, 0.014, 0.048, 'z', 6);
+      }
+      box(h, iron, 0.105, 0.128, z, 0.928, 0.108, 0.155).rotation.z = 0.08;
+      for (let k of [-1, 1]) {
+        rod(h, black, k * 0.321, 0.296, z, 0.133, 0.267, 'y');
+        rod(h, nickel, k * 0.321, 0.42, z, 0.147, 0.03, 'y');
+      }
+      link(h, gold, [0.12, 0.034, z], [0.498, 0.481, z], 0.038);
+      link(h, nickel, [-0.32, 0.164, z], [-0.487, 0.435, z], 0.024);
+    }
+    packParts(h);
+    return h;
+  }
+  function wheelSet() {
+    let g = new rt();
+    for (let s of sides)
+      for (let z of [0.792, 1.112]) {
+        let wheel = mr(0, s * z);
+        wheel.position.set(0, 0, s * z);
+        g.add(wheel);
+      }
+    return g;
+  }
+  const wheel = reuse(wheelSet());
+  let post, bridgeBody, bar, passway, gradeWorld;
+  function roads() {
+    passway = add();
+    box(passway, 0x414f5e, 0, -0.092, 0, 72, 0.178, 10);
+    for (let s of sides) box(passway, white, 0, 0.003, 4.49 * s, 72, 0.008, 0.106);
+    for (let x = -35; x < 36; x += 3.6) box(passway, led, x, 0.004, 2.8, 1.747, 0.009, 0.085);
+    post = add(passway);
+    bar = add(passway);
+    bridgeBody = add(passway);
+    for (let s of sides) {
+      box(post, steel, 0, 0.5, 3.52 * s, 0.247, 1, 0.247);
+      box(bridgeBody, 0xadb3b5, 0, -4.1, s * 4.24, 4.253, 8.2, 0.81);
+      box(bridgeBody, steel, 0, 0.843, s * 6.7, 5.455, 0.71, 0.131);
+    }
+    for (let i = 0; i < 24; i++)
+      box(bar, i % 2 ? gold : black, 0, 0.137, (i - 11.5) * 0.309, 0.248, 0.274, 0.311);
+    box(bridgeBody, 0x8798a6, 0, 0.379, 0, 6.3, 0.758, 19);
+    for (let k = -9; k < 10; k++)
+      for (let s of sides) box(bridgeBody, iron, 3 * s, 1.174, k, 0.067, 0.856, 0.07);
+    for (let s of sides) box(bridgeBody, alloy, 3 * s, 1.604, 0, 0.09, 0.105, 19.2);
+  }
+  function makeSlope() {
+    if (gradeWorld) release(gradeWorld);
+    gradeWorld = add();
+    for (let i = 0; i < 27; i++) {
+      let x = -34 + i * 2.6,
+        y = surfaceY(x);
+      let p = box(gradeWorld, 0x51606b, x, y - 0.117, 0, 2.74, 0.212, 8.31);
+      p.rotation.z = Math.atan((surfaceY(x + 1.3) - surfaceY(x - 1.3)) / 2.6);
+      for (let s of sides) {
+        box(gradeWorld, 0x566e51, x, y - 1.06, s * 7.1, 2.73, 1.79, 6.4);
+        box(gradeWorld, gun, x, y + 0.319, s * 3.89, 0.12, 0.738, 0.103);
+        box(gradeWorld, alloy, x, y + 0.716, s * 3.89, 2.71, 0.172, 0.086).rotation.z = p.rotation.z;
+        if (i % 2 === 0) {
+          rod(gradeWorld, 0x194839, x, y + 1.54, -6.511, 1.02, 3.32, 'y', 7);
+          rod(gradeWorld, 0x356856, x, y + 3.42, -6.511, 0.621, 1.67, 'y', 7);
+        }
+      }
+    }
+  }
+  function surfaceY(x) {
+    return (val('grade') / 100) * (x < -14 ? 0 : x > 14 ? 28 : x + 14);
+  }
+  function pose(c, mode, t) {
+    let x = 0,
+      a = 0;
+    if (mode === 'road') {
+      let r = c.arr[Math.round(t * 640)].row;
+      for (let i = 0; i <= 1; i++) {
+        let g = c.nodes[i].group;
+        g.position.copy(r[i].p);
+        g.rotation.set(0, r[i].h, 0);
+      }
+      return;
+    }
+    if (mode === 'gate' || mode === 'bridge') {
+      let bad = c.height - val('clearance') > 1e-6,
+        stop = mode === 'gate' ? -6.69 : -9.67;
+      x = -17 + (bad ? 17 + stop : 17 + c.len + 2) * t;
+    }
+    if (mode === 'slope') {
+      x = -20 + t * 46;
+      a = Math.atan((surfaceY(x + 3.8475) - surfaceY(x)) / 3.8475);
+    }
+    let y = mode === 'slope' ? surfaceY(x) : 0;
+    c.lead.position.set(x, y, 0);
+    c.lead.rotation.set(0, 0, a);
+    let pin = vec(0.967, 1.044, 0)
+        .applyAxisAngle(vec(0, 0, 1), a)
+        .add(c.lead.position),
+      d = c.wb,
+      B = 0;
+    if (mode === 'slope')
+      for (let i = 0; i < 5; i++)
+        B = Math.atan2(pin.y - 1.044 * cos(B) - surfaceY(pin.x - d * cos(B) + 1.044 * sin(B)), d * cos(B));
+    c.trailer.position.copy(pin.sub(vec(d, 1.044, 0).applyAxisAngle(vec(0, 0, 1), B)));
+    c.trailer.rotation.set(0, 0, B);
+  }
+  roads();
+  makeSlope();
+  function cabHeight(c) {
+    c.lead.updateMatrixWorld(true);
+    let h = 0;
+    c.lead.traverse((o) => {
+      if (!o.isMesh) return;
+      let p = o.geometry.attributes.position;
+      for (let j = 0; j < p.count; j++)
+        h = Math.max(h, vec(p.getX(j), p.getY(j), p.getZ(j)).applyMatrix4(o.matrixWorld).y);
+    });
+    return h;
+  }
+
+  function updateRoad(mode, R, ang) {
+    const road = mode === 'road';
+    passway.visible = mode === 'bridge' || mode === 'gate';
+    gradeWorld.visible = mode === 'slope';
+    bridgeBody.visible = mode === 'bridge';
+    bar.visible = post.visible = mode === 'gate';
+    bar.position.y = bridgeBody.position.y = post.scale.y = val('clearance');
+    if (road) landscape(R, ang);
+    if (map) map.visible = road;
+  }
+  function wheelPaths(b, k, xy, tracks, sweep) {
+    let out = '';
+    let pts = b.arr.slice(0, k + 1).filter((_, i) => i % 3 === 0 || i === k),
+      point = (v) =>
+        xy(v.clone())
+          .map((n) => n.toFixed(1))
+          .join(',');
+    if (sweep)
+      out +=
+        '<polygon fill="#ff8922" fill-opacity=".53" points="' +
+        pts
+          .map((r) => point(r.corners[0]))
+          .concat(
+            pts
+              .slice()
+              .reverse()
+              .map((r) => point(r.corners[1])),
+          )
+          .join(' ') +
+        '"/>';
+    if (tracks)
+      for (let i = -1; i < b.nodes.length; i++)
+        out +=
+          '<polyline fill="none" stroke="' +
+          (i < 0 ? '#00dff8' : i === b.nodes.length - 1 ? '#ff304f' : '#ffe581') +
+          '" stroke-width="' +
+          (i < 0 || i === b.nodes.length - 1 ? 2 : 1) +
+          '" points="' +
+          pts.map((r) => point(i < 0 ? r.wheel : r.row[i].inner)).join(' ') +
+          '"/>';
+
+    return out;
+  }
+  return {
+    add,
+    sides,
+    blue,
+    red,
+    silver,
+    black,
+    gun,
+    bolt,
+    steel,
+    white,
+    gold,
+    reuse,
+    release,
+    link,
+    box,
+    axleSet,
+    wheel,
+    tractorUnit,
+    cabHeight,
+    route,
+    pose,
+    surfaceY,
+    makeSlope,
+    updateRoad,
+    wheelPaths,
+  };
 }

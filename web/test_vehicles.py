@@ -287,6 +287,40 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_container_chassis_and_load_comparisons(self):
+        for slug, design, plan, floor, total in (
+            ('cx01', 'short', '20GP', '1.31 m', '32.63 t'),
+            ('cx02', 'standard', '40GP', '1.34 m', '35.91 t'),
+            ('cx03', 'multi', '双 20GP', '1.34 m', '36.88 t'),
+            ('cx04', 'telescopic', '45HQ', '1.335 m', '37.95 t'),
+            ('cx05', 'gooseneck', '40HQ', '1.08 m', '36.51 t'),
+            ('cx06', 'sidelifter', '40GP', '1.432 m', '40.03 t'),
+            ('cx07', 'compare', '6 款', '18 t', '2 × 9 t'),
+            ('cx08', 'loads', '4 种', '多功能骨架车', '18 t'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/container.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-container="{design}"')
+                for spec in (plan, floor, total):
+                    self.assertContains(page, f'<dd>{spec}</dd>')
+                for key in ('all', 'side', 'top', 'cab', 'tyre', 'under', 'empty', 'lock', 'rear',
+                            'ghost', 'explode', 'load', 'port', 'gate', 'bridge', 'slope', 'turn', 'hill'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for model, keys in (('telescopic', ('extend',)), ('gooseneck', ('neck',)),
+                                    ('sidelifter', ('sidelift', 'rail', 'end'))):
+                    for key in keys:
+                        count = int(design in (model, 'compare'))
+                        self.assertContains(page, f'data-view="{key}"', count=count)
+                        self.assertContains(page, f'id="cx-{key}"', count=count)
+                for key in ('type', 'w0', 'w1', 'time', 'door', 'unload', 'sweep', 'cog', 'bars', 'reset'):
+                    self.assertContains(page, f'id="cx-{key}"', count=1)
+                samples = {'compare': 6, 'loads': 4}.get(design, 0)
+                self.assertContains(page, 'data-cx-index="', count=samples)
+                self.assertContains(page, 'id="cx-all"', count=int(bool(samples)))
+                self.assertContains(page, '不能作为吊装或通行依据')
+
     def test_stacked_trailers_and_comparison(self):
         for slug, design, count, height, total in (
             ('db01', 'double', '2 辆', '4.04 m', '22.60 t'),
