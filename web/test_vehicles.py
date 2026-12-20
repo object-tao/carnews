@@ -287,6 +287,34 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_car_carriers_and_six_way_comparison(self):
+        for slug, design, capacity, length, sections in (
+            ('jy01', 'flat', '3 位', '14.85 m', '1 段'),
+            ('jy02', 'semi', '6 位', '14.90 m', '1 段'),
+            ('jy03', 'central', '8 位', '19.74 m', '2 段'),
+            ('jy04', 'european', '8 位', '20.24 m', '4 段'),
+            ('jy05', 'enclosed', '6 位', '14.70 m', '1 段'),
+            ('jy06', 'extended', '10 位', '24.84 m', '5 段'),
+            ('jy07', 'compare', '6 款', '6 种', '90°'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/carrier.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-carrier="{design}"')
+                for spec in (capacity, length, sections):
+                    self.assertContains(page, f'<dd>{spec}</dd>')
+                self.assertContains(page, 'data-view="', count=12)
+                for key in ('all', 'side', 'top', 'cab', 'car', 'lift', 'under', 'load', 'turn',
+                            'port', 'apart', 'explode'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('caption', 'model', 'count', 'load', 'unload', 'port', 'time', 'turn',
+                            'bend', 'segment', 'angle', 'shift', 'glass', 'bars', 'mass', 'reset'):
+                    self.assertContains(page, f'id="jy-{key}"', count=1)
+                self.assertContains(page, 'data-b="', count=6 if design == 'compare' else 0)
+                self.assertContains(page, 'id="jy-all"', count=int(design == 'compare'))
+                self.assertContains(page, '不能作为实际配载、换装或通行依据')
+
     def test_longhaul_models_and_comparison(self):
         for slug, style, length, volume, pallets in (
             ('dt01', 'standard', '16 m', '112 m³', '39 位'),

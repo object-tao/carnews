@@ -71,11 +71,12 @@ class Vehicle:
     dolly: DollyConfig | None = None
     splice: SpliceConfig | None = None
     curtain_style: str = ''
+    carrier: str = ''
 
     @property
     def uses_chassis(self):
         return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
-                    or self.axle or self.dolly or self.splice or self.curtain_style)
+                    or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier)
 
     @property
     def hard_sided(self):
@@ -461,7 +462,65 @@ def curtain_vehicle(slug, name, style, summary, specs):
     )
 
 
+def car_carrier(slug, name, design, summary, *, length=0, spaces=0, sections=1):
+    compare = design == 'compare'
+    single_deck = design == 'flat'
+    views = [
+        ('all', '六车同屏' if compare else '整车', summary),
+        ('side', '侧面', '从侧面观察商品车排布、承载平台及车轴位置。'),
+        ('top', '俯视', '从上方查看商品车与运输车平台的相对位置。'),
+        ('cab', '车头', '查看驾驶室、前轮和车架。'),
+        ('car', '商品车', '查看所选商品车的车身和车轮。切换车型后可比较尺寸、单车质量和车位数。'),
+        ('lift', '承载板' if single_deck else '液压平台', '调整单层承载板的高度与倾角。' if single_deck
+         else '观察平台和举升机构。多段平台可单独调节高度和倾角。'),
+        ('under', '底盘', '从下方查看主车和挂车的轴组、车架及连接位置。'),
+        ('load', '装卸过程', '拖动进度条逐辆查看装卸顺序，或使用下方按钮播放与暂停。'),
+        ('turn', '转弯轨迹', '在 90° 弯道观察前内轮、主车后内轮和挂车内轮轨迹。前轴中心的模拟转弯半径为 25 米。'),
+        ('port', '口岸换装', '查看两辆同型轿运车尾对尾转移商品车。仅假设平台等高，画面展示转移顺序。'),
+        ('apart', '主挂分离', '拉开主车与挂车，观察两部分的连接结构。'),
+        ('explode', '结构分解', '分层查看轮组、车架、承载平台和商品车。分解距离仅用于展示。'),
+    ]
+    if compare:
+        specs = (('同屏车型', '6 款'), ('商品车类型', '6 种'), ('模拟转弯', '90°'),
+                 ('默认商品车', '普通轿车'), ('示例车长', '4.80 m'), ('示例单车质量', '1.60 t'))
+    else:
+        tandem = design in ('central', 'european')
+        specs = (('4.8 米轿车位', f'{spaces} 位'), ('单层平台合长' if tandem else '平台长度', f'{length:.2f} m'),
+                 ('装载层数', '1 层' if single_deck else '2 层'),
+                 ('承载板' if single_deck else '上层平台', f'{sections} 段'),
+                 ('默认商品车', '普通轿车'), ('示例单车质量', '1.60 t'))
+    return Vehicle(
+        slug=slug, name=name, kind='商品车运输 · 六车对比' if compare else '商品车运输 · 轿运车',
+        summary=summary, carrier=design, specs=specs, module='vehicles/carrier.js',
+        controls='vehicles/carrier-controls.html',
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('默认商品车长 4.80 米、宽 1.85 米、高 1.48 米。按车长加 0.09 米间隔逐段估算车位，不校核净空、承载强度或绑扎条件。',
+               '轴荷按静态支点力矩、示例自重和轴组均分估算，仅统计已就位车辆。转弯采用低速无侧滑近似。'
+               '演示数据不能作为实际配载、换装或通行依据。'),
+    )
+
+
 MODELS = (
+    car_carrier('jy01', 'JY01 单层平板轿运车', 'flat',
+                '单层平台承托商品车。展开尾梯，观察车辆逐辆驶入、就位和绑带固定的过程。',
+                length=14.85, spaces=3),
+    car_carrier('jy02', 'JY02 双层半挂轿运车', 'semi',
+                '整段上层平台通过液压机构升降。观察上层装车、平台举升和下层装车的先后顺序。',
+                length=14.90, spaces=6),
+    car_carrier('jy03', 'JY03 中置轴双层轿运车', 'central',
+                '主车和中置轴挂车各有 9.87 米承载平台。可分别调节上层平台，查看装卸衔接与转弯轨迹。',
+                length=19.74, spaces=8, sections=2),
+    car_carrier('jy04', 'JY04 欧式多段液压轿运车', 'european',
+                '主车与挂车均采用分段液压平台。选择其中一段调节高度和倾角，观察相邻车位的错层布置。',
+                length=20.24, spaces=8, sections=4),
+    car_carrier('jy05', 'JY05 全封闭厢式轿运车', 'enclosed',
+                '封闭厢体内设双层平台。开启透视查看内部车位、尾门及上下层装卸顺序。',
+                length=14.70, spaces=6),
+    car_carrier('jy06', 'JY06 加长双层轿运车', 'extended',
+                '加长平台配合分段举升机构。切换商品车类型，比较车位数量、示例轴荷和转弯内轮差。',
+                length=24.84, spaces=10, sections=5),
+    car_carrier('jy07', 'JY07 六车同屏对比', 'compare',
+                '按同一比例对比六款轿运车。切换轿车、SUV 或 MPV，比较车位与装卸过程，也可点选单车查看细节。'),
     curtain_vehicle('dt01', 'DT01 标准大通道篷布车', 'standard',
                     '16 米单厢加长侧帘半挂车。调节内长，查看单层托盘排布和滑顶、侧帘的开启方式。',
                     (('初始内长', '16 m'), ('几何容积', '112 m³'), ('单层欧标托位', '39 位'),
@@ -644,7 +703,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '对比普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
+            'description': '同屏比较六款轿运车的装卸与过弯，查看普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

@@ -1,0 +1,63 @@
+<div data-for="all" class="vr-mega vr-telescope vr-carrier">
+  {% if vehicle.carrier == 'compare' %}
+  <div class="vr-row"><strong>选择单车查看</strong><button type="button" id="jy-all">六车同屏</button></div>
+  <div id="jy-list" class="vr-switch vr-pair">
+    <button type="button" data-b="0">单层平板<span></span></button>
+    <button type="button" data-b="1">双层半挂<span></span></button>
+    <button type="button" data-b="2">中置轴双层<span></span></button>
+    <button type="button" data-b="3">欧式多段液压<span></span></button>
+    <button type="button" data-b="4">全封闭厢式<span></span></button>
+    <button type="button" data-b="5">加长双层<span></span></button>
+  </div>
+  <p class="vr-hint">同屏时同步演示装卸与转弯。下方平台调节和轴荷数据对应所选车型。</p>
+  {% endif %}
+  <div class="vr-readings">
+    <span>当前车型<b id="jy-name"></b></span>
+    <span>就位 / 车位<b id="jy-count"></b></span>
+    <span>已就位车重<b id="jy-weight"></b></span>
+  </div>
+  <div class="vr-row"><label for="jy-model">商品车类型</label>
+    <select id="jy-model">
+      <option value="0">小型轿车</option>
+      <option value="1" selected>普通轿车</option>
+      <option value="2">中型 SUV</option>
+      <option value="3">大型 SUV</option>
+      <option value="4">商务 MPV</option>
+      <option value="5">新能源轿车</option>
+    </select>
+  </div>
+  <p class="vr-hint" id="jy-size"></p>
+  <div class="vr-switch">
+    <button type="button" id="jy-load">逐辆装车</button>
+    <button type="button" id="jy-unload">逐辆卸车</button>
+    <button type="button" id="jy-pause">暂停</button>
+    <button type="button" id="jy-empty">空载</button>
+    <button type="button" id="jy-full">满位</button>
+    <button type="button" id="jy-next">下一辆</button>
+  </div>
+  <div class="vr-row"><label for="jy-time">演示进度</label><output id="jy-status" for="jy-time"></output></div>
+  <input type="range" id="jy-time" min="0" max="1000" value="1000">
+  <div class="vr-switch">
+    <button type="button" id="jy-turn">转弯演示</button>
+    <button type="button" id="jy-bend">最大轮差</button>
+    <button type="button" id="jy-port">口岸换装</button>
+  </div>
+  <p class="vr-hint" id="jy-note"></p>
+  <div class="vr-row"><label for="jy-segment">调节平台</label><select id="jy-segment"></select></div>
+  <div class="vr-row"><label for="jy-shift">升降偏移</label><output id="jy-height" for="jy-shift"></output></div>
+  <input type="range" id="jy-shift" min="-0.32" max="0.7" step="0.01" value="0">
+  <div class="vr-row"><label for="jy-angle">平台倾角</label><output id="jy-tilt" for="jy-angle"></output></div>
+  <input type="range" id="jy-angle" min="-10" max="10" step="0.5" value="0">
+  <div class="vr-switch">
+    <button type="button" id="jy-glass">透视</button>
+    <button type="button" id="jy-apart">主挂分离</button>
+    <button type="button" id="jy-explode">结构分解</button>
+    <button type="button" id="jy-ramp">尾梯</button>
+    <button type="button" id="jy-tie">绑带</button>
+    <button type="button" id="jy-level">平台复原</button>
+  </div>
+  <div class="vr-row"><strong>轴荷分布</strong><span>吨 / 轴</span></div>
+  <div id="jy-bars" aria-label="从车头到车尾的示例轴荷"></div>
+  <p class="vr-hint" id="jy-mass"></p>
+  <button type="button" id="jy-reset">恢复初始配置</button>
+</div>

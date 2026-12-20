@@ -820,135 +820,12 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
       kgF: kg / (car.cap * 1000),
     };
   }
-  // Sample a 90-degree arc and its approaches. Each trailing axle
-  // group follows its previous point at a fixed distance from the hitch.
-  function anchor(p, a, x, z = 0) {
-    return vec(p.x + x * cos(a) + z * sin(a), 0, p.z - x * sin(a) + z * cos(a));
-  }
-  function follow(p, q, d) {
-    let v = q.clone().sub(p).normalize();
-    return p.clone().addScaledVector(v, d);
-  }
-  function yaw(p, q) {
-    return Math.atan2(q.z - p.z, p.x - q.x);
-  }
-  function turnPath(s, R = radius) {
-    let t = Math.min(pi / 2, Math.max(0, s / radius)),
-      e = s - radius * t;
-    return vec(R * sin(t) + e * cos(t), 0, R * cos(t) - e * sin(t));
-  }
-  function computeRoute(c) {
-    let key = [radius, c.backX, c.hitch, c.axmid].join();
-    if (c.routeKey === key) return;
-    c.routeKey = key;
-    let mid = (radius * pi) / 2,
-      rb,
-      tt,
-      arr = [],
-      diff = 0,
-      worst = 0,
-      travelT = 0,
-      travelB = 0;
-    for (let i = 0; i <= 600; i++) {
-      let s = -12 + ((mid + 44) * i) / 600,
-        p = turnPath(s),
-        a = (clamp(s / mid) * pi) / 2;
-      let rear = rb ? follow(p, rb, 9.4 - c.backX) : anchor(p, 0, c.backX - 9.4);
-      let ang = yaw(p, rear),
-        pin = anchor(rear, ang, c.hitch - c.backX);
-      let trailer = tt ? follow(pin, tt, c.hitch - c.axmid) : anchor(pin, 0, c.axmid - c.hitch),
-        beta = yaw(pin, trailer);
-      if (i) {
-        travelT += tt.distanceTo(trailer);
-        travelB += rb.distanceTo(rear);
-      }
-      rb = rear;
-      tt = trailer;
-      let inner = anchor(trailer, beta, 0, -1.069),
-        inside = anchor(rear, ang, 0, -1.069),
-        ref = anchor(p, a, 0, -1.04);
-      let innermost = inner.length() < inside.length() ? inner : inside;
-      let deviation =
-        innermost.x >= 0 && innermost.z >= 0 ? Math.max(0, radius - 1.04 - innermost.length()) : 0;
-      if (deviation > diff) {
-        diff = deviation;
-        worst = i;
-      }
-      arr.push({
-        p,
-        ang,
-        beta,
-        rear,
-        trailer,
-        ref,
-        inner,
-        inside,
-        steering: a - ang,
-        travelT,
-        travelB,
-        deviation,
-        innermost,
-      });
-    }
-    c.route = arr;
-    c.diff = diff;
-    c.worst = worst;
-  }
-  let roadMesh = null,
-    roadRad = 0;
-  function disposeGroup(g) {
-    g.traverse((o) => {
-      if (o.isMesh) {
-        o.geometry.dispose();
-        o.material.dispose();
-      }
-    });
-    g.parent?.remove(g);
-  }
-  function roadShape() {
-    if (roadRad === radius) return;
-    if (roadMesh) disposeGroup(roadMesh);
-    for (let car of trucks) {
-      if (car.asphalt) car.base.remove(car.asphalt);
-    }
-    roadMesh = new rt();
-    roadRad = radius;
-    function band(inset, outset, hue, dy) {
-      let pts = [],
-        idx = [];
-      for (let j = 0; j <= 110; j++) {
-        let s = -41 + (((radius * pi) / 2 + 82) * j) / 110;
-        for (let r of [inset, outset]) {
-          let p = turnPath(s, radius + r);
-          p.y = G + dy;
-          pts.push(p);
-        }
-        let k = j * 2;
-        if (j) idx.push(k - 2, k - 1, k, k, k - 1, k + 1);
-      }
-      let g = gridSkin(roadMesh, hue, pts, idx);
-      g.receiveShadow = true;
-      g.castShadow = false;
-    }
-    band(-10, 4, 0x465562, -0.016);
-    band(-11, -10, 0x889487, -0.021);
-    band(4, 5, 0x889487, -0.021);
-    for (let off of [-9.64, 3.57]) band(off, off + 0.124, 0xe9e6da, 0.005);
-    for (let s = -38; s < (radius * pi) / 2 + 38; s += 3.3) {
-      let p = turnPath(s, radius - 3.1),
-        o = panel(roadMesh, 0xe5bb62, p.x, G + 0.004, p.z, 1.84, 0.012, 0.106);
-      o.rotation.y = (clamp(s / ((radius * pi) / 2)) * pi) / 2;
-    }
-    packParts(roadMesh);
-    for (let car of trucks) {
-      car.asphalt = roadMesh.clone();
-      car.base.add(car.asphalt);
-    }
-  }
+  const { anchor, computeRoute, roadShape } = chassis.createTurn(kit, trucks, G);
+
   function syncCar(c) {
     dimensions(c);
     packing(c);
-    computeRoute(c);
+    computeRoute(c, radius);
     let g = c.base,
       many = !single,
       i = c.index;
@@ -1436,7 +1313,7 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
           }
         }
     radius = val('radius');
-    if (road) roadShape();
+    if (road) roadShape(radius);
     trucks.forEach(syncCar);
     cameraFit();
     sync();
@@ -1597,7 +1474,7 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     startTurn();
     anim = '';
     dimensions(active());
-    computeRoute(active());
+    computeRoute(active(), radius);
     progress = active().worst;
     clock = progress / 600;
     invalidate();
