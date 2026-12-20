@@ -72,11 +72,12 @@ class Vehicle:
     splice: SpliceConfig | None = None
     curtain_style: str = ''
     carrier: str = ''
+    stack: str = ''
 
     @property
     def uses_chassis(self):
         return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
-                    or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier)
+                    or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier or self.stack)
 
     @property
     def hard_sided(self):
@@ -500,7 +501,65 @@ def car_carrier(slug, name, design, summary, *, length=0, spaces=0, sections=1):
     )
 
 
+def trailer_stack(slug, name, design, summary, *, count=0, height='', total=''):
+    compare = design == 'compare'
+    lowbed = design == 'lowbed'
+    views = (
+        ('all', '六车同屏' if compare else '整车', summary),
+        ('side', '正侧', '对照牵引车与叠装顶高，整车高度取两者中的较大值。'),
+        ('top', '俯视', '查看挂车的朝向、车架与牵引车的相对位置。'),
+        ('cab', '车头', '查看三轴牵引车的驾驶室与驱动轴组。'),
+        ('tyre', '轮组', '选择不同层，观察轮胎、轮毂和悬架。已拆轮的层只保留车轴组件。'),
+        ('under', '底盘', '从下方观察底层承载结构、轴组和牵引连接。'),
+        ('explode', '分层展开', '拉开层间距离，对照各层轮组和车架朝向。数据按合拢状态计算。'),
+        ('wheels', '轮胎拆卸', '拖动进度查看所选层的轮胎移出过程。演示结束后按拆轮状态重新计算。'),
+        ('load', '逐层吊装', '查看挂车从场地吊移到承载平台的过程，重量只计已就位挂车。'),
+        ('port', '口岸交接', '查看逐层卸车、支腿落地、原车驶离和接驳车接挂。'),
+        ('gate', '限高架', '调整示例净空高度，比较车辆高度与限高架下沿。超高时模型在入口前停车。'),
+        ('bridge', '桥梁通过', '观察桥下净空与整车高度的差值。此视图未计算桥梁承载能力。'),
+        ('slope', '山区坡道', '改变纵坡，观察牵引车与挂车在坡脚、坡顶的俯仰变化。'),
+        ('turn', '90° 转弯', '调整前轴转弯半径，查看前后轮迹、内轮差与车尾扫掠。'),
+        ('hill', '发卡弯', '对比 180° 回转时的内轮差与尾部扫掠范围，开启跟车可近看转弯过程。'),
+    )
+    if compare:
+        specs = (('叠装方案', '6 种'), ('挂车数可调', '2–5 辆'), ('演示视角', '15 个'),
+                 ('默认层间余量', '12 cm'), ('示例单挂质量', '6.80 t'), ('默认转弯半径', '28 m'))
+    else:
+        specs = (('出口挂车' if lowbed else '挂车数（含底层）', f'{count} 辆'),
+                 ('示例整车高度', height), ('示例总重', total),
+                 ('承载方式', '另加低平板' if lowbed else '底层挂车行驶'),
+                 ('默认层间余量', '12 cm'), ('示例单挂质量', '6.80 t'))
+    return Vehicle(
+        slug=slug, name=name, kind='半挂车叠装运输 · 六车对比' if compare else '半挂车叠装运输 · 叠板车',
+        summary=summary, stack=design, specs=specs, module='vehicles/stack.js',
+        controls='vehicles/stack-controls.html',
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('模型按牵引车 9 吨、承载低平板 9.5 吨估算。每层拆下的轮胎总成按 0.96 吨计，留在场地。支架与绑带质量忽略。',
+               '高度、重心和轴荷为示例配置的平地静态估算。未校核吊点、强度、动态稳定性及实际线路条件，不能作为吊装或通行依据。'),
+    )
+
+
 MODELS = (
+    trailer_stack('db01', 'DB01 双层叠板车', 'double',
+                  '一辆挂车作为行驶底层，上方叠放另一辆挂车。可观察支撑位置和层间余量。',
+                  count=2, height='4.04 m', total='22.60 t'),
+    trailer_stack('db02', 'DB02 三层叠板车', 'triple',
+                  '底层挂车承载两辆挂车。调节层间余量，观察整车高度及净空变化。',
+                  count=3, height='4.08 m', total='29.40 t'),
+    trailer_stack('db03', 'DB03 四层叠板车', 'quad',
+                  '四辆挂车同向叠放，可逐层展开，查看轮组、车架及层间支撑。',
+                  count=4, height='5.48 m', total='36.20 t'),
+    trailer_stack('db04', 'DB04 正反交错式叠板车', 'alternating',
+                  '第二层和第四层反向布置。切换挂车朝向，比较鞍座载荷与轴荷分布。',
+                  count=4, height='5.48 m', total='36.20 t'),
+    trailer_stack('db05', 'DB05 拆轮式叠板车', 'stripped',
+                  '底层保留行驶轮组，上方四辆挂车拆除轮胎。可逐层恢复轮胎，对照顶高与总重变化。',
+                  count=5, height='5.98 m', total='39.16 t'),
+    trailer_stack('db06', 'DB06 低平板承载式叠板车', 'lowbed',
+                  '独立低平板承载三辆出口挂车。切换弯道视图，观察长轴距下的轮迹与车尾扫掠。',
+                  count=3, height='4.91 m', total='38.90 t'),
+    trailer_stack('db07', 'DB07 叠板车六车同屏对比', 'compare',
+                  '按相同比例对比六种叠装方案。选中单车调整层数、朝向或拆轮状态，再回到同屏查看高度差。'),
     car_carrier('jy01', 'JY01 单层平板轿运车', 'flat',
                 '单层平台承托商品车。展开尾梯，观察车辆逐辆驶入、就位和绑带固定的过程。',
                 length=14.85, spaces=3),

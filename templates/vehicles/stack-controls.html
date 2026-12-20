@@ -1,0 +1,82 @@
+<div data-for="all" class="vr-mega vr-telescope vr-stack">
+  {% if vehicle.stack == 'compare' %}
+  <div class="vr-row"><strong>选择单车查看</strong><button type="button" id="db-all">六车同屏</button></div>
+  <div id="db-list" class="vr-switch vr-pair">
+    <button type="button" data-stack-index="0">双层<span></span></button>
+    <button type="button" data-stack-index="1">三层<span></span></button>
+    <button type="button" data-stack-index="2">四层<span></span></button>
+    <button type="button" data-stack-index="3">正反交错式<span></span></button>
+    <button type="button" data-stack-index="4">拆轮式<span></span></button>
+    <button type="button" data-stack-index="5">低平板承载式<span></span></button>
+  </div>
+  <p class="vr-hint">同屏标注各车高度。下方设置与演示只针对当前选中的车型。</p>
+  {% endif %}
+  <div class="vr-readings">
+    <span>整车高度<b id="db-height"></b></span>
+    <span>叠装顶高<b id="db-top"></b></span>
+    <span>示例总重<b id="db-total"></b></span>
+  </div>
+  <strong>叠装配置</strong>
+  <div class="vr-row"><label for="db-num"><span id="db-qty">挂车数量</span></label><output id="db-count" for="db-num"></output></div>
+  <input type="range" id="db-num" min="2" max="5" step="1" value="2">
+  <div class="vr-row"><label for="db-layer">选择层位</label><select id="db-layer"></select></div>
+  <p class="vr-hint" id="db-state"></p>
+  <div class="vr-switch">
+    <button type="button" id="db-rev">反向</button>
+    <button type="button" id="db-flip">倒扣</button>
+    <button type="button" id="db-bare">拆轮</button>
+    <button type="button" id="db-alt">正反交错</button>
+    <button type="button" id="db-strip">批量拆轮</button>
+    <button type="button" id="db-normal">全部还原</button>
+  </div>
+  <div class="vr-row"><label for="db-gap">层间余量</label><output id="db-gaptext" for="db-gap"></output></div>
+  <input type="range" id="db-gap" min="6" max="32" step="1" value="12">
+  <div class="vr-row"><label for="db-mass">单挂整备质量</label><output id="db-omass" for="db-mass"></output></div>
+  <input type="range" id="db-mass" min="5" max="10" step="0.1" value="6.8">
+  <strong>吊装与交接</strong>
+  <div class="vr-switch">
+    <button type="button" id="db-load">逐层吊装</button>
+    <button type="button" id="db-unload">逐层拆卸</button>
+    <button type="button" id="db-port">口岸交接</button>
+    <button type="button" id="db-wheelDemo">轮胎拆卸</button>
+    <button type="button" id="db-explode">分层展开</button>
+    <button type="button" id="db-back">运输状态</button>
+  </div>
+  <div class="vr-row">
+    <label for="db-time">演示进度</label><output id="db-percent" for="db-time"></output>
+    <button type="button" id="db-pause">暂停</button>
+  </div>
+  <input type="range" id="db-time" min="0" max="1000" value="1000">
+  <p id="db-status" class="vr-hint"></p>
+  <strong>净空与道路</strong>
+  <div class="vr-switch">
+    <button type="button" id="db-gate">限高架</button>
+    <button type="button" id="db-bridge">桥梁通过</button>
+    <button type="button" id="db-slope">山区坡道</button>
+    <button type="button" id="db-turn">90°转弯</button>
+    <button type="button" id="db-hill">发卡弯</button>
+    <button type="button" id="db-peak">峰值位置</button>
+  </div>
+  <div class="vr-row"><label for="db-clearance">净空高度</label><output id="db-oclearance" for="db-clearance"></output></div>
+  <input type="range" id="db-clearance" min="3" max="8" step="0.05" value="4.5">
+  <div class="vr-row"><label for="db-grade">道路纵坡</label><output id="db-ograde" for="db-grade"></output></div>
+  <input type="range" id="db-grade" min="2" max="15" step="0.5" value="8">
+  <div class="vr-row"><label for="db-rad">转弯半径</label><output id="db-orad" for="db-rad"></output></div>
+  <input type="range" id="db-rad" min="23" max="42" step="1" value="28">
+  <div class="vr-switch">
+    <button type="button" id="db-tracks">轮迹</button>
+    <button type="button" id="db-sweep">尾部扫掠</button>
+    <button type="button" id="db-follow">跟车</button>
+  </div>
+  <p id="db-delta" class="vr-hint"></p>
+  <strong>重心与轴荷（吨 / 轴）</strong>
+  <div class="vr-switch">
+    <button type="button" id="db-cog">重心</button>
+    <button type="button" id="db-glass">透视</button>
+    <button type="button" id="db-dim">高度标注</button>
+  </div>
+  <p id="db-loadinfo" class="vr-hint"></p>
+  <div id="db-bars" aria-label="从车头至车尾的示例轴荷"></div>
+  <p id="db-report" class="vr-hint"></p>
+  <button type="button" id="db-reset">恢复初始配置</button>
+</div>

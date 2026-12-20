@@ -287,6 +287,36 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_stacked_trailers_and_comparison(self):
+        for slug, design, count, height, total in (
+            ('db01', 'double', '2 辆', '4.04 m', '22.60 t'),
+            ('db02', 'triple', '3 辆', '4.08 m', '29.40 t'),
+            ('db03', 'quad', '4 辆', '5.48 m', '36.20 t'),
+            ('db04', 'alternating', '4 辆', '5.48 m', '36.20 t'),
+            ('db05', 'stripped', '5 辆', '5.98 m', '39.16 t'),
+            ('db06', 'lowbed', '3 辆', '4.91 m', '38.90 t'),
+            ('db07', 'compare', '6 种', '2–5 辆', '15 个'),
+        ):
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/stack.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-stack="{design}"')
+                for spec in (count, height, total):
+                    self.assertContains(page, f'<dd>{spec}</dd>')
+                self.assertContains(page, 'data-view="', count=15)
+                for key in ('all', 'side', 'top', 'cab', 'tyre', 'under', 'explode', 'wheels', 'load',
+                            'port', 'gate', 'bridge', 'slope', 'turn', 'hill'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key in ('num', 'layer', 'rev', 'flip', 'bare', 'gap', 'mass', 'time', 'unload',
+                            'clearance', 'rad', 'grade', 'sweep', 'peak', 'cog', 'bars', 'reset'):
+                    self.assertContains(page, f'id="db-{key}"', count=1)
+                self.assertContains(page, 'data-stack-index="', count=6 if design == 'compare' else 0)
+                self.assertContains(page, 'id="db-all"', count=int(design == 'compare'))
+                self.assertContains(page, '不能作为吊装或通行依据')
+                if design == 'lowbed':
+                    self.assertContains(page, '<dd>另加低平板</dd>')
+
     def test_car_carriers_and_six_way_comparison(self):
         for slug, design, capacity, length, sections in (
             ('jy01', 'flat', '3 位', '14.85 m', '1 段'),
