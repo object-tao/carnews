@@ -8,6 +8,7 @@
     <a href="{% url 'vehicles-3d' %}">← 车型列表</a>
   </div>
   <div class="vr-studio vr-{{ vehicle.slug }}" data-engine="{% static 'vehicles/studio.js' %}" data-scene="{% static vehicle.module %}"
+       {% if vehicle.flatbed %}data-flat-mm="{{ vehicle.flatbed.length_mm }}" data-flat-axles="{{ vehicle.flatbed.axles }}" data-chassis="{% static 'vehicles/five-line.js' %}"{% endif %}
        {% if vehicle.uses_chassis %}data-stages="{{ vehicle.stages }}" data-stroke="{{ vehicle.stroke|stringformat:'g' }}" data-chassis="{% static 'vehicles/chassis.js' %}"{% endif %}
        {% if vehicle.tower %}data-tower="{{ vehicle.tower }}"{% endif %}
        {% if vehicle.blade %}data-blade="{{ vehicle.blade }}"{% endif %}
@@ -29,7 +30,8 @@
       <img src="{% static vehicle.cover %}" alt="{{ vehicle.name }}整车模型预览" width="1560" height="810">
       <canvas id="vr-canvas" aria-label="{{ vehicle.name }}三维模型，可用方向键旋转、加减键缩放" tabindex="0" hidden></canvas>
       {% if vehicle.body %}<svg id="mega-scale" aria-hidden="true"></svg>{% endif %}
-      {% if vehicle.uses_chassis %}<svg id="tel-scale" aria-hidden="true"></svg>{% endif %}
+      {% if vehicle.uses_chassis or vehicle.flatbed %}<svg id="tel-scale" aria-hidden="true"></svg>{% endif %}
+      {% if vehicle.flatbed %}<span class="vr-route-info" id="flat-caption" hidden></span>{% endif %}
       {% if vehicle.blade %}<span class="vr-route-info" id="blade-legend" hidden></span>{% endif %}
       {% if vehicle.gantry %}<span class="vr-route-info" id="rmg-caption" hidden></span>{% endif %}
       {% if vehicle.reach %}<span class="vr-route-info" id="rs-caption" hidden></span>{% endif %}

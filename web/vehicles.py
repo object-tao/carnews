@@ -47,6 +47,15 @@ class SpliceConfig:
 
 
 @dataclass(frozen=True)
+class Flatbed:
+    length_mm: int
+    axles: int
+    loaded: int
+    half: int
+    maximum: int
+
+
+@dataclass(frozen=True)
 class Vehicle:
     slug: str
     name: str
@@ -76,6 +85,7 @@ class Vehicle:
     container: str = ''
     reach: int = 0
     gantry: int = 0
+    flatbed: Flatbed | None = None
 
     @property
     def uses_chassis(self):
@@ -693,7 +703,49 @@ def gantry_crane(number, name, summary):
     )
 
 
+def fixed_flatbed(length, axles, summary):
+    long_deck = length == 17
+    length_mm = 16500 if long_deck else 13600
+    # Example presets from the corresponding flat-*.html file, in tonnes.
+    loaded, half = {5: (35, 18), 6: (42, 21), 7: (49, 24), 8: (56, 28)}[axles]
+    config = Flatbed(length_mm, axles, loaded, half, 112 if axles == 8 else 100)
+    slug = f'flat-{"17" if long_deck else "136"}-{axles}'
+    effective = f'{length_mm / 1000:g}'
+    tires = axles * 4
+    views = (
+        ('hero', '整车', f'查看 6×4 牵引车与{length}米平板挂车的连接，切换装载、半载或空载示例。'),
+        ('side', '正侧', f'沿车身观察 {effective} 米有效货台和挂车下方的 {axles} 排轮组。'),
+        ('top', '俯视', '从上方观察木铺板、两侧绑扎点和钢卷的相对位置。'),
+        ('axles', '数线数轴', f'从车头往车尾数，挂车共 {axles} 排，每排一根车轴。每轴左右各两条轮胎，合计 {tires} 条。'),
+        ('neckDetail', '牵引连接', '观察挂车前部车架、牵引销与牵引车鞍座的连接。'),
+        ('deckDetail', '裸板货台', '移开货物，查看木铺板、边梁、插桩孔和绑扎环。'),
+        ('bogieDetail', '悬挂', '隐藏近侧轮胎，观察挂车车轴与悬挂、纵梁之间的连接。'),
+        ('rampDetail', '液压爬梯', '拖动滑块，查看挂车尾部双爬梯和液压缸的联动。'),
+        ('frontDetail', '车头', '切换标准、平头、长头和高顶驾驶室，观察不同的车头轮廓。'),
+        ('treadDetail', '轮胎', '近看挂车一侧的双胎、轮辋、胎面和轮毂紧固件。'),
+        ('bottomDetail', '底盘', '从下方观察挂车纵梁、横梁与各排轮组的相对位置。'),
+        ('cargo', '钢卷装载', '观察钢卷、垫木和绑带。切换载荷查看每轴、每胎的均摊货重。'),
+    )
+    return Vehicle(
+        slug=slug, name=f'{length}米平板 {axles}线{axles}轴', kind='普通平板车 · 固定货台',
+        summary=summary, flatbed=config, module='vehicles/flatbed.js', controls='vehicles/flatbed-controls.html',
+        specs=(('有效长度', f'{effective} m'), ('挂车车轴', f'{axles} 轴'), ('挂车轮胎', f'{tires} 条'),
+               ('挂车轴线', f'{axles} 线'), ('牵引车', '6×4'), ('装载示例', f'{loaded} t')),
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=(('“17米”是车型名称，所附车型资料标注的货台有效长度为 16.5 米。' if long_deck
+                else '货台有效长度为 13.6 米。') + '轴数和轮胎数仅统计挂车。',
+               '载荷示例仅将货重按挂车轴数和轮胎数均摊，未计自重、鞍座分担和重心偏移。实际轴荷与装运条件需单独核算。'),
+    )
+
+
 MODELS = (
+    fixed_flatbed(13.6, 5, '13.6 米裸板货台配五排双胎轮组，用钢卷示例查看货台、绑扎点和悬挂布置。'),
+    fixed_flatbed(13.6, 6, '在 13.6 米货台下布置六根车轴。切换俯视与底盘视角，查看横梁和轮组的位置。'),
+    fixed_flatbed(13.6, 7, '七排轮组布置在 13.6 米平板下方，适合对比同长度不同轴数的货重均摊。'),
+    fixed_flatbed(17, 5, '五线五轴长平板，有效货台长 16.5 米。侧视可见前部连接段与后部轮组之间的空间。'),
+    fixed_flatbed(17, 6, '六轴长平板配 16.5 米有效货台，查看长货台上的铺板分段、边梁和绑扎点。'),
+    fixed_flatbed(17, 7, '从底盘观察七排车轴和悬挂与 16.5 米货台的连接，切换装载示例查看每轴均摊货重。'),
+    fixed_flatbed(17, 8, '八排轮组共 32 条挂车轮胎，货台有效长度 16.5 米。拆解视角可逐排核对轴线。'),
     gantry_crane(1, '标准双梁轨道式龙门吊', '观察大车沿轨道走行、小车沿双梁横移，以及吊具锁箱与起升的配合。'),
     gantry_crane(2, '单悬臂式龙门吊', '跟随集装箱从跨内移到单侧悬臂下方，观察小车越过支腿后的轮压变化。'),
     gantry_crane(3, '双悬臂式龙门吊', '查看吊具在两侧悬臂之间转运箱体，比较主梁两端的支承载荷。'),
@@ -966,7 +1018,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '在中亚铁路口岸数字沙盘中查看龙门吊和正面吊作业，演示公铁及准宽轨换装。查看骨架车、轿运车、普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
+            'description': '对比 13.6 米、17 米平板车的五至八轴布置，在铁路口岸数字沙盘中查看龙门吊与正面吊换装。查看骨架车、轿运车、普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

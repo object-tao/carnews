@@ -287,6 +287,37 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_fixed_flatbed_series_and_load_presets(self):
+        listing = self.client.get(reverse('vehicles-3d'))
+        cases = (
+            ('136', 13.6, 13600, (5, 6, 7)),
+            ('17', 17, 16500, (5, 6, 7, 8)),
+        )
+        for code, label, length, counts in cases:
+            for count in counts:
+                slug = f'flat-{code}-{count}'
+                with self.subTest(slug=slug):
+                    title = f'{label}米平板 {count}线{count}轴'
+                    self.assertContains(listing, f'<h2>{title}</h2>', count=1)
+                    page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                    self.assertContains(page, f'data-flat-mm="{length}"')
+                    self.assertContains(page, f'data-flat-axles="{count}"')
+                    self.assertContains(page, 'data-chassis="/static/vehicles/five-line.js"')
+                    self.assertContains(page, 'data-scene="/static/vehicles/flatbed.js"')
+                    self.assertContains(page, f'<dd>{length / 1000:g} m</dd>')
+                    self.assertContains(page, f'<dd>{count * 4} 条</dd>')
+                    for value in (0, (18, 21, 24, 28)[count - 5], count * 7):
+                        self.assertContains(page, f'data-flat-load="{value}"', count=1)
+                    for key in ('hero', 'side', 'top', 'axles', 'neckDetail', 'deckDetail',
+                                'bogieDetail', 'rampDetail', 'frontDetail', 'treadDetail',
+                                'bottomDetail', 'cargo'):
+                        self.assertContains(page, f'data-view="{key}"', count=1)
+                        self.assertContains(page, f'href="/static/vehicles/{slug}/{key}.webp"')
+                    for key in ('showSpring', 'rampTravel', 'flat-cab', 'flat-weight', 'flat-reset'):
+                        self.assertContains(page, f'id="{key}"', count=1)
+                    self.assertNotContains(page, '合规装载')
+                    self.assertNotContains(page, '免许可')
+
     def test_gantry_cranes_and_intermodal_yards(self):
         listing = self.client.get(reverse('vehicles-3d'))
         self.assertContains(listing, '进入数字沙盘', count=1)
