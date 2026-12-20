@@ -287,6 +287,30 @@ class VehicleCatalogueTests(TestCase):
                 for key, enabled in (('tow', pusher), ('dock', modular), ('track', design == 'spmt')):
                     self.assertContains(page, f'data-view="{key}"', count=int(enabled))
 
+    def test_gantry_cranes_and_intermodal_yards(self):
+        listing = self.client.get(reverse('vehicles-3d'))
+        self.assertContains(listing, '进入数字沙盘', count=1)
+        self.assertIsNotNone(finders.find('vehicles/yard.js'))
+        for number, span in enumerate(('20', '18', '18', '32', '22', '22', '18–32',
+                                       '20', '32', '18', '22', '32'), 1):
+            slug = f'rmg{number:02d}'
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, 'data-scene="/static/vehicles/gantry.js"')
+                self.assertContains(page, 'data-yard="/static/vehicles/yard.js"')
+                self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
+                self.assertContains(page, f'data-gantry="{number}"')
+                self.assertContains(page, f'<dd>{span} m</dd>')
+                self.assertContains(page, 'data-rmg-pick=', count=6 if number == 7 else 0)
+                self.assertContains(page, 'id="rmg-meter', count=4)
+                for key in ('all', 'top', 'follow', 'trolley', 'lock', 'wheels', 'explode', 'glass'):
+                    self.assertContains(page, f'data-view="{key}"', count=1)
+                for key, enabled in (('second', number in (9, 12)), ('hall', number == 5),
+                                     ('truck', number in (10, 12)), ('reach', number == 12),
+                                     ('gauge', number not in (7, 10, 11))):
+                    self.assertContains(page, f'data-view="{key}"', count=int(enabled))
+                self.assertContains(page, '虚拟场站和设备配置')
+
     def test_reach_stackers_and_transfers(self):
         listing = self.client.get(reverse('vehicles-3d'))
         self.assertContains(listing, '查看换装演示', count=3)
@@ -300,6 +324,7 @@ class VehicleCatalogueTests(TestCase):
                 self.assertContains(page, 'data-scene="/static/vehicles/reach.js"')
                 self.assertContains(page, 'data-chassis="/static/vehicles/chassis.js"')
                 self.assertContains(page, f'data-reach="{number}"')
+                self.assertContains(page, 'data-yard="/static/vehicles/yard.js"')
                 self.assertContains(page, f'<dd>{spec}</dd>')
                 self.assertContains(page, 'data-pick=', count=6 if number == 7 else 0)
                 self.assertContains(page, 'data-step=', count=8)

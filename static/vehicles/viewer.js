@@ -174,10 +174,11 @@ async function start() {
       fallback();
       return;
     }
-    const [engine, model, cooling, chassis] = await Promise.all([
+    const [engine, model, cooling, chassis, yard] = await Promise.all([
       import(studio.dataset.engine), import(studio.dataset.scene),
       studio.dataset.cooling ? import(studio.dataset.cooling) : null,
-      studio.dataset.chassis ? import(studio.dataset.chassis) : null
+      studio.dataset.chassis ? import(studio.dataset.chassis) : null,
+      studio.dataset.yard ? import(studio.dataset.yard) : null
     ]);
     canvas.hidden = false;
     // Software rendering is expensive. Keep the geometry, skip animated transitions and shadows.
@@ -185,7 +186,7 @@ async function start() {
     const software = Boolean(debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)));
     still = software || matchMedia('(prefers-reduced-motion: reduce)').matches;
     scene = model.mount(canvas, {
-      engine, software, still, cooling, chassis,
+      engine, software, still, cooling, chassis, yard,
       selectView: name => setView(views.find(link => link.dataset.view === name))
     });
     scene.onChange(() => drawFor());

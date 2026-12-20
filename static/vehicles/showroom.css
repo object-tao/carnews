@@ -237,10 +237,17 @@ body:has(.vr-cover){overflow:hidden}
 #cx-bars .cx-medium{background:#965715}
 #cx-bars .cx-high{background:#af3431}
 #cx-caption.cx-warning,#cx-delta.cx-warning{color:#b52127}
+.vr-gantry .vr-readings{row-gap:12px;margin:12px 0}
+.vr-gantry .vr-readings span:nth-child(4){border:0}
+.vr-gantry .vr-row button{padding-inline:10px}
+.rmg-options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;font-size:13px}
+#rmg-warning{display:block;text-align:center;font-size:13px;margin:6px 0}
+#rmg-pressure>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:12px;font-variant-numeric:tabular-nums}
+#rmg-pressure meter{width:100%;min-width:0;height:16px}
 .vr-reach .rs-steps{grid-template-columns:repeat(4,1fr)}
-.vr-reach select{display:block;width:100%;min-width:0;min-height:36px;margin:4px 0 8px;padding:4px;border:1px solid #cbd7e3;background:white;color:inherit;font:inherit}
+:is(.vr-reach,.vr-gantry) select{display:block;width:100%;min-width:0;min-height:36px;margin:4px 0 8px;padding:4px;border:1px solid #cbd7e3;background:white;color:inherit;font:inherit}
 .vr-reach .rs-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px}
-.vr-reach button:disabled{opacity:.45;cursor:default}
+:is(.vr-reach,.vr-gantry) button:disabled{opacity:.45;cursor:default}
 #rs-alarm,#rs-bars span{display:block;border-radius:5px;padding:6px;text-align:center;font-size:13px}
 #rs-bars{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0;color:white}
 #rs-plot svg{display:block;width:100%;max-height:160px}
@@ -292,6 +299,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-heading h1{font-size:clamp(22px,6.6vw,30px);text-wrap:balance}
  .vr-heading:has(+ :is(.vr-mega-box,.vr-thermo,.vr-reefer,.vr-steel)) h1{font-size:clamp(18px,7.5vw - 6px,30px)}
  .vr-heading:has(+ [data-stages]) h1{font-size:clamp(16px,7.5vw - 8px,30px)}
+ .vr-heading:has(+ [data-gantry]) h1{font-size:clamp(16px,4.6vw,24px);text-wrap:pretty}
  .vr-heading a,.vr-shell .breadcrumb{font-size:12px}
  .vr-shell .breadcrumb{gap:6px}
  .vr-summary{padding:22px}
@@ -318,7 +326,7 @@ body:has(.vr-cover){overflow:hidden}
  .vr-studio:is([data-body],[data-stages]) .vr-stage{min-height:250px}
 }
 @media(max-width:960px){
- .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle],[data-dolly],[data-splice],[data-curtain-style],[data-carrier],[data-stack],[data-container],[data-reach]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
+ .vr-studio:is([data-deck-mm],[data-tower],[data-blade],[data-nacelle],[data-axle],[data-dolly],[data-splice],[data-curtain-style],[data-carrier],[data-stack],[data-container],[data-reach],[data-gantry]) .vr-stage:not(:fullscreen):not(.vr-cover){min-height:clamp(270px,36svh,335px)}
  .vr-route-info{font-size:12px;bottom:9px;padding:4px 8px}
 }
 @media(max-width:370px){

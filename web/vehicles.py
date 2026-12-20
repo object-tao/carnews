@@ -75,12 +75,13 @@ class Vehicle:
     stack: str = ''
     container: str = ''
     reach: int = 0
+    gantry: int = 0
 
     @property
     def uses_chassis(self):
         return bool(self.stages or self.deck_mm or self.tower or self.blade or self.nacelle
                     or self.axle or self.dolly or self.splice or self.curtain_style or self.carrier
-                    or self.stack or self.container or self.reach)
+                    or self.stack or self.container or self.reach or self.gantry)
 
     @property
     def hard_sided(self):
@@ -644,7 +645,67 @@ def reach_stacker(number, name, summary, *, wheelbase='', mass='', loads=''):
     )
 
 
+def gantry_crane(number, name, summary):
+    slug = f'rmg{number:02d}'
+    tandem = number in (9, 12)
+    first = '六机同屏' if number == 7 else '口岸全景' if number == 12 else '作业全景' if number >= 8 else '总览'
+    views = [
+        ('all', first, summary),
+        ('top', '俯视', '从上方观察走行轨道、主梁和吊具的相对位置。'),
+        ('follow', 'A 机跟随' if tandem else '跟随', '跟随 A 机转运箱，观察后续公路转运与堆场落箱。' if number == 12
+         else '跟随吊具观察锁箱、起升、横移和落箱。'),
+    ]
+    if tandem:
+        views.append(('second', 'B 机跟随', '切换到 B 机，跟随吊具并查看该机的载荷和轮压。'))
+    views.extend((
+        ('trolley', '起升小车', '查看卷筒、钢丝绳和小车沿主梁的横移。'),
+        ('lock', '旋锁特写', '观察锁头与集装箱角件的配合，拖动进度查看旋锁角度。'),
+        ('wheels', '走行轮组', '查看大车支腿下方的走行台车、车轮和轨道。'),
+        ('explode', '结构分解', '分开支腿、主梁、起升小车和吊具，观察各机构的连接。'),
+        ('glass', '设备透视', '透过主梁与支腿查看吊具和箱体的位置。'),
+    ))
+    if number not in (7, 10, 11):
+        views.append(('gauge', '轨距对比', '观察准轨与宽轨的钢轨内缘间距，模型中两者相差 85 mm。'))
+    if number == 5:
+        views.append(('hall', '库房围护', '查看换装库的墙面和屋面，切换围护显隐可观察库内作业。'))
+    if number in (10, 12):
+        views.append(('truck', '骨架车', '跟随公路骨架车，观察车架锁位和集装箱交接。'))
+    if number == 12:
+        views.append(('reach', '正面吊', '在正面吊视角下选择接箱、起升或落箱步骤，查看堆场作业。'))
+
+    configs = (
+        ('20 m', '标准双梁', '跨内换装'), ('18 m', '单侧悬臂', '向外伸出 6 m'),
+        ('18 m', '双侧悬臂', '各伸出 6 m'), ('32 m', '大跨度', '4 条股道'),
+        ('22 m', '室内库', '围护显隐'), ('22 m', '自动化', '传感器布置'),
+        ('18–32 m', '6 款设备', '同屏对比'), ('20 m', '单机换装', '3 节平车'),
+        ('32 m', '双机协同', '6 节平车'), ('18 m', '公铁换装', '骨架车与平车'),
+        ('22 m', '堆场作业', '1–5 层'), ('32 m', '口岸沙盘', '铁路、公路与堆场'),
+    )
+    span, design, feature = configs[number - 1]
+    return Vehicle(
+        slug=slug, name=f'{slug.upper()} {name}', gantry=number, summary=summary,
+        kind='铁路口岸 · 数字沙盘' if number == 12 else '集装箱换装 · 轨道式龙门吊',
+        module='vehicles/gantry.js', controls='vehicles/gantry-controls.html',
+        specs=(('模型跨度', span), ('场景配置', design), ('演示重点', feature),
+               ('可选箱型', '20GP / 40GP / 40HQ'), ('初始箱重', '22 t'), ('示例额定载荷', '41 t')),
+        views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
+        notes=('防摆效果按阻尼响应模拟。轮压按静态支承载荷估算，未考虑动态冲击和风载。',),
+    )
+
+
 MODELS = (
+    gantry_crane(1, '标准双梁轨道式龙门吊', '观察大车沿轨道走行、小车沿双梁横移，以及吊具锁箱与起升的配合。'),
+    gantry_crane(2, '单悬臂式龙门吊', '跟随集装箱从跨内移到单侧悬臂下方，观察小车越过支腿后的轮压变化。'),
+    gantry_crane(3, '双悬臂式龙门吊', '查看吊具在两侧悬臂之间转运箱体，比较主梁两端的支承载荷。'),
+    gantry_crane(4, '大跨度多股道龙门吊', '从俯视角查看四条股道，观察大跨度主梁下的跨线换装。'),
+    gantry_crane(5, '室内铁路换装库', '切换库房围护，观察龙门吊与室内钢结构、准轨和宽轨线路的相对位置。'),
+    gantry_crane(6, '自动化智能龙门吊', '查看自动化机型的传感器布置、起升小车和吊具，比较防摆开关前后的横摆量。'),
+    gantry_crane(7, '龙门吊六机同屏对比', '同屏比较六种龙门吊配置的跨度、悬臂和场地布局，选择单机查看机构与载荷。'),
+    gantry_crane(8, '准轨宽轨集装箱换装', '按三组查看集装箱从 1435 mm 准轨平车换装至 1520 mm 宽轨平车的过程。'),
+    gantry_crane(9, '双龙门吊整列协同换装', '两台龙门吊分区处理六节平车，分别跟随 A 机与 B 机观察整列换装。'),
+    gantry_crane(10, '公路骨架车与铁路换装', '跟随骨架车进场，观察龙门吊将集装箱从公路车架转移到宽轨铁路平车。'),
+    gantry_crane(11, '集装箱堆场多层堆垛', '选择一至五层堆垛目标，比较吊具的起升高度和落箱位置。'),
+    gantry_crane(12, '中亚铁路口岸数字沙盘', '在虚拟口岸查看双机协同、准宽轨换装、骨架车接驳和正面吊堆垛。'),
     reach_stacker(1, '标准重箱正面吊', '查看重箱吊具与箱角的连接，调整臂长和仰角，观察重心与前后桥受力的变化。',
                   wheelbase='6.4 m', mass='70 t', loads='45 / 31 / 16 t'),
     reach_stacker(2, '空箱正面吊', '从 20 尺空箱示例出发，查看轻型设备的吊具伸缩、起升和多层堆垛。',
@@ -905,7 +966,7 @@ def catalogue(request, slug=None):
         template = 'vehicles/list.html'
         context = {
             'models': MODELS, 'title': '3D车型｜中欧卡航与大件运输车辆模型',
-            'description': '对比六款集装箱正面吊，演示公路、公铁及准轨宽轨换装。查看骨架车、轿运车、普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
+            'description': '在中亚铁路口岸数字沙盘中查看龙门吊和正面吊作业，演示公铁及准宽轨换装。查看骨架车、轿运车、普通篷布车、MEGA、大通道和二节子的装载与转弯轨迹。查看中欧卡航车型、拼接板、炮车、轴线车、SPMT 和风电运输车的三维模型。',
             'keywords': '3D车型,卡车三维模型,中欧卡航,大件运输车型,低平板挂车,' + ','.join(v.name for v in MODELS),
             'share_image': absolute(static(MODELS[0].cover)),
             'schema': schema_json({

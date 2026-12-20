@@ -11,6 +11,8 @@
        {% if vehicle.uses_chassis %}data-stages="{{ vehicle.stages }}" data-stroke="{{ vehicle.stroke|stringformat:'g' }}" data-chassis="{% static 'vehicles/chassis.js' %}"{% endif %}
        {% if vehicle.tower %}data-tower="{{ vehicle.tower }}"{% endif %}
        {% if vehicle.blade %}data-blade="{{ vehicle.blade }}"{% endif %}
+       {% if vehicle.gantry or vehicle.reach %}data-yard="{% static 'vehicles/yard.js' %}"{% endif %}
+       {% if vehicle.gantry %}data-gantry="{{ vehicle.gantry }}"{% endif %}
        {% if vehicle.reach %}data-reach="{{ vehicle.reach }}"{% endif %}
        {% if vehicle.container %}data-container="{{ vehicle.container }}"{% endif %}
        {% if vehicle.stack %}data-stack="{{ vehicle.stack }}"{% endif %}
@@ -29,6 +31,7 @@
       {% if vehicle.body %}<svg id="mega-scale" aria-hidden="true"></svg>{% endif %}
       {% if vehicle.uses_chassis %}<svg id="tel-scale" aria-hidden="true"></svg>{% endif %}
       {% if vehicle.blade %}<span class="vr-route-info" id="blade-legend" hidden></span>{% endif %}
+      {% if vehicle.gantry %}<span class="vr-route-info" id="rmg-caption" hidden></span>{% endif %}
       {% if vehicle.reach %}<span class="vr-route-info" id="rs-caption" hidden></span>{% endif %}
       {% if vehicle.container %}<span class="vr-route-info" id="cx-caption" hidden></span>{% endif %}
       {% if vehicle.stack %}<span class="vr-route-info" id="db-caption" hidden></span>{% endif %}
@@ -61,11 +64,11 @@
     </aside>
   </div>
   <section class="vr-data">
-    <h2>车辆信息</h2>
+    <h2>{% if vehicle.gantry %}设备与场景信息{% else %}车辆信息{% endif %}</h2>
     <p>{{ vehicle.kind }}，{{ vehicle.summary }}</p>
     <dl>{% for label,value in vehicle.specs %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
     {% for line in vehicle.notes %}<p class="vr-parameters">{{ line }}</p>{% endfor %}
-    <p class="vr-note">以上参数来自三维示意模型，仅供了解车辆结构。实际尺寸、核载及装载方案需按具体车辆和货物另行核实。</p>
+    <p class="vr-note">{% if vehicle.gantry %}三维示意模型采用虚拟场站和设备配置。演示及预警仅供学习，不能作为现场调度、起重作业或安全校核依据。{% else %}以上参数来自三维示意模型，仅供了解车辆结构。实际尺寸、核载及装载方案需按具体车辆和货物另行核实。{% endif %}</p>
   </section>
 </div>
 {% endblock %}

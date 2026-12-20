@@ -19,7 +19,7 @@
         <h2>{{ v.name }}</h2>
         <p>{{ v.summary }}</p>
         <div class="vr-metrics">{% for label,value in v.specs|slice:':3' %}<span><strong>{{ value }}</strong>{{ label }}</span>{% endfor %}</div>
-        <span class="vr-enter">{% if v.reach == 7 %}六机同屏对比{% elif v.reach >= 8 %}查看换装演示{% elif v.container == "loads" %}四种装载方式对比{% elif v.container == "compare" or v.stack == "compare" or v.carrier == "compare" %}六车同屏对比{% elif v.curtain_style == "compare" %}四车同屏对比{% else %}查看 3D 模型{% endif %} <span aria-hidden="true">→</span></span>
+        <span class="vr-enter">{% if v.gantry == 12 %}进入数字沙盘{% elif v.gantry >= 8 %}查看作业演示{% elif v.gantry == 7 or v.reach == 7 %}六机同屏对比{% elif v.reach >= 8 %}查看换装演示{% elif v.container == "loads" %}四种装载方式对比{% elif v.container == "compare" or v.stack == "compare" or v.carrier == "compare" %}六车同屏对比{% elif v.curtain_style == "compare" %}四车同屏对比{% else %}查看 3D 模型{% endif %} <span aria-hidden="true">→</span></span>
       </div>
     </a></li>
     {% endfor %}

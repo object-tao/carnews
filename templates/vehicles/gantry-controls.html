@@ -1,0 +1,83 @@
+<div data-for="all" class="vr-mega vr-telescope vr-gantry">
+  {% if vehicle.gantry == 7 %}
+  <div class="vr-row"><strong id="rmg-chosen">设备选择</strong><button type="button" id="rmg-all">返回同屏</button></div>
+  <div class="vr-switch vr-pair">
+    <button type="button" data-rmg-pick="0">标准双梁</button>
+    <button type="button" data-rmg-pick="1">单悬臂</button>
+    <button type="button" data-rmg-pick="2">双悬臂</button>
+    <button type="button" data-rmg-pick="3">多股道</button>
+    <button type="button" data-rmg-pick="4">室内库</button>
+    <button type="button" data-rmg-pick="5">自动化</button>
+  </div>
+  {% elif vehicle.gantry == 9 or vehicle.gantry == 12 %}
+  <div class="vr-row"><strong id="rmg-chosen"></strong><span>切换跟随视角可换机</span></div>
+  {% endif %}
+  <div class="vr-readings">
+    <span>跨度<b id="rmg-span"></b></span>
+    <span>吊起箱重<b id="rmg-load"></b></span>
+    <span>旋锁状态<b id="rmg-status"></b></span>
+  </div>
+  <div class="vr-row"><label for="rmg-time" id="rmg-phase">作业进度</label><output id="rmg-percent" for="rmg-time"></output></div>
+  <input id="rmg-time" type="range" min="0" max="1000" value="0">
+  <div class="vr-switch">
+    <button type="button" id="rmg-start">正向播放</button>
+    <button type="button" id="rmg-pause">暂停</button>
+    <button type="button" id="rmg-reverse">反向播放</button>
+  </div>
+  <div id="rmg-steps" class="vr-switch{% if vehicle.gantry == 12 %} vr-pair{% endif %}"></div>
+  <div class="rmg-options">
+    <label>箱型<select id="rmg-kind"><option value="0">20GP</option><option value="1">40GP</option><option value="2">40HQ</option></select></label>
+    <label{% if vehicle.gantry != 11 %} hidden{% endif %}>堆垛目标<select id="rmg-level"><option value="1">第 1 层</option><option value="2">第 2 层</option><option value="3">第 3 层</option><option value="4">第 4 层</option><option value="5">第 5 层</option></select></label>
+    <label>播放速度<select id="rmg-speed"><option value="0.5">0.5 倍</option><option value="1">1 倍</option><option value="2">2 倍</option><option value="4">4 倍</option></select></label>
+  </div>
+  <p class="vr-hint">
+    {% if vehicle.gantry == 12 %}A 机把箱体交给骨架车，正面吊在堆场接箱。B 机同步向宽轨换装。选择 A 机跟随可追踪转运箱。
+    {% elif vehicle.gantry == 9 %}A、B 机各负责三节平车。拖动进度，查看同组两只箱体的同步换装。
+    {% elif vehicle.gantry == 11 %}选择目标层数，观察堆垛时吊具高度的变化。
+    {% else %}可拖动进度或点击步骤定位。手动操控可分别调整大车、小车与吊具。{% endif %}
+  </p>
+  <div class="vr-row"><strong>机构联动</strong><button type="button" id="rmg-reset">恢复默认</button></div>
+  <div class="vr-switch">
+    <button type="button" id="rmg-manual">手动操控</button>
+    <button type="button" id="rmg-anti">防摆</button>
+    <button type="button" id="rmg-labels">场景标注</button>
+    <button type="button" id="rmg-lock">旋锁开合</button>
+    <button type="button" id="rmg-extend">吊具伸缩</button>
+    <button type="button" id="rmg-explode">结构分解</button>
+    <button type="button" id="rmg-glass">设备透视</button>
+    {% if vehicle.gantry == 5 or vehicle.gantry == 7 %}<button type="button" id="rmg-roof">围护显隐</button>{% endif %}
+  </div>
+  <div class="vr-readings">
+    <span>大车位置<b id="rmg-z"></b></span>
+    <span>小车位置<b id="rmg-x"></b></span>
+    <span>吊具高度<b id="rmg-y"></b></span>
+    <span>吊具长度<b id="rmg-breadth"></b></span>
+    <span>横摆<b id="rmg-sway"></b></span>
+    <span>旋锁角度<b id="rmg-spin"></b></span>
+  </div>
+  <div id="rmg-motion" hidden>
+  <div class="vr-row"><label for="rmg-mz">大车相对位移 / m</label><output for="rmg-mz" id="rmg-mzv"></output></div>
+    <input type="range" id="rmg-mz" min="-10" max="10" step="0.1" value="0">
+    <div class="vr-row"><label for="rmg-mx">小车位置 / m</label><output for="rmg-mx" id="rmg-mxv"></output></div>
+    <input type="range" id="rmg-mx" min="-8" max="8" step="0.1" value="0">
+    <div class="vr-row"><label for="rmg-my">起升高度 / m</label><output for="rmg-my" id="rmg-myv"></output></div>
+    <input type="range" id="rmg-my" min="5" max="13" step="0.1" value="7">
+    <div class="vr-row"><label for="rmg-mr">吊具回转 / °</label><output for="rmg-mr" id="rmg-mrv"></output></div>
+    <input type="range" id="rmg-mr" min="-180" max="180" step="1" value="0">
+    <div class="vr-row"><label for="rmg-mw">吊具伸缩 / m</label><output for="rmg-mw" id="rmg-mwv"></output></div>
+    <input type="range" id="rmg-mw" min="6.058" max="12.192" step="0.001" value="12.192">
+  </div>
+  <strong>载荷与轮压估算</strong>
+  <div class="vr-row"><label for="rmg-weight">箱货总重 / t</label><output for="rmg-weight" id="rmg-weightv"></output></div>
+  <input type="range" id="rmg-weight" min="2" max="55" step="1" value="22">
+  <div class="vr-row"><label for="rmg-limit">示例额定载荷 / t</label><output for="rmg-limit" id="rmg-limitv"></output></div>
+  <input type="range" id="rmg-limit" min="20" max="60" step="1" value="41">
+  <strong id="rmg-warning" role="status"></strong>
+  <div id="rmg-pressure">
+    <div><span>左前</span><meter aria-label="左前支承载荷（吨）" id="rmg-meter0" min="0" max="110" value="0"></meter><span id="rmg-load0"></span></div>
+    <div><span>左后</span><meter aria-label="左后支承载荷（吨）" id="rmg-meter1" min="0" max="110" value="0"></meter><span id="rmg-load1"></span></div>
+    <div><span>右前</span><meter aria-label="右前支承载荷（吨）" id="rmg-meter2" min="0" max="110" value="0"></meter><span id="rmg-load2"></span></div>
+    <div><span>右后</span><meter aria-label="右后支承载荷（吨）" id="rmg-meter3" min="0" max="110" value="0"></meter><span id="rmg-load3"></span></div>
+  </div>
+  <p class="vr-hint">按静态力矩估算各角支承载荷，每角由四个车轮均分。未计加减速、风载、轨道不平和结构变形。</p>
+</div>
