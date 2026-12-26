@@ -8,7 +8,7 @@
     <a data-catalogue-return href="{% url 'vehicles-3d' %}">← 车型列表</a>
   </div>
   <div class="vr-studio vr-{{ vehicle.slug }}" data-engine="{% static 'vehicles/studio.js' %}" data-scene="{% static vehicle.module %}"
-       {% if vehicle.flatbed %}data-flat-mm="{{ vehicle.flatbed.length_mm }}" data-flat-axles="{{ vehicle.flatbed.axles }}" data-chassis="{% static 'vehicles/five-line.js' %}"{% endif %}
+       {% if vehicle.flatbed %}data-flat-mm="{{ vehicle.flatbed.length_mm }}" data-flat-axles="{{ vehicle.flatbed.axles }}" data-flat-lines="{{ vehicle.flatbed.lines }}" data-chassis="{% static 'vehicles/five-line.js' %}"{% endif %}
        {% if vehicle.uses_chassis %}data-stages="{{ vehicle.stages }}" data-stroke="{{ vehicle.stroke|stringformat:'g' }}" data-chassis="{% static 'vehicles/chassis.js' %}"{% endif %}
        {% if vehicle.tower %}data-tower="{{ vehicle.tower }}"{% endif %}
        {% if vehicle.blade %}data-blade="{{ vehicle.blade }}"{% endif %}

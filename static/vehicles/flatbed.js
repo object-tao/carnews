@@ -1,5 +1,5 @@
-// Fixed flatbeds from flat-136-{5,6,7} and flat-17-{5,6,7,8}.
-// Each line has one through axle, with a twin wheel pair on each end.
+// A transverse line carries one through axle or two independent short axles.
+// Both layouts use twin tires at each axle end.
 export function mount(canvas, { engine: kit, chassis, software, still, selectView }) {
   const {
     Be,
@@ -26,14 +26,18 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     ramp = document.getElementById('rampTravel'),
     spring = document.getElementById('showSpring');
   const length = Number(host.dataset.flatMm) / 1000,
-    count = Number(host.dataset.flatAxles);
+    count = Number(host.dataset.flatAxles),
+    lineCount = Number(host.dataset.flatLines),
+    paired = count === 2 * lineCount,
+    separate = $('separate');
   const front = 3.4,
     rear = front - length,
     middle = (front + rear) / 2;
   // Preserve axle spacing from the attachments and reference the group to the tail.
-  const pitch = count < 7 ? 1.9 : 1.7,
+  const pitch = lineCount < 7 ? 1.9 : 1.7,
     center = rear + 6.8;
-  const lines = Array.from({ length: count }, (_, i) => center + (i - (count - 1) / 2) * pitch);
+  const lines = Array.from({ length: lineCount }, (_, i) => center + (i - (lineCount - 1) / 2) * pitch);
+  const firstLine = lines[lineCount - 1];
   const { kg, mr, rigDeck, rigNeck, rigRamps, groundPads, hexBolt, marine, gun } = chassis.trailerParts(
     kit,
     lines,
@@ -51,6 +55,7 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     active = 'hero',
     cameraDirty = true;
   const wheels = [],
+    shortAxles = [],
     tractor = kg(),
     shadows = group(),
     bed = group(),
@@ -62,7 +67,7 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     springs = group(),
     cargo = group(bed);
   root.add(tractor);
-  groundPads(shadows, false);
+  groundPads(shadows, false, paired ? 0.8 : undefined);
   const ground = gu({ y: -1.95, radius: length * 0.64 });
   ground.traverse((o) => {
     if (o.name === 'baseMount_ring') o.visible = false;
@@ -108,22 +113,52 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     panel(frame, gun, rear + ((i + 0.5) * length) / beams, -0.725, 0, 0.128, 0.182, 3.16);
   packParts(frame);
 
-  for (const x of lines) {
-    rod(axles, iron, x, -1.526, 0, 0.11, 2.62);
-    for (const s of sides) {
-      for (const offset of [-0.167, 0.167]) {
-        const wheel = mr(x, s * (1.175 + offset));
-        wheels.push(wheel);
+  // Each short axle has its own spring seat, brake drums and four wheels.
+  // Local z is measured from the seat so the inner hubs face the centre gap.
+  function shortAxle(x, z, number) {
+    const shaft = group(axles);
+    shaft.position.set(x, -1.526, z);
+    shaft.userData.mount = z;
+    shaft.userData.number = number;
+    shortAxles.push(shaft);
+    rod(shaft, iron, 0, 0, 0, 0.086, 1.2);
+    panel(shaft, steelBlue, 0, -0.109, 0, 0.31, 0.042, 0.18);
+    panel(shaft, iron, 0, 0.045, 0, 0.26, 0.177, 0.17, 0.025);
+    for (const side of sides) {
+      rod(shaft, shadowSteel, 0, 0, side * 0.14, 0.178, 0.08);
+      rod(shaft, nickel, 0, 0, side * 0.18, 0.148, 0.018);
+      for (const distance of [0.33, 0.605]) {
+        const wheel = mr(x, z + side * distance, distance > 0.5, side);
+        wheel.scale.z = 0.77;
+        wheel.userData.mount = z;
+        wheel.userData.offset = side * distance;
         root.add(wheel);
+        wheels.push(wheel);
       }
-      const z = s * 0.58;
-      rod(axles, shadowSteel, x, -1.526, s * 0.647, 0.132, 0.17);
-      rod(axles, iron, x, -1.526, s * 0.784, 0.193, 0.096);
-      rod(axles, nickel, x, -1.526, s * 0.835, 0.172, 0.021);
-      rod(axles, tar, x, -1.326, s * 0.389, 0.101, 0.178);
-      rod(axles, alloy, x, -1.326, s * 0.475, 0.106, 0.026);
-      linkBar(axles, iron, [x, -1.326, s * 0.451], [x + 0.092, -1.53, s * 0.552], 0.026);
-      panel(axles, iron, x, -1.487, z, 0.259, 0.188, 0.163, 0.027);
+    }
+    packParts(shaft);
+  }
+
+  for (const [i, x] of lines.entries()) {
+    if (!paired) rod(axles, iron, x, -1.526, 0, 0.11, 2.62);
+    for (const s of sides) {
+      const z = s * (paired ? 0.8 : 0.58);
+      if (paired) {
+        shortAxle(x, z, (lineCount - i) * 2 - (s < 0 ? 1 : 0));
+      } else {
+        for (const offset of [-0.167, 0.167]) {
+          const wheel = mr(x, s * (1.175 + offset));
+          wheels.push(wheel);
+          root.add(wheel);
+        }
+        rod(axles, shadowSteel, x, -1.526, s * 0.647, 0.132, 0.17);
+        rod(axles, iron, x, -1.526, s * 0.784, 0.193, 0.096);
+        rod(axles, nickel, x, -1.526, s * 0.835, 0.172, 0.021);
+        rod(axles, tar, x, -1.326, s * 0.389, 0.101, 0.178);
+        rod(axles, alloy, x, -1.326, s * 0.475, 0.106, 0.026);
+        linkBar(axles, iron, [x, -1.326, s * 0.451], [x + 0.092, -1.53, s * 0.552], 0.026);
+        panel(axles, iron, x, -1.487, z, 0.259, 0.188, 0.163, 0.027);
+      }
       for (let layer = 0; layer < 6; layer++) {
         const half = 0.62 - layer * 0.055;
         for (const d of sides) {
@@ -143,16 +178,21 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
       for (const d of sides) {
         panel(springs, marine, x + 0.61 * d, -1.086, z, 0.15, 0.291, 0.202, 0.021);
         rod(springs, nickel, x + 0.61 * d, -1.17, z, 0.052, 0.25);
-        hexBolt(springs, x + 0.61 * d, -1.17, s * 0.731, 0.036);
-        rod(axles, nickel, x + d * 0.094, -1.438, z, 0.016, 0.417, 'y', 10);
-        rod(axles, alloy, x + d * 0.094, -1.65, z, 0.026, 0.046, 'y', 6);
+        hexBolt(springs, x + 0.61 * d, -1.17, z + s * 0.151, 0.036);
+        if (paired) {
+          panel(springs, steelBlue, x + 0.61 * d, -0.994, s * 0.72, 0.25, 0.085, 0.43);
+        }
+        const clamps = paired ? springs : axles;
+        rod(clamps, nickel, x + d * 0.094, -1.438, z, 0.016, 0.417, 'y', 10);
+        rod(clamps, alloy, x + d * 0.094, -1.65, z, 0.026, 0.046, 'y', 6);
       }
-      panel(axles, steelBlue, x, -1.644, z, 0.301, 0.036, 0.189);
-      linkBar(springs, 0xae6723, [x, -1.486, s * 0.425], [x - 0.139, -1.105, s * 0.436], 0.039);
-      linkBar(springs, chrome, [x - 0.139, -1.105, s * 0.436], [x - 0.189, -0.906, s * 0.436], 0.024);
+      if (!paired) panel(axles, steelBlue, x, -1.644, z, 0.301, 0.036, 0.189);
+      const damper = paired ? s * 0.68 : s * 0.425;
+      linkBar(springs, 0xae6723, [x, -1.486, damper], [x - 0.139, -1.105, damper + s * 0.011], 0.039);
+      linkBar(springs, chrome, [x - 0.139, -1.105, damper + s * 0.011], [x - 0.189, -0.906, damper + s * 0.011], 0.024);
     }
   }
-  packParts(axles);
+  if (!paired) packParts(axles);
   packParts(springs);
 
   // Steel coils rest on timber cradles. Weight is a teaching input, not inferred from mesh volume.
@@ -215,7 +255,8 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     $('mass').textContent = load + ' t';
     $('axle').textContent = (load / count).toFixed(1) + ' t';
     $('tire').textContent = (load / wheels.length).toFixed(2) + ' t';
-    $('total').textContent = 22 + load + ' t';
+    if (paired) $('line').textContent = (load / lineCount).toFixed(1) + ' t';
+    else $('total').textContent = 22 + load + ' t';
     for (const el of presets) el.setAttribute('aria-pressed', String(+el.dataset.flatLoad === load));
     invalidate();
   }
@@ -230,10 +271,18 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     invalidate();
   };
   spring.onchange = () => invalidate();
+  if (paired) {
+    separate.oninput = () => invalidate();
+    $('join').onclick = () => {
+      separate.value = '0';
+      invalidate();
+    };
+  }
   $('reset').onclick = () => {
     weight.value = weight.defaultValue;
     cab.value = '0';
     spring.checked = true;
+    if (paired) separate.value = separate.defaultValue;
     ramp.value = '100';
     readings();
     selectView('hero');
@@ -245,12 +294,13 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
       nose = longNose ? 12.8 : 11;
     const fullWidth = nose - rear + 1.35;
     const mid = (rear + nose) / 2;
-    const spread = (count - 1) * pitch;
+    const spread = (lineCount - 1) * pitch;
     const views = {
       hero: [[mid, -0.41, 0], [0.71, 0.39, 1], fullWidth * 0.965, 9.7],
       side: [[mid, -0.36, 0], [0.001, 0.056, 1], fullWidth, 6.3],
       top: [[mid, -0.48, 0], [0, 1, 0.0001], fullWidth, 6.5],
       axles: [[center, -1.35, 0], [0, 1, 0.0001], spread + 2.05, 6.9],
+      pairDetail: [[firstLine, -1.526, 0], [1, 0.54, 0.27], 5.9, 2.6],
       neckDetail: [[4.76, -0.44, 0], [-0.46, 0.47, 1], 6.6, 4.75],
       deckDetail: [[middle, -0.53, 0.1], [-0.43, 0.88, 1], length + 2.9, 9.3],
       bogieDetail: [[tireX, -1.24, 0.46], [0.16, -0.19, 1], 3.6, 2.12],
@@ -284,25 +334,36 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     cameraDirty = false;
   }
   function annotate() {
-    if (active !== 'axles') return;
+    if (active !== 'axles' && active !== 'pairDetail') return;
     const W = canvas.clientWidth,
       H = canvas.clientHeight;
-    const radius = Math.min(14, W / (count * 2.8));
+    const radius = Math.min(14, W / (lineCount * 2.8));
     let out = '';
-    for (const [index, x] of lines.entries()) {
-      const p = vec(x, -1.526, 0).project(camera);
+    function badge(x, z, number) {
+      const p = vec(x, -1.526, z).project(camera);
       const cx = ((1 + p.x) * W) / 2,
         cy = ((1 - p.y) * H) / 2;
-      out +=
-        '<g transform="translate(' +
-        cx +
-        ' ' +
-        cy +
-        ')"><circle r="' +
-        radius +
-        '" stroke="white" stroke-width="1.5" fill="#192e54"/><text y="4" fill="white" text-anchor="middle">' +
-        (count - index) +
-        '</text></g>';
+      const color = z > 0 ? '#b21b32' : '#192e54';
+      let y = cy;
+      if (paired) {
+        // Keep the labels clear of the short shafts even on narrow screens.
+        const single = active === 'pairDetail';
+        const sign = single ? -1 : Math.sign(z);
+        const pixels = (W * camera.zoom) / (camera.right - camera.left);
+        const edge = cy + sign * pixels * (single ? 0.23 : 0.82);
+        y = cy + sign * (pixels * (single ? 0.59 : 0.84) + radius + 7);
+        out += `<line x1="${cx}" y1="${edge}" x2="${cx}" y2="${y}" stroke="${color}" stroke-width="1.4"/>`;
+      }
+      out += `<g transform="translate(${cx} ${y})">
+        <circle r="${radius}" stroke="white" stroke-width="1.5" fill="${color}"/>
+        <text y="4" fill="white" text-anchor="middle">${number}</text></g>`;
+    }
+    if (paired) {
+      for (const shaft of shortAxles) {
+        if (shaft.visible) badge(shaft.position.x, shaft.position.z, shaft.userData.number);
+      }
+    } else {
+      lines.forEach((x, i) => badge(x, 0, lineCount - i));
     }
     svg.innerHTML = out;
   }
@@ -312,6 +373,7 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     svg.replaceChildren();
     $('ramp').hidden = key !== 'rampDetail';
     $('spring').hidden = key !== 'bogieDetail';
+    if (paired) $('pair').hidden = key !== 'pairDetail';
     if (key === 'rampDetail') ramp.value = '0';
     else ramp.value = '100';
     if (key === 'cargo' && +weight.value === 0) {
@@ -326,7 +388,8 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
     view,
     render(dt) {
       if (cameraDirty) fit();
-      const diagram = active === 'axles',
+      const singleLine = active === 'pairDetail',
+        diagram = active === 'axles' || singleLine,
         suspension = active === 'bogieDetail',
         bare = active === 'deckDetail';
       const load = +weight.value;
@@ -337,7 +400,17 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
       });
       bed.visible = !diagram;
       cargo.visible = weightOnDeck;
-      for (const wheel of wheels) wheel.visible = !(suspension && spring.checked && wheel.position.z > 0);
+      springs.visible = !(diagram && paired);
+      const gap = singleLine ? Number(separate.value) / 100 : 0;
+      for (const shaft of shortAxles) {
+        shaft.visible = !singleLine || shaft.position.x === firstLine;
+        shaft.position.z = shaft.userData.mount * (1 + gap);
+      }
+      for (const wheel of wheels) {
+        if (paired) wheel.position.z = wheel.userData.mount * (1 + gap) + wheel.userData.offset;
+        wheel.visible = !(suspension && spring.checked && wheel.position.z > 0) &&
+          (!singleLine || wheel.position.x === firstLine);
+      }
       shadows.visible = camera.position.y > -1.95 && !diagram && !suspension;
       if (!diagram) {
         // Keep all tires on the ground as the springs and deck settle together.
@@ -348,17 +421,17 @@ export function mount(canvas, { engine: kit, chassis, software, still, selectVie
         advance(still || active !== 'rampDetail' ? Infinity : dt);
         if (Math.abs(tail.userData.fold - +ramp.value / 100) > 0.0001) invalidate();
       }
-      $('caption').textContent = diagram
-        ? count + ' 线 · ' + count + ' 轴 · ' + wheels.length + ' 条挂车轮胎'
-        : active === 'rampDetail'
-          ? '爬梯收起 ' + Math.round(100 * tail.userData.fold) + '%'
-          : bare
-            ? '有效长度 ' + length + ' m · 裸板展示'
-            : suspension
-              ? spring.checked
-                ? '近侧轮胎已隐藏'
-                : '双胎与悬挂'
-              : length + ' m · ' + count + ' 轴 · ' + (load ? '示例货重 ' + load + ' t' : '空载');
+      let caption;
+      if (singleLine) caption = '第一线 · 2 根短轴 · 8 条轮胎';
+      else if (diagram) caption = `${lineCount} 线 · ${count} 轴 · ${wheels.length} 条挂车轮胎`;
+      else if (active === 'rampDetail') caption = '爬梯收起 ' + Math.round(100 * tail.userData.fold) + '%';
+      else if (bare) caption = `有效长度 ${length} m · 裸板展示`;
+      else if (suspension) caption = spring.checked ? '近侧轮胎已隐藏' : '双胎与悬挂';
+      else {
+        const layout = paired ? `${lineCount}线${count}轴` : `${count} 轴`;
+        caption = `${length} m · ${layout} · ${load ? '示例货重 ' + load + ' t' : '空载'}`;
+      }
+      $('caption').textContent = caption;
       renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
       annotate();

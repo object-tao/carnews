@@ -50,6 +50,7 @@ class SpliceConfig:
 @dataclass(frozen=True)
 class Flatbed:
     length_mm: int
+    lines: int
     axles: int
     loaded: int
     half: int
@@ -704,20 +705,28 @@ def gantry_crane(number, name, summary):
     )
 
 
-def fixed_flatbed(length, axles, summary):
+def fixed_flatbed(length, lines, summary, *, paired=False):
     long_deck = length == 17
     length_mm = 16500 if long_deck else 13600
-    # Example presets from the corresponding flat-*.html file, in tonnes.
-    loaded, half = {5: (35, 18), 6: (42, 21), 7: (49, 24), 8: (56, 28)}[axles]
-    config = Flatbed(length_mm, axles, loaded, half, 112 if axles == 8 else 100)
-    slug = f'flat-{"17" if long_deck else "136"}-{axles}'
+    axles = lines * (2 if paired else 1)
+    # Compare paired layouts at the same sample weight. Keep the supplied
+    # presets for the existing through-axle models. Neither is a rating.
+    loaded, half = (24, 12) if paired else {5: (35, 18), 6: (42, 21), 7: (49, 24), 8: (56, 28)}[lines]
+    config = Flatbed(length_mm, lines, axles, loaded, half, 112 if axles == 8 else 100)
+    slug = f'flat-{"17" if long_deck else "136"}-{lines}' + (f'-{axles}' if paired else '')
     effective = f'{length_mm / 1000:g}'
     tires = axles * 4
+    layout = ('每排左右各有一根短轴，两个编号为一组。' if paired else '每排一根车轴。')
     views = (
         ('hero', '整车', f'查看 6×4 牵引车与{length}米平板挂车的连接，切换装载、半载或空载示例。'),
-        ('side', '正侧', f'沿车身观察 {effective} 米有效货台和挂车下方的 {axles} 排轮组。'),
+        ('side', '正侧', f'沿车身观察 {effective} 米有效货台和挂车下方的 {lines} 排轮组。'
+         + ('从侧面看，左右短轴重叠。切换到“数线数轴”可看清两侧。' if paired else '')),
         ('top', '俯视', '从上方观察木铺板、两侧绑扎点和钢卷的相对位置。'),
-        ('axles', '数线数轴', f'从车头往车尾数，挂车共 {axles} 排，每排一根车轴。每轴左右各两条轮胎，合计 {tires} 条。'),
+        ('axles', '数线数轴', f'从车头往车尾数，挂车共 {lines} 排，{layout}每轴两端各有两条轮胎，合计 {tires} 条。'),
+    )
+    if paired:
+        views += (('pairDetail', '一线双轴', '单独查看第一排。拖动滑块分开左右轮组，每侧一根短轴，轴的两端各装双胎。'),)
+    views += (
         ('neckDetail', '牵引连接', '观察挂车前部车架、牵引销与牵引车鞍座的连接。'),
         ('deckDetail', '裸板货台', '移开货物，查看木铺板、边梁、插桩孔和绑扎环。'),
         ('bogieDetail', '悬挂', '隐藏近侧轮胎，观察挂车车轴与悬挂、纵梁之间的连接。'),
@@ -728,18 +737,24 @@ def fixed_flatbed(length, axles, summary):
         ('cargo', '钢卷装载', '观察钢卷、垫木和绑带。切换载荷查看每轴、每胎的均摊货重。'),
     )
     return Vehicle(
-        slug=slug, name=f'{length}米平板 {axles}线{axles}轴', kind='普通平板车 · 固定货台',
+        slug=slug, name=f'{length}米平板 {lines}线{axles}轴',
+        kind='普通平板车 · 一线双轴' if paired else '普通平板车 · 固定货台',
         summary=summary, flatbed=config, module='vehicles/flatbed.js', controls='vehicles/flatbed-controls.html',
         specs=(('有效长度', f'{effective} m'), ('挂车车轴', f'{axles} 轴'), ('挂车轮胎', f'{tires} 条'),
-               ('挂车轴线', f'{axles} 线'), ('牵引车', '6×4'), ('装载示例', f'{loaded} t')),
+               ('挂车轴线', f'{lines} 线'), ('牵引车', '6×4'), ('装载示例', f'{loaded} t')),
         views=tuple((key, label, caption, f'vehicles/{slug}/{key}.webp') for key, label, caption in views),
         notes=(('“17米”是车型名称，所附车型资料标注的货台有效长度为 16.5 米。' if long_deck
                 else '货台有效长度为 13.6 米。') + '轴数和轮胎数仅统计挂车。',
+               *((f'每线两根短轴，{lines} 线共 {axles} 轴。按每轴 4 条轮胎绘制，挂车共 {tires} 条轮胎。'
+                  '三款双轴平板均用 24 吨货物演示，便于在相同货重下比较。',) if paired else ()),
                '载荷示例仅将货重按挂车轴数和轮胎数均摊，未计自重、鞍座分担和重心偏移。实际轴荷与装运条件需单独核算。'),
     )
 
 
 MODELS = (
+    fixed_flatbed(13.6, 5, '五排轮组，每排左右各一根短轴，共 40 条挂车轮胎。切换俯视图可辨认五线十轴的横向布局。', paired=True),
+    fixed_flatbed(13.6, 6, '六线十二轴平板，六排轮组共 48 条挂车轮胎。展开第一排轮组，查看两根短轴与两端双胎的连接。', paired=True),
+    fixed_flatbed(13.6, 7, '七排轮组共十四根短轴、56 条挂车轮胎。对照正侧与底盘视角，查看两侧悬挂和货台纵梁的相对位置。', paired=True),
     fixed_flatbed(13.6, 5, '13.6 米裸板货台配五排双胎轮组，用钢卷示例查看货台、绑扎点和悬挂布置。'),
     fixed_flatbed(13.6, 6, '在 13.6 米货台下布置六根车轴。切换俯视与底盘视角，查看横梁和轮组的位置。'),
     fixed_flatbed(13.6, 7, '七排轮组布置在 13.6 米平板下方，适合对比同长度不同轴数的货重均摊。'),

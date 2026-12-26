@@ -318,6 +318,42 @@ class VehicleCatalogueTests(TestCase):
                     self.assertNotContains(page, '合规装载')
                     self.assertNotContains(page, '免许可')
 
+    def test_paired_flatbeds_have_independent_lines_axles_and_controls(self):
+        listing = self.client.get(reverse('vehicle-3d', args=['flatbed']))
+        facets = {key: options for key, _, options in listing.context['extra']}
+        self.assertEqual(set(facets['layout']), {'一线单轴', '一线双轴'})
+        for lines in (5, 6, 7):
+            axles = lines * 2
+            with self.subTest(lines=lines):
+                slug = f'flat-136-{lines}-{axles}'
+                title = f'13.6米平板 {lines}线{axles}轴'
+                self.assertContains(listing, f'<h2>{title}</h2>', count=1)
+                self.assertIn(f'{lines}线', facets['lines'])
+                self.assertIn(f'{axles}轴', facets['axles'])
+                row = next(r for r in listing.context['rows'] if r['vehicle'].slug == slug)
+                tags = row['filters']['tags']
+                self.assertEqual(tags['lines'], [f'{lines}线'])
+                self.assertEqual(tags['axles'], [f'{axles}轴'])
+                self.assertEqual(tags['layout'], ['一线双轴'])
+                page = self.client.get(reverse('vehicle-3d', args=[slug]))
+                self.assertContains(page, f'<h1>{title}</h1>')
+                self.assertContains(page, f'data-flat-lines="{lines}"')
+                self.assertContains(page, f'data-flat-axles="{axles}"')
+                self.assertContains(page, 'data-flat-mm="13600"')
+                self.assertContains(page, f'<dd>{axles * 4} 条</dd>')
+                self.assertContains(page, 'data-view="', count=13)
+                self.assertContains(page, 'data-view="pairDetail"', count=1)
+                self.assertContains(page, 'id="flat-separate"', count=1)
+                self.assertContains(page, 'id="flat-line"', count=1)
+                self.assertNotContains(page, 'id="flat-total"')
+                self.assertNotContains(page, '自重按示例')
+                for preset in (24, 12, 0):
+                    self.assertContains(page, f'data-flat-load="{preset}"', count=1)
+                standard = self.client.get(reverse('vehicle-3d', args=[f'flat-136-{lines}']))
+                self.assertNotContains(standard, 'pairDetail')
+                self.assertNotContains(standard, 'id="flat-separate"')
+                self.assertContains(standard, 'id="flat-total"')
+
     def test_gantry_cranes_and_intermodal_yards(self):
         listing = self.client.get(reverse('vehicles-3d'))
         self.assertContains(listing, '进入数字沙盘', count=1)

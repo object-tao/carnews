@@ -1,9 +1,15 @@
 <div data-for="all" class="vr-mega vr-telescope vr-flatbed">
   <div class="vr-readings">
     <span>有效长度<b id="flat-length"></b></span>
-    <span>挂车车轴<b>{{ vehicle.flatbed.axles }} 轴</b></span>
+    <span>挂车轴组<b>{{ vehicle.flatbed.lines }}线{{ vehicle.flatbed.axles }}轴</b></span>
     <span>挂车轮胎<b id="flat-tires"></b></span>
   </div>
+  {% if vehicle.flatbed.lines != vehicle.flatbed.axles %}
+  <div id="flat-pair" hidden>
+    <div class="vr-row"><label for="flat-separate">分开左右轮组</label><button type="button" id="flat-join">合拢</button></div>
+    <input id="flat-separate" type="range" min="0" max="100" value="65" aria-label="左右轮组分解程度">
+  </div>
+  {% endif %}
   <div id="flat-ramp" hidden>
     <label for="rampTravel">液压爬梯</label>
     <div class="vr-ramp">
@@ -13,7 +19,7 @@
     </div>
   </div>
   <label id="flat-spring" hidden><input type="checkbox" id="showSpring" checked> 隐藏近侧轮胎，查看悬挂</label>
-  <div class="vr-row"><label for="flat-weight">货物重量</label><output id="flat-mass" for="flat-weight"></output></div>
+  <div class="vr-row"><label for="flat-weight">示例货重</label><output id="flat-mass" for="flat-weight"></output></div>
   <input id="flat-weight" type="range" min="0" max="{{ vehicle.flatbed.maximum }}" step="1" value="{{ vehicle.flatbed.loaded }}">
   <div class="vr-switch">
     <button type="button" data-flat-load="{{ vehicle.flatbed.loaded }}">装载 {{ vehicle.flatbed.loaded }} t</button>
@@ -21,11 +27,12 @@
     <button type="button" data-flat-load="0">空载</button>
   </div>
   <div class="vr-readings">
+    {% if vehicle.flatbed.lines != vehicle.flatbed.axles %}<span>每线均摊<b id="flat-line"></b></span>{% endif %}
     <span>每轴均摊<b id="flat-axle"></b></span>
     <span>每胎均摊<b id="flat-tire"></b></span>
-    <span>挂车含货<b id="flat-total"></b></span>
+    {% if vehicle.flatbed.lines == vehicle.flatbed.axles %}<span>挂车含货<b id="flat-total"></b></span>{% endif %}
   </div>
-  <p class="vr-hint">挂车自重按示例取 22 吨。均摊值仅分配货重，未计自重和牵引车分担，不能用于判定实际轴荷或许可要求。</p>
+  <p class="vr-hint">{% if vehicle.flatbed.lines == vehicle.flatbed.axles %}挂车自重按示例取 22 吨。{% else %}滑块仅用于货重演示。{% endif %}均摊值仅分配货重，未计自重和牵引车分担，不能用于判定实际轴荷或许可要求。</p>
   <div class="vr-row"><label for="flat-cab">驾驶室样式</label><button type="button" id="flat-reset">恢复默认</button></div>
   <select id="flat-cab">
     <option value="0">标准车头</option><option value="1">平头</option>

@@ -36,6 +36,7 @@
       .replace(/(\d)\s+(?=[线轴层尺])/g, '$1')
       .replace(/(\d)轴线/g, '$1线')
       .replace(/(rmg|rs|cx|jy|db|ax|dt|pj|dp)\s*[- ]?\s*(?=\d)/g, '$1')
+      .replace(/1线(?:两|2)轴/g, '1线双轴')
       .replace(/风叶/g, '叶片')
       .replace(/蓬布/g, '篷布')
       .replace(/厢式|箱式/g, '厢式')

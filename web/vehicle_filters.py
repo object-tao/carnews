@@ -24,7 +24,7 @@ SECTIONS = (
             '大通道,二节子,MEGA侧帘车,厢式车,冷藏车,保温车'),
     Section('flatbed', '普通平板', '普通平板车',
             '比较固定货台和伸缩平板的长度、轮组与装载方式。17米是车型名称，该系列示例的有效货台长度为16.5米。',
-            '13.6米平板,17米平板,伸缩平板,挂车轴数,钢卷装载'),
+            '13.6米平板,17米平板,伸缩平板,挂车轴数,一线双轴,五线十轴,六线十二轴,七线十四轴,钢卷装载'),
     Section('heavy-haul', '大件运输', '大件运输车辆',
             '查看低平板、超低板、轴线车、炮车和拼接板的结构。轴线按模型初始布局标注，轴线数和车轴数分别统计。',
             '大件运输,低平板,超低板,轴线车,炮车,拼接板,SPMT'),
@@ -49,7 +49,7 @@ CARGO = ('普通货物', '工程机械', '钢卷钢材', '超长管材', '变压
          '风电叶片', '风电塔筒', '风电机舱', '商品汽车', '半挂车', '集装箱', '冷链货物')
 PARAMETERS = {
     'height': '货厢内高', 'volume': '货厢容积', 'access': '装卸方式',
-    'axles': '挂车轴数', 'deck': '货台结构', 'lines': '初始轴线', 'feature': '结构特点',
+    'axles': '挂车轴数', 'lines': '初始轴线', 'layout': '车轴布置', 'deck': '货台结构', 'feature': '结构特点',
     'support': '运输结构', 'layers': '装载层数', 'size': '集装箱尺寸', 'operation': '作业场景',
 }
 
@@ -145,7 +145,9 @@ def vehicle_tags(v, section, specs):
         return road_tags(v, specs)
     if section == 'flatbed':
         if v.flatbed:
-            return {'style': [v.name.split()[0]], 'deck': ['固定货台'], 'cargo': ['钢卷钢材', '工程机械']}
+            return {'style': [v.name.split()[0]], 'deck': ['固定货台'], 'cargo': ['钢卷钢材', '工程机械'],
+                    'lines': [f'{v.flatbed.lines}线'],
+                    'layout': ['一线单轴' if v.flatbed.lines == v.flatbed.axles else '一线双轴']}
         return {'style': ['伸缩平板'], 'deck': ['伸缩货台'], 'cargo': ['超长管材', '钢卷钢材', '工业设备']}
     if section == 'heavy-haul':
         return heavy_tags(v, specs)
@@ -255,6 +257,8 @@ def facets(rows, section, params):
         for key, label in PARAMETERS.items():
             options = values(key)
             if options:
+                if section.slug == 'flatbed' and key == 'lines':
+                    label = '挂车轴线'
                 extra.append((key, label, options))
     # Retain valid cross-section filters even when this combination has no results.
     for key, label, choices in (('cargo', '按货物找车', CARGO), ('view', '展示类型', MODES)):
