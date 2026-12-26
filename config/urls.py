@@ -3,6 +3,7 @@ from django.urls import path, re_path, include
 from searchops.platforms import verify
 from django.contrib.sitemaps.views import sitemap
 from web import views, vehicles
+from oversize import views as rule_views
 from web.sitemaps import Pages, Topics, Routes, Articles, FreightRates
 from cgr import views as cgr_views
 from faq import views as faq_views
@@ -15,6 +16,9 @@ urlpatterns = [
     path('resources/3d/', vehicles.catalogue, name='vehicles-3d'),
     path('resources/3d/<slug:slug>/', vehicles.catalogue, name='vehicle-3d'),
     path('resources/type/<slug:topic>/', views.articles, {'kind':'resources'}, name='resource-topic'),
+    path('routes/oversize-rules/', rule_views.index, name='oversize-index'),
+    path('routes/oversize-rules/<slug:slug>/', rule_views.country, name='oversize-country'),
+    path('oversize-preview/<int:pk>/', rule_views.preview, name='oversize-preview'),
     path('llms.txt',views.llms,name='llms'),
     path('news/border-updates/europe/', europe_views.dashboard, name='europe-border-updates'),
     path('europe-border-reports/<int:pk>/preview/', europe_views.preview, name='europe-border-preview'),

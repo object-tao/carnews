@@ -1,0 +1,4 @@
+<div class="rule-meta">
+  <span class="basis-{{ r.basis }}">{{ r.label }}</span>
+  {% if r.ref %}<a href="#source-{{ r.ref }}">[{{ r.ref }}] {{ r.clause|default:"查阅来源" }}</a>{% endif %}
+</div>

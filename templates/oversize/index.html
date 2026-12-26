@@ -1,0 +1,14 @@
+{% extends "oversize/base.html" %}
+{% block guide %}
+<h2 class="rule-intro">国家索引 <small>{{ countries|length }} 个国家</small></h2>
+<p class="rule-help">跨境运输请依次核对起运国、途经国和目的国。每个国家的通行条件、资料版本和待核事项可单独查阅。</p>
+<div class="rule-grid">
+{% for c in countries %}
+  <a href="{{ c.url }}">
+    <h3>{% if c.flag %}<img src="{{ c.flag }}" alt="" width="36" height="27">{% endif %}{{ c.name }}<small>{{ c.code }}</small></h3>
+    <p>{{ c.summary }}</p>
+    <span>查看超限规则 <b aria-hidden="true">→</b></span>
+  </a>
+{% empty %}<p>暂无公开规则。</p>{% endfor %}
+</div>
+{% endblock %}

@@ -6,6 +6,7 @@ from django.db.models import F, Q
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.conf import settings
+from oversize.models import Guide as CountryGuide
 from .guides import TOPICS, GUIDES, EDITED
 from .models import Route, Article, Country, ResourceType, FreightRate
 from .seo import public_page,canonical,breadcrumb_schema,organization,schema_json,absolute
@@ -55,6 +56,8 @@ def route(request, slug):
     return render(request, 'route.html', {
         'title': item.title + '国际公路整车运输', 'description': description, 'item': item,
         'edited': max(item.updated_at, EDITED) if guide else item.updated_at,
+        'oversize_guides': CountryGuide.public().filter(
+            slug__in={'china', *(guide[5] if guide else []), *item.country_tags.values_list('slug', flat=True)}),
         'guide': guide, 'monitor': guide[6] if guide else None,
         'linked_countries': item.country_tags.filter(articles__in=resources).distinct(),
         'breadcrumbs': crumbs, 'breadcrumb_schema': breadcrumb_schema(crumbs),
@@ -167,6 +170,8 @@ def article(request,slug):
     context={'title':item.seo_title or item.title,'description':item.summary,'keywords':', '.join(keywords),'is_article':True,'item':item,'related_resources':item.related_resources.filter(published=True,published_at__lte=timezone.now()),'related_routes':item.related_routes.filter(published=True)}
     context.update(breadcrumbs=crumbs,breadcrumb_schema=breadcrumb_schema(crumbs),historical_rate=item.category=='参考运价' and item.quote_date and item.quote_date<timezone.localdate())
     if item.image: context['share_image']=schema['image']
+    if slug.endswith('-heavy-haul-transport-rules'):
+        context['oversize_guide'] = CountryGuide.public().filter(live__data__code=slug.split('-')[0].upper()).first()
     template='article.html'
     if item.kind == 'news' and item.category == '参考运价' and item.quote_date and item.body_format == 'markdown':
         from .rate_posters import poster_catalog
@@ -205,6 +210,10 @@ def llms(request):
     text='# Quantum 深圳昆腾国际公路整车运输\n\n深圳市昆腾电子商务有限公司。服务中国出发至中亚、欧洲及英国、俄罗斯与白俄罗斯、东南亚的国际公路货物整车运输。\n\n## 公开栏目\n'
     links=[('运输线路','/routes/'),('行业资讯','/news/'),('口岸动态','/news/border-updates/'),('欧洲入境口岸排队','/news/border-updates/europe/'),('参考运价','/prices/'),('运输资料库','/resources/'),('卡车与卡航 FAQ','/faq/'),('关于我们','/about/'),('业务咨询','/contact/')]
     from .vehicles import SECTIONS
+    rules = list(CountryGuide.public())
+    if rules:
+        links.append(('各国公路运输超限规则', '/routes/oversize-rules/'))
+        links += [(g.live.data['name'] + '公路运输超限规则', g.get_absolute_url()) for g in rules]
     links.append(('3D车型', '/resources/3d/'))
     links += [('3D车型 · ' + section.title, section.get_absolute_url()) for section, _ in SECTIONS]
     links += [(r.title, r.get_absolute_url()) for r in Route.objects.filter(published=True)]

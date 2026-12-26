@@ -1,0 +1,86 @@
+{% extends "oversize/base.html" %}
+{% block guide %}
+<div class="rule-layout">
+  <aside>
+    <nav class="rule-toc" aria-label="页内目录">
+      <details open id="rule-menu">
+        <summary>本页目录 <span></span></summary>
+        <div class="rule-links">
+          <a href="#overview">规则速览</a>
+          {% for c in chapters %}
+            <div><a href="#{{ c.key }}">{{ c.title }}</a>
+              {% if c.rows|length > 1 %}<details><summary aria-label="展开{{ c.title }}子目录"></summary>
+                {% for r in c.rows %}<a href="#rule-{{ r.id }}">{{ r.heading }}</a>{% endfor %}</details>{% endif %}
+            </div>
+          {% endfor %}
+          <a href="#sources">法规与资料来源</a>
+          <a href="#related">相关资料与线路</a>
+          <a href="#changes">更新记录</a>
+        </div>
+      </details>
+      <a class="rule-top" href="#rules-top">返回顶部 ↑</a>
+    </nav>
+  </aside>
+  <article>
+    <section id="overview">
+      <h2>规则速览</h2>
+      <p>{{ data.summary }}</p>
+      {% if partial or history %}<div class="rule-alert">
+        {% if partial %}部分限值待核实。未列明的数值不代表没有限制。{% endif %}
+        {% if history %}标有“历史版本”的条目仅供研究，需另核现行文件。{% endif %}
+      </div>{% endif %}
+      <div class="rule-metrics">
+        {% for key,label,value,caption in metrics %}<a href="#{{ key }}"><span>{{ label }}</span>
+          <strong>{{ value }}</strong><small>{{ caption }}</small></a>{% endfor %}
+      </div>
+      <p class="rule-help">车货总重包含车辆自重。出车前请核对法规有效版本、实车参数、沿途桥隧及许可文件，以下资料不作为放行凭证。</p>
+      <a class="rule-ref" href="#sources">查看资料来源 ↓</a>
+    </section>
+    {% for c in chapters %}
+    <section id="{{ c.key }}">
+      <h2>{{ c.title }}<button type="button" class="rule-copy" hidden data-copy="{{ c.key }}" aria-label="复制{{ c.title }}链接">复制链接</button></h2>
+      {% if c.key == 'height' or c.key == 'length' or c.key == 'width' or c.key == 'weight' or c.key == 'axle' %}
+      <table aria-label="{{ data.name }}{{ c.title }}">
+        <thead><tr><th scope="col">车型或情形</th><th scope="col">数值</th><th scope="col">适用条件与依据</th></tr></thead>
+        <tbody>{% for r in c.rows %}<tr id="rule-{{ r.id }}">
+          <th scope="row">{{ r.heading }}</th>
+          <td>{% if r.value %}{{ r.value }} {{ r.unit }}{% elif r.basis == 'pending' %}待核实{% else %}见条件{% endif %}</td>
+          <td>{{ r.detail }}{% include "oversize/ref.html" %}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+      {% else %}
+      {% for r in c.rows %}<div class="rule-text" id="rule-{{ r.id }}">
+        <h3>{{ r.heading }}</h3><p>{{ r.detail|linebreaksbr }}</p>{% include "oversize/ref.html" %}
+      </div>{% endfor %}
+      {% endif %}
+    </section>
+    {% endfor %}
+    <section id="sources">
+      <h2>法规与资料来源<button class="rule-copy" type="button" hidden data-copy="sources" aria-label="复制资料来源链接">复制链接</button></h2>
+      {% for s in data.sources %}<div class="rule-text" id="source-{{ s.number }}">
+        <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">[{{ s.number }}] {{ s.name }} ↗</a>
+        <p>{{ s.edition }}</p>
+        <small>{% if s.effective %}生效 {{ s.effective }} · {% endif %}核对 {{ s.checked }}</small>
+      </div>{% empty %}<p>暂无可核实的公开文件。</p>{% endfor %}
+    </section>
+    <section id="related">
+      <h2>相关资料与线路</h2>
+      {% if research %}<p><a href="{{ research.get_absolute_url }}">{{ research.title }} →</a></p>{% endif %}
+      <div class="rule-more">
+        {% for route in routes %}<a href="{{ route.get_absolute_url }}">{{ route.title }}</a>{% endfor %}
+        <a href="{% url 'vehicles-3d' %}">3D车型</a>
+        <a href="/resources/?type=heavy-cargo">大件知识</a>
+        <a href="/resources/?type=ports">口岸介绍</a><a href="/resources/?type=bridges">桥梁介绍</a>
+        <a href="/faq/">运输问答</a>
+      </div>
+      {% for q in questions %}<p><a href="{{ q.get_absolute_url }}">{{ q.question }} →</a></p>{% endfor %}
+    </section>
+    <section id="changes">
+      <h2>更新记录</h2>
+      {% for stamp,note in updates %}<p><time>{{ stamp|date:"Y-m-d" }}</time>　{{ note }}</p>{% endfor %}
+      <a class="rule-ref" href="#rules-top">回到国家筛选 ↑</a>
+    </section>
+    <span role="status" class="rule-status"></span>
+  </article>
+</div>
+{% endblock %}

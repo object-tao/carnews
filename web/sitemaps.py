@@ -1,6 +1,7 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 from .models import Route
+from oversize.models import Guide
 from .vehicles import MODELS, SECTIONS
 from django.db.models import Max,Q
 from .views import public_articles, public_rates, public_topics
@@ -15,10 +16,15 @@ class Pages(Sitemap):
         if public_rates().exists() or public_articles().filter(kind='news',category='参考运价').exists(): pages.append('prices')
         if public_articles().filter(Q(cgr_report__run__status='success')|Q(horgos_report__run__status='success')|Q(europe_report__isnull=False)).exists(): pages.append('border-updates')
         if Observation.objects.filter(checkpoint__enabled=True).exists(): pages.append('europe-border-updates')
+        rules = list(Guide.public())
+        if rules:
+            pages.extend(['oversize-index', *rules])
         return pages
     def location(self,item):
         return reverse(item) if isinstance(item, str) else item.get_absolute_url()
     def lastmod(self,item):
+        if isinstance(item, Guide): return item.live.created
+        if item=='oversize-index': return Guide.public().aggregate(value=Max('live__created'))['value']
         if item=='routes': return Route.objects.filter(published=True).aggregate(value=Max('updated_at'))['value']
         if item in ['news','resources']: return public_articles().filter(kind=item).aggregate(value=Max('updated_at'))['value']
         if item == 'prices':

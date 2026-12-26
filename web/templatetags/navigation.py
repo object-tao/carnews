@@ -31,6 +31,8 @@ def selection(context):
     request = context['request']
     page = request.resolver_match.url_name if request.resolver_match else None
     item = context.get('item')
+    if page in ('oversize-index', 'oversize-country', 'oversize-preview'):
+        return 'routes', 'oversize'
     if page in ('routes', 'route'):
         return 'routes', context.get('region') or getattr(item, 'region', 'all')
     if page in ('vehicles-3d', 'vehicle-3d'):
@@ -72,6 +74,7 @@ def main_nav(context):
         ('routes', '运输线路', routes, [
             ('all', '全部区域', routes),
             *((key, label, f'{routes}?region={key}') for key, label in Route.REGIONS),
+            ('oversize', '超限规则', reverse('oversize-index')),
         ]),
         ('about', '关于我们', reverse('about'), []),
         ('news', '行业资讯', news, [

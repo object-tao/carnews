@@ -18,6 +18,7 @@
       <h2>如何看口岸信息</h2><p>{{ guide.4 }}</p>
       {% if monitor %}<p><a href="{% url monitor %}">查阅对应口岸{% if monitor == 'resources' %}资料{% else %}动态{% endif %} →</a></p>{% endif %}
     {% endif %}
+    {% if oversize_guides %}<h2>沿线国家超限规则</h2><div class="country-tags">{% for g in oversize_guides %}<a href="{{ g.get_absolute_url }}">{{ g.live.data.name }}超限规则</a>{% endfor %}</div>{% endif %}
     <h2>承运范围与报价条件</h2>{{ item.body|linebreaks }}
     {% if related_resources %}
     <details class="route-reading"><summary>关联口岸、车型与运输资料（{{ related_resources|length }} 篇）</summary>

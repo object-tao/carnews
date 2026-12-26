@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load static %}
+{% block styles %}<link rel="stylesheet" href="{% static 'oversize.css' %}">{% endblock %}
+{% block content %}
+<div class="rules" id="rules-top">
+  {% if preview %}<div class="rule-draft">后台草稿预览 · 保存后请在国家规则列表单独发布</div>{% endif %}
+  <header class="rule-hero">
+    <div class="rule-shell">
+      {% include "breadcrumbs.html" %}
+      <h1>{% if data %}{{ data.name }}公路运输超限规则{% else %}各国公路运输超限规则{% endif %}</h1>
+      {% if data %}<p>{{ data.english }} <span> / </span> 资料核对日期 {{ data.reviewed }}</p>
+      {% else %}<p>按国家查阅车货尺寸、总重、轴荷及大件运输许可要求</p>{% endif %}
+    </div>
+  </header>
+  <div class="rule-shell">
+    <nav class="rule-switch" aria-label="按国家筛选">
+      <a href="{% url 'oversize-index' %}" {% if not guide %}aria-current="page"{% endif %}>全部国家</a>
+      {% for c in countries %}<a href="{{ c.url }}" {% if guide.slug == c.slug %}aria-current="page"{% endif %}>{% if c.flag %}<img alt="" width="21" height="16" src="{{ c.flag }}">{% endif %}{{ c.name }}</a>{% endfor %}
+    </nav>
+    {% block guide %}{% endblock %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if not preview %}<script type="application/ld+json">{{ schema|safe }}</script>
+{% if faq_schema %}<script type="application/ld+json">{{ faq_schema|safe }}</script>{% endif %}{% endif %}
+{% if guide %}<script defer src="{% static 'oversize.js' %}"></script>{% endif %}
+{% endblock %}
