@@ -1,0 +1,37 @@
+<div class="mg-example" data-clearance="{{ height }}">
+  <strong>{{ model }}</strong><span>内高 {{ height }} cm</span>
+  <svg viewBox="0 0 302 372" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="mg-pallet-{{ height }}">
+        <path fill="#a9733e" d="M0-12h9v9H0zm35 0h10v9H35zm36 0h9v9h-9z"/>
+        <path fill="#d59b5c" d="M0-14h80v3H0zm0 11h80v3H0z"/>
+        <g class="mg-box" transform="scale(1 1)">
+          <rect x="2" y="-141" width="76" height="127" fill="#adc7df" stroke="#6384a7" stroke-width="1.5" rx="3"/>
+          <path fill="#8aaaca" d="M3-80h74v65H3z"/>
+          <path d="M2-79h76M2-46h76M2-111h76" stroke="#6384a7" stroke-width="1.5"/>
+          <path stroke="#36577e" stroke-width="3" d="M15-142v128m50-128v128"/>
+          <path fill="#fff" d="M28-103h23v13H28z"/>
+          <path stroke="#748da9" stroke-width="1.8" d="M31-99h16m-16 4h10"/>
+        </g>
+      </g>
+      <g id="mg-tier-{{ height }}">
+        <use href="#mg-pallet-{{ height }}" x="31"/>
+        <use href="#mg-pallet-{{ height }}" x="111"/>
+        <use href="#mg-pallet-{{ height }}" x="191"/>
+      </g>
+    </defs>
+    <g transform="translate(27 330) scale(1 -1)">
+      <rect width="248" height="{{ height }}" fill="#f8fbff" stroke="#243e61" stroke-width="9"/>
+      <rect width="248" height="{{ height }}" fill="#f8fbff"/>
+    </g>
+    <use href="#mg-tier-{{ height }}" y="330"/>
+    <use class="mg-upper" href="#mg-tier-{{ height }}" y="188"/>
+    <rect class="mg-excess" x="31" y="46" width="240" height="{% if over %}14{% else %}0{% endif %}" fill="#c41e36" fill-opacity=".75"/>
+    <path transform="translate(0 330)" d="M8-{{ height }}h286" stroke="{% if over %}#bd1b32{% else %}#1a466f{% endif %}" stroke-dasharray="7 4" stroke-width="3" class="mg-limit"/>
+    <path fill="#29384c" d="M34 346h45v20H34zm189 0h45v20h-45z"/>
+    <rect x="21" y="330" width="260" height="20" rx="3" fill="#344861"/>
+    <rect x="109" y="335" width="84" height="10" rx="2" fill="#dde6ee"/>
+    <path stroke="#f36054" stroke-width="8" d="M31 340h34m172 0h34"/>
+  </svg>
+  <b class="mg-result{% if over %} mg-over{% endif %}">{{ result }}</b>
+</div>

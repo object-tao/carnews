@@ -1031,6 +1031,37 @@ ENTRIES = tuple(map(entry, MODELS))
 SECTIONS = catalogue_sections(ENTRIES)
 
 
+def mega_guide(vehicle):
+    questions = (
+        ('MEGA 侧帘车为什么能多装约 10 方？',
+         '低位鞍座、低底盘和小直径车轮为货厢让出高度。本站两款模型的底面均为 13.62 × 2.48 米，'
+         '内高从 2.70 米增加到 3.00 米，几何容积增加约 10.13 立方米。单层欧标托盘位仍为 33 个。'),
+        ('模型能排 66 托，实际就能装 66 托吗？',
+         '还要算重量。例如每托连货 380 千克，66 托合计 25.08 吨，已经超过本站模型 22–24 吨的参考载重。'
+         '即使高度有余量，也要按实车核载、逐轴受力和沿线限制重新核算。'),
+        ('货物连包装高 2.92 米，能从 3 米内高的车尾装入吗？',
+         '仅看内高无法判断。以 DSV 公布的一款 MEGA 为例，内高 2.94 米，后门净高 2.90 米，'
+         '侧开口高 2.87 米。2.92 米高的货物竖直通过这两个开口都差几厘米。订车前请取得实车开口实测值和装卸方案。'),
+        ('中欧卡航途中换车，怎样保留双层装载方案？',
+         '请各段承运人逐车确认最低内高、装卸开口、托盘含货高度、单托毛重及允许堆码层数。'
+         '若换装后的车辆只能装一层，应提前核算拆垛、临时堆存和增加车辆的费用。'),
+    )
+    return {
+        'title': 'MEGA 侧帘车 3D 模型｜与标准侧帘车的七项对比及双层装载试算',
+        'description': '查看中欧卡航 MEGA 侧帘车 3D 模型，对比标准侧帘车的内高、容积、轮胎、托盘箱和载重。'
+                       '按单托含货高度试算双层余量，了解后门及侧向装载限制。',
+        'keywords': 'MEGA侧帘车,标准侧帘车,中欧卡航,高容积半挂车,低底盘,低扁平比轮胎,欧标托盘,双层装载,3D车型',
+        'mega_questions': questions,
+        'mega_schema': schema_json({
+            '@context': 'https://schema.org', '@type': 'FAQPage',
+            'url': absolute(vehicle.get_absolute_url()) + '#mega-faq', 'inLanguage': 'zh-CN',
+            'mainEntity': [{'@type': 'Question', 'name': question,
+                            'acceptedAnswer': {'@type': 'Answer', 'text': answer}}
+                           for question, answer in questions],
+        }),
+    }
+
+
 def catalogue(request, slug=None):
     index = reverse('vehicles-3d')
     crumbs = [('首页', reverse('home')), ('资源库', reverse('resources')), ('3D车型', index)]
@@ -1082,6 +1113,8 @@ def catalogue(request, slug=None):
                 'image': absolute(static(vehicle.cover)), 'inLanguage': 'zh-CN',
             }),
         }
+        if vehicle.body == 'mega':
+            context.update(mega_guide(vehicle))
     return render(request, template, {
         **context, 'breadcrumbs': crumbs, 'breadcrumb_schema': breadcrumb_schema(crumbs),
     })

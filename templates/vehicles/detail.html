@@ -1,10 +1,14 @@
 {% extends 'base.html' %}{% load static %}
-{% block styles %}<link rel="stylesheet" href="{% static 'vehicles/showroom.css' %}">{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'vehicles/showroom.css' %}">
+{% if mega_questions %}<link rel="stylesheet" href="{% static 'vehicles/mega-guide.css' %}">{% endif %}
+{% endblock %}
 {% block content %}
 <div class="vr-shell">
   {% include 'breadcrumbs.html' %}
   <div class="vr-heading">
     <h1>{{ vehicle.name }}</h1>
+    {% if mega_questions %}<a class="mg-skip" href="#mega-comparison">车型对比与装载试算 ↓</a>{% endif %}
     <a data-catalogue-return href="{% url 'vehicles-3d' %}">← 车型列表</a>
   </div>
   <div class="vr-studio vr-{{ vehicle.slug }}" data-engine="{% static 'vehicles/studio.js' %}" data-scene="{% static vehicle.module %}"
@@ -72,10 +76,15 @@
     {% for line in vehicle.notes %}<p class="vr-parameters">{{ line }}</p>{% endfor %}
     <p class="vr-note">{% if vehicle.gantry %}三维示意模型采用虚拟场站和设备配置。演示及预警仅供学习，不能作为现场调度、起重作业或安全校核依据。{% else %}以上参数来自三维示意模型，仅供了解车辆结构。实际尺寸、核载及装载方案需按具体车辆和货物另行核实。{% endif %}</p>
   </section>
+  {% if mega_questions %}{% include 'vehicles/mega-guide.html' %}{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}
 <script type="application/ld+json">{{ schema|safe }}</script>
+{% if mega_questions %}
+<script type="application/ld+json">{{ mega_schema|safe }}</script>
+<script src="{% static 'vehicles/mega-guide.js' %}" defer></script>
+{% endif %}
 <script src="{% static 'vehicles/catalogue-return.js' %}" defer></script>
 <script type="module" src="{% static 'vehicles/viewer.js' %}"></script>
 {% endblock %}

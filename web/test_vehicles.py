@@ -1,3 +1,5 @@
+import json
+
 from django.contrib.staticfiles import finders
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -58,6 +60,32 @@ class VehicleCatalogueTests(TestCase):
         trailer = self.client.get(reverse('vehicle-3d', args=['five-line-ten-axle-trailer']))
         self.assertContains(trailer, 'id="rampTravel"')
         self.assertNotContains(trailer, 'id="mega-ht"')
+
+    def test_mega_comparison_is_readable_without_the_viewer(self):
+        page = self.client.get(reverse('vehicle-3d', args=['mega-curtainsider']))
+        self.assertContains(page, 'id="mega-comparison"', count=1)
+        self.assertContains(page, 'href="' + reverse('vehicle-3d', args=['curtain']) + '"')
+        self.assertContains(page, 'https://mp.weixin.qq.com/s/7kvJ1UlanI1-1OD94_fLlw')
+        self.assertContains(page, '<th scope="row">', count=7)
+        for height, label in ((270, '超出 14 cm'), (300, '余高 16 cm')):
+            self.assertContains(page, f'data-clearance="{height}"', count=1)
+            self.assertContains(page, label)
+            self.assertContains(page, f'{13.62 * 2.48 * height / 100:.2f} m³')
+        self.assertContains(page, '22–24 吨')
+        for ext in ('css', 'js'):
+            asset = f'vehicles/mega-guide.{ext}'
+            self.assertContains(page, asset)
+            self.assertTrue(finders.find(asset))
+        faq = json.loads(page.context['mega_schema'])
+        self.assertEqual(faq['@type'], 'FAQPage')
+        self.assertEqual(len(faq['mainEntity']), 4)
+        for question in faq['mainEntity']:
+            self.assertContains(page, question['name'])
+            self.assertContains(page, question['acceptedAnswer']['text'])
+        for slug in ('curtain', 'mega-box', 'reefer'):
+            other = self.client.get(reverse('vehicle-3d', args=[slug]))
+            self.assertNotContains(other, 'mega-guide.')
+            self.assertNotContains(other, 'id="mega-comparison"')
 
     def test_fixed_height_trailers_have_their_own_specs_and_matching_controls(self):
         cases = (

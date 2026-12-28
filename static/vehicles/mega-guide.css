@@ -1,0 +1,75 @@
+.vr-heading .mg-skip{margin-left:auto;margin-right:12px;color:#304f73}
+.mg-guide{border-top:1px solid #d5dce4;margin-top:36px;padding-top:36px;scroll-margin-top:10px;color:#192746;line-height:1.8}
+.mg-guide h2,.mg-guide h3,.mg-guide h4{letter-spacing:normal;line-height:1.5;margin:0}
+.mg-guide h2{font-size:clamp(24px,2.35vw,34px)}
+.mg-guide h3{font-size:clamp(20px,1.6vw,24px)}
+.mg-guide p{color:#495d74;margin:0}
+.mg-guide a{color:#204f80;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#b8c9da}
+.mg-guide a:hover,.mg-title a:hover{color:#bd1b32;text-decoration-color:currentColor}
+.mg-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
+.mg-title a{font-size:14px}
+.mg-guide .mg-lead{margin-top:12px;font-size:16px}
+.mg-lead strong{color:#192746;white-space:nowrap}
+.mg-trial{display:grid;grid-template-columns:minmax(300px,1fr) 1.3fr;align-items:center;gap:22px 5%;margin:25px 0 40px;padding:30px clamp(22px,3vw,48px) 20px;background:#f1f5fa;border:1px solid #d8e2ed;border-radius:12px;font-variant-numeric:tabular-nums}
+.mg-input h3{margin-bottom:10px}
+.mg-reading,.mg-ticks{display:flex;align-items:center;justify-content:space-between}
+.mg-reading{margin-top:25px;font-weight:600}
+.mg-reading output{font-size:21px;color:#b81d36}
+#mg-height{display:block;width:100%;height:30px;margin:2px 0 0;accent-color:#c21f38;cursor:pointer;padding:0;background:transparent;border:0}
+.mg-ticks{font-size:12px;color:#586b80}
+.mg-guide .mg-formula{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid #d1dce9;padding-top:12px}
+.mg-formula strong{font-size:21px;color:#192746}
+.mg-diagrams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mg-example{text-align:center}
+.mg-example+.mg-example{border-left:1px solid #d5dfe9}
+.mg-example strong,.mg-example span{display:block}
+.mg-example strong{font-size:17px}
+.mg-example span{font-size:13px;color:#51657d}
+.mg-example svg{display:block;width:min(80%,180px);height:auto;margin:0 auto 8px}
+.mg-result{font-size:17px;color:#145d50}
+.mg-result.mg-over{color:#b81d36}
+#mg-caution{grid-column:1/-1;border-top:1px solid #d5dfe9;padding-top:13px;font-size:13px}
+.mg-table{display:table;table-layout:fixed;width:100%;margin:16px 0 0;border-collapse:collapse;text-align:left}
+.mg-table th,.mg-table td{padding:16px 22px;border:1px solid #d8e0e9;vertical-align:top;text-align:left;white-space:normal}
+.mg-table thead th{background:#1a2c4e;color:#fff;border-color:#405271;font-size:16px}
+.mg-table thead th:first-child{width:17%}
+.mg-table tbody th{background:#edf2f8}
+.mg-table td{color:#3d526b;background:white}
+.mg-table td:first-of-type{background:#f6f9fd}
+.mg-table td b{font-size:17px;color:#182945}
+.mg-table td span{white-space:nowrap}
+.mg-guide .mg-basis{margin:16px 0 0;border-left:3px solid #c62137;padding:2px 16px;font-size:14px}
+.mg-faq{margin-top:44px}
+.mg-faq>div{padding:18px 0;border-bottom:1px solid #d9e1ea}
+.mg-faq h4{font-size:18px;margin-bottom:6px}
+.mg-faq>a{display:inline-block;margin-top:16px}
+.mg-sources{margin-top:34px;font-size:14px}
+.mg-sources h3{font-size:17px}
+.mg-sources p{margin-top:7px}
+@media(max-width:850px){
+  .mg-trial{grid-template-columns:1fr;padding:22px;gap:20px}
+  .mg-example svg{max-width:150px}
+  .mg-table td,.mg-table th{padding:12px}
+  .mg-reading{margin-top:14px}
+}
+@media(max-width:680px){
+  .vr-heading:has(.mg-skip){flex-wrap:wrap}
+  .vr-heading .mg-skip{order:1;margin:0}
+  .mg-guide{margin-top:24px;padding-top:22px}
+  .mg-guide .mg-lead{font-size:15px}
+  .mg-trial{margin:18px 0 28px;padding:16px 14px;gap:16px}
+  .mg-example strong,.mg-result{font-size:15px}
+  .mg-example svg{width:90%;max-width:135px}
+  .mg-table,.mg-table tbody{display:block}
+  .mg-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mg-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px;border:1px solid #d8e0e9}
+  .mg-table td,.mg-table th{padding:10px;font-size:14px;border:0}
+  .mg-table tbody th{grid-column:1/-1;background:#1a2c4e;color:white;padding:6px 10px;font-size:15px}
+  .mg-table td+td{border-left:1px solid #d8e0e9}
+  .mg-table td:before{content:"标准侧帘车";display:block;margin-bottom:4px;font-size:13px;font-weight:700;color:#1a2c4e}
+  .mg-table td:first-of-type:before{content:"MEGA 侧帘车";color:#b81d36}
+  .mg-table td b{font-size:15px}
+  .mg-faq{margin-top:30px}
+  .mg-faq h4{font-size:16px}
+  .mg-sources{font-size:13px}
+}

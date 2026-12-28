@@ -1,0 +1,94 @@
+<section class="mg-guide" id="mega-comparison" aria-labelledby="mg-title">
+  <div class="mg-title">
+    <h2 id="mg-title">MEGA 和标准侧帘车，怎么选？</h2>
+    <a href="{% url 'vehicle-3d' 'curtain' %}">查看标准侧帘车 3D 模型 ↗</a>
+  </div>
+  <p class="mg-lead">两款车单层都能排下 33 个欧标托盘。MEGA 的优势在高度。按本站模型默认尺寸，货厢多出 <strong>30 厘米</strong>，几何容积增加 <strong>10.13 m³</strong>，约 <strong>11.1%</strong>。这部分空间能否用上，取决于货物高度和能否堆码。</p>
+
+  <section class="mg-trial" id="mega-stack" aria-labelledby="mg-stack-title">
+    <div class="mg-input">
+      <h3 id="mg-stack-title">两层托盘放得下吗？</h3>
+      <p>按两车默认内高试算。两层等高，单托高度含托盘、货物和包装。</p>
+      <div class="mg-reading">
+        <label for="mg-height">单托含货高度</label>
+        <output for="mg-height" id="mg-unit">142 厘米</output>
+      </div>
+      <div id="mg-controls" hidden>
+        <input type="range" id="mg-height" aria-describedby="mg-caution" min="120" max="160" step="1" value="142">
+        <div class="mg-ticks"><span>120 cm</span><span>140 cm</span><span>160 cm</span></div>
+      </div>
+      <p class="mg-formula">双层总高 <strong id="mg-total">2.84 米</strong></p>
+    </div>
+    <div class="mg-diagrams" aria-live="polite" aria-atomic="true">
+      {% include 'vehicles/mega-stack.html' with model='MEGA 侧帘车' height=300 result='余高 16 cm' only %}
+      {% include 'vehicles/mega-stack.html' with model='标准侧帘车' height=270 result='超出 14 cm' over=True only %}
+    </div>
+    <p id="mg-caution">图中红色部分表示超出内高的货物。试算未预留装卸间隙，装车前还需核实梁下净高、门洞、侧开口、货物承压和轴荷。</p>
+  </section>
+
+  <h3>七项选车对比</h3>
+  <table class="mg-table" aria-label="MEGA 侧帘车与标准侧帘车的七项对比">
+    <thead><tr><th scope="col">对比项目</th><th scope="col">MEGA 侧帘车</th><th scope="col">标准侧帘车</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row">货厢内高</th>
+        <td><b>3.00 米</b>（模型默认）<br>低位鞍座配合低底盘，降低货厢地板的位置。</td>
+        <td><b>2.70 米</b>（本站模型）<br>如果货物已经能按计划堆码，额外的内高可能用不上。</td>
+      </tr>
+      <tr>
+        <th scope="row">几何容积</th>
+        <td><b>101.33 m³</b><br>13.62 × 2.48 × 3.00 米</td>
+        <td><b>91.20 m³</b><br>13.62 × 2.48 × 2.70 米</td>
+      </tr>
+      <tr>
+        <th scope="row">轮胎规格示例</th>
+        <td>低扁平比轮胎有助于降低货台。牵引车可见 <span>315/60 R22.5</span>，低货台挂车可见 <span>445/45 R19.5</span>。</td>
+        <td>牵引车可见 <span>315/70 R22.5</span>，挂车可见 <span>385/65 R22.5</span>。各轴规格须按实车配置核对。</td>
+      </tr>
+      <tr>
+        <th scope="row">线路与装卸</th>
+        <td>工厂到仓库的固定班线，适合提前匹配月台高度、叉车和侧向装卸空间。口岸换车时要逐段确认。</td>
+        <td>多点提送或经常更换承运人时，可先按标准车核算，确认各站能否使用同一套装卸方案。</td>
+      </tr>
+      <tr>
+        <th scope="row">适合的货物</th>
+        <td>家具、家电、空包装箱和可堆码的汽配周转箱等容易先占满空间的货物。</td>
+        <td>常规托盘货、混装货，或已经接近重量上限的密实货物。先看单托毛重和载荷分布。</td>
+      </tr>
+      <tr>
+        <th scope="row">车底托盘箱</th>
+        <td>低底盘会压缩车底储物空间。需要回收空托盘时，先问车队有无托盘箱、能放几托。</td>
+        <td>部分挂车可在车轴前后选装托盘箱。核算载货量时要计入箱体和随车空托盘的重量。</td>
+      </tr>
+      <tr>
+        <th scope="row">实际载货量</th>
+        <td>本站模型按车组总重 40 吨估算，参考载重 <b>22–24 吨</b>。增加的容积不会同比增加载重。</td>
+        <td>用允许的车组总重减去实际空车及随车物品重量，再核对登记核载、各轴载荷和沿线限制。</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="mg-basis"><strong>为什么有的资料写 105 方和 85 方？</strong> 世途轮胎的文章以不同车辆举例，容积相差约 23.5%，参考载货量分别约为 25 吨和 24 吨。本站只改变内高来比较容积。询价时请向车队索取实车尺寸和核载数据。</p>
+
+  <div class="mg-faq" id="mega-faq">
+    <h3>中欧卡航装车问答</h3>
+    {% for question,answer in mega_questions %}
+    <div><h4>{{ question }}</h4><p>{{ answer }}</p></div>
+    {% endfor %}
+    <a href="{% url 'oversize-index' %}">按国家核对外廓尺寸、车货总重和轴荷 →</a>
+  </div>
+  <div class="mg-sources">
+    <h3>参考资料</h3>
+    <p><a href="https://mp.weixin.qq.com/s/7kvJ1UlanI1-1OD94_fLlw" rel="noopener noreferrer" target="_blank">世途轮胎 XTOUR · Mega 卡车为什么能装更多？与普通卡车的 7 大区别，一文看懂！ ↗</a></p>
+    <p>车型与开口尺寸
+      <a href="https://www.dsv.com/en/our-solutions/modes-of-transport/road-transport/trailer-sizes/mega-trailer" target="_blank" rel="noopener noreferrer">DSV MEGA</a> ·
+      <a href="https://www.dsv.com/en/our-solutions/modes-of-transport/road-transport/trailer-sizes/curtain-trailer" target="_blank" rel="noopener noreferrer">DSV 标准侧帘车</a> ·
+      <a href="https://www.cargobull.com/en/products/curtainsider/curtainsider-semi-trailer/s-cs-mega" target="_blank" rel="noopener noreferrer">Schmitz S.CS MEGA</a>
+    </p>
+    <p>轮胎与挂车选装件
+      <a href="https://business.michelin.co.uk/tyres/michelin-x-line-energy-z3-d3-22-5" target="_blank" rel="noopener noreferrer">米其林牵引车轮胎</a> ·
+      <a href="https://business.michelin.co.uk/tyres/michelin-x-line-energy-t-17-5-19-5" target="_blank" rel="noopener noreferrer">低货台挂车轮胎</a> ·
+      <a href="https://business.michelin.co.uk/tyres/michelin-xte-3" target="_blank" rel="noopener noreferrer">XTE 3</a> ·
+      <a href="https://www.krone-trailer.com/en/products/curtain-semitrailer/profi-liner/" target="_blank" rel="noopener noreferrer">KRONE 托盘箱</a>
+    </p>
+  </div>
+</section>

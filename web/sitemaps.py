@@ -1,3 +1,4 @@
+from datetime import date
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 from .models import Route
@@ -23,6 +24,7 @@ class Pages(Sitemap):
     def location(self,item):
         return reverse(item) if isinstance(item, str) else item.get_absolute_url()
     def lastmod(self,item):
+        if getattr(item, 'slug', None) == 'mega-curtainsider': return date(2026, 12, 28)
         if isinstance(item, Guide): return item.live.created
         if item=='oversize-index': return Guide.public().aggregate(value=Max('live__created'))['value']
         if item=='routes': return Route.objects.filter(published=True).aggregate(value=Max('updated_at'))['value']
