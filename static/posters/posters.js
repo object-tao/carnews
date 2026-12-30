@@ -15,6 +15,7 @@ function readCards(id) {
   }));
 }
 const cards = readCards(config.posterCards);
+const officialCard = cards[0]?.official ? { ...cards[0].official, image: cards[0].image } : null;
 const chinaCards = isReservation && document.getElementById('china-cards') ? readCards('china-cards') : null;
 let activeCards = chinaCards || cards;
 const dialog = $('dialog'),
@@ -37,7 +38,7 @@ function filename(card) {
 const byCountry = () => cards.filter((card) => card.code === country.value);
 function currentCard() {
   if (isReservation) return activeCards[$('sheet').selectedIndex];
-  if ($('queue-source')?.value === 'official') return { ...cards[0].official, image: cards[0].image };
+  if (officialCard && $('queue-source').value === 'official') return officialCard;
   return isReport ? cards[0] : byCountry()[vehicle.selectedIndex];
 }
 const message = (text) => {
@@ -116,7 +117,7 @@ function clearPreview() {
 
 function busy(state) {
   for (const id of ['country-zip', 'current-zip', 'all', 'format']) if ($(id)) $(id).disabled = state;
-  for (const id of ['country', 'vehicle', 'sheet', 'china', 'world', 'logo', 'link'])
+  for (const id of ['country', 'vehicle', 'sheet', 'china', 'world', 'logo', 'link', 'queue-source'])
     if ($(id)) $(id).disabled = !!job;
   $('stop').hidden = !job;
 }
@@ -319,7 +320,7 @@ $('stop').onclick = () => {
   busy(false);
   message('已取消打包。');
 };
-$('all').onclick = () => archive(activeCards, '全部');
+$('all').onclick = () => archive(isReport ? [currentCard()] : activeCards, '全部');
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': preview.png })]);
