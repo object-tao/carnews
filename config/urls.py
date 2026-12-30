@@ -9,7 +9,7 @@ from cgr import views as cgr_views
 from faq import views as faq_views
 from faq.sitemaps import FAQPages, FAQCategories, FAQQuestions
 from faq_ai.feishu import webhook as faq_feishu_webhook
-from europe_borders import views as europe_views, integration as europe_integration
+from europe_borders import views as europe_views, integration as europe_integration, zone_views
 urlpatterns = [
     path('',include('market.views')),
     re_path(r'^(?P<proof>[a-f0-9]{64})\.txt$', verify, name='indexnow-proof'),
@@ -22,6 +22,9 @@ urlpatterns = [
     path('llms.txt',views.llms,name='llms'),
     path('news/border-updates/europe/', europe_views.dashboard, name='europe-border-updates'),
     path('europe-border-reports/<int:pk>/preview/', europe_views.preview, name='europe-border-preview'),
+    path('news/border-updates/europe/queue/', zone_views.dashboard, name='belarus-queue'),
+    path('integrations/belarus-queue/start/', zone_views.receive, {'action':'start'}, name='queue-start'),
+    path('integrations/belarus-queue/finish/', zone_views.receive, {'action':'finish'}, name='queue-finish'),
     path('integrations/europe-border/config/', europe_integration.relay_config, name='europe-relay-config'),
     path('integrations/europe-border/ingest/', europe_integration.receive, name='europe-relay-ingest'),
     path('integrations/feishu/faq/', faq_feishu_webhook, name='faq-feishu-webhook'),

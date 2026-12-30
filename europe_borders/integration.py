@@ -12,8 +12,8 @@ from .parser import SourceError
 from .service import ingest,settings_row
 
 
-def verified(request):
-    token=settings.EUROPE_RELAY_TOKEN
+def verified(request, token=None):
+    if token is None: token=settings.EUROPE_RELAY_TOKEN
     if len(token)<32 or len(request.body)>1600000: return False
     stamp=request.headers.get('X-Europe-Timestamp','')
     supplied=request.headers.get('X-Europe-Signature','')

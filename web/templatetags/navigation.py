@@ -46,7 +46,7 @@ def selection(context):
         return 'faq', getattr(category, 'slug', 'all')
     if page in ('prices', 'freight-rate') or getattr(item, 'category', None) == '参考运价':
         return 'news', 'prices'
-    if page == 'europe-border-updates' or context.get('europe_report'):
+    if page in ('europe-border-updates','belarus-queue') or context.get('europe_report') or context.get('zone_report'):
         return 'news', 'europe'
     if page == 'border-updates':
         source = request.GET.get('source')

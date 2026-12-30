@@ -95,21 +95,22 @@ def dashboard(request):
     from web.models import Article
     from web.seo import public_page,canonical
     from django.db.models.functions import Coalesce
-    countries = [('cn', '中国'), ('kz', '哈萨克斯坦')] + [(key, label) for key, label in COUNTRIES if key != 'cn'] + [('pl','波兰'),('lv','拉脱维亚'),('by','白俄罗斯')]
+    countries = [('cn', '中国'), ('kz', '哈萨克斯坦')] + [(key, label) for key, label in COUNTRIES if key != 'cn'] + [('pl','波兰'),('lv','拉脱维亚'),('lt','立陶宛'),('by','白俄罗斯')]
     country = request.GET.get('country', '')
     source = request.GET.get('source', '')
     selected = request.GET.get('date', '')
     q = request.GET.get('q', '').strip()[:100]
-    if country and country not in dict(countries) or source not in ['', 'horgos', 'cgr','europe']:
+    if country and country not in dict(countries) or source not in ['', 'horgos', 'cgr','europe','zone']:
         return HttpResponseBadRequest('筛选参数无效。')
     articles = Article.objects.filter(published=True, published_at__lte=timezone.now()).filter(
-        Q(cgr_report__run__status='success') | Q(horgos_report__run__status='success') | Q(europe_report__isnull=False))
+        Q(cgr_report__run__status='success') | Q(horgos_report__run__status='success') | Q(europe_report__isnull=False) | Q(zone_report__isnull=False))
     if source == 'horgos': articles = articles.filter(horgos_report__isnull=False)
     if source == 'cgr': articles = articles.filter(cgr_report__isnull=False)
+    if source == 'zone': articles = articles.filter(zone_report__isnull=False)
     if source == 'europe': articles = articles.filter(europe_report__isnull=False)
     if country: articles = articles.filter(countries__name=dict(countries)[country])
     if q: articles = articles.filter(Q(title__icontains=q) | Q(summary__icontains=q))
-    articles = articles.annotate(report_date=Coalesce('cgr_report__date', 'horgos_report__date','europe_report__date'))
+    articles = articles.annotate(report_date=Coalesce('cgr_report__date', 'horgos_report__date','europe_report__date','zone_report__date'))
     if selected:
         try: articles = articles.filter(report_date=date.fromisoformat(selected))
         except ValueError: return HttpResponseBadRequest('报告日期格式应为 YYYY-MM-DD。')
@@ -120,6 +121,7 @@ def dashboard(request):
     highlights = []
     if history.number == 1 and not (q or country or source or selected):
         for key, label, meaning in [
+            ('zone', '白俄罗斯电子排队', '明斯克日期，七个口岸电子等候区货车数量。'),
             ('europe', '白俄罗斯出境至欧盟', '通报时点的货车排队量。过境量须另看统计时段。'),
             ('horgos', '霍尔果斯口岸', '当日车辆预约与放行汇总，分别统计整车与重车。'),
             ('cgr', '哈萨克斯坦与周边口岸', '按方向、预约日期和档位查看名额，不能据此推算通行量。'),
@@ -129,7 +131,7 @@ def dashboard(request):
             if not row:
                 continue
             run = getattr(row, field).run
-            stamp = run.fetched_at if key == 'europe' else run.started_at
+            stamp = run.fetched_at if key in ('europe','zone') else run.started_at
             highlights.append({'key': key, 'label': label, 'meaning': meaning, 'row': row, 'stamp': stamp,
                                'stale': not stamp or stamp < timezone.now() - timedelta(hours=36)})
     return render(request, 'cgr/dashboard.html', {

@@ -1,0 +1,62 @@
+"""Daily electronic waiting-zone snapshots, independent of border bulletins."""
+import uuid
+from datetime import time
+
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils import timezone
+
+
+class ZoneSettings(models.Model):
+    enabled = models.BooleanField('启用 Cloudflare 采集', default=True)
+    auto_publish = models.BooleanField('校验通过后发布', default=True)
+    daily_time = models.TimeField('明斯克采集时间', default=time(0, 5), help_text='按 5 分钟设置，明斯克比北京晚 5 小时。')
+    requested = models.BooleanField('申请下次轮询时采集一次', default=False, help_text='约 5 分钟内执行，当天已有完整报告时跳过。')
+    heartbeat = models.DateTimeField('最近收到 Worker 轮询', null=True, editable=False)
+
+    class Meta:
+        verbose_name = verbose_name_plural = '白俄排队 · 采集设置'
+
+    def clean(self):
+        if self.daily_time and (self.daily_time.minute % 5 or self.daily_time.second or self.daily_time.microsecond):
+            raise ValidationError({'daily_time': '请按整 5 分钟设置。'})
+
+    def __str__(self):
+        return f'白俄罗斯电子排队 · 每天 {self.daily_time:%H:%M}（明斯克）'
+
+
+class ZoneRun(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    date = models.DateField('明斯克日期', db_index=True)
+    started_at = models.DateTimeField('开始时间', default=timezone.now)
+    fetched_at = models.DateTimeField('实际读取时间', null=True)
+    trigger = models.CharField('触发方式', max_length=10, choices=[('cron','定时'),('requested','后台请求'),('manual','人工核录')])
+    status = models.CharField('结果', max_length=10, default='running', choices=[('running','采集中'),('success','校验通过'),('failed','未取得完整数据')])
+    message = models.CharField('校验说明', max_length=300, blank=True)
+
+    class Meta:
+        ordering = ['-started_at']
+        verbose_name = verbose_name_plural = '白俄排队 · 运行记录'
+
+    def __str__(self):
+        return f'{self.date} · {self.get_status_display()}'
+
+
+class ZoneReport(models.Model):
+    date = models.DateField('明斯克日期', unique=True)
+    run = models.OneToOneField(ZoneRun, on_delete=models.PROTECT, verbose_name='采集任务')
+    article = models.OneToOneField('web.Article', related_name='zone_report', on_delete=models.PROTECT, verbose_name='日报')
+    rows = models.JSONField('各口岸货车数量')
+    total = models.PositiveIntegerField('排队货车合计')
+    qa = models.JSONField('问答')
+
+    class Meta:
+        ordering = ['-date']
+        verbose_name = verbose_name_plural = '白俄排队 · 每日报告'
+
+    def __str__(self):
+        return f'{self.date} · {self.total:,} 辆'
+
+    @classmethod
+    def public(cls):
+        return cls.objects.filter(article__published=True, article__published_at__lte=timezone.now()).select_related('article','run')

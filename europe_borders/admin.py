@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from .models import Checkpoint,CollectionRun,CollectorSettings,DailyReport,Observation
 from .service import publish_daily
+from . import zone_admin  # noqa: F401
 from .credentials import encrypt
 from .dispatch import dispatch_collection
 

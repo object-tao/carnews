@@ -1,0 +1,69 @@
+import json
+from datetime import timedelta
+from uuid import UUID
+
+from django.http import JsonResponse, HttpResponseBadRequest
+from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from .integration import verified
+from .models import ZoneReport, ZoneRun
+from .zone_service import COUNTRIES, PORTS, SOURCE, MINSK, claim, config, finish, times, worker_key
+
+
+@csrf_exempt
+@require_POST
+def receive(request, action):
+    if len(request.body) > 4096 or not verified(request, worker_key()):
+        return JsonResponse({'error':'Unauthorized'}, status=403)
+    now = timezone.now()
+    if action == 'start':
+        run = claim(now)
+        return JsonResponse({'id':str(run.pk), 'ports':list(PORTS)} if run else {'id':None})
+    try:
+        data = json.loads(request.body)
+        if not isinstance(data, dict) or not isinstance(data.get('id'), str):
+            raise ValueError
+        status = finish(UUID(data['id']), data, now)
+    except (ZoneRun.DoesNotExist, ValueError, UnicodeError):
+        return JsonResponse({'error':'Invalid delivery'}, status=400)
+    return JsonResponse({'status':status})
+
+
+def dashboard(request):
+    from web.seo import canonical
+    country = request.GET.get('country', '')
+    if country and country not in COUNTRIES:
+        return HttpResponseBadRequest('未知口岸方向。')
+    reports = ZoneReport.public()
+    latest = reports.first()
+    today = timezone.now().astimezone(MINSK).date()
+    settings = config()
+    run = ZoneRun.objects.first()
+    ctx = {
+        'title':'白俄罗斯口岸货车排队日报与历史趋势｜波兰、立陶宛、拉脱维亚',
+        'description':'查询白俄罗斯七个口岸电子等候区的排队货车数、前日变化、七日平均和最近三十天趋势。按明斯克日期记录。',
+        'canonical':canonical(request, []), 'noindex':bool(country or not latest),
+        'country':country, 'countries':COUNTRIES.items(), 'source':SOURCE, 'latest':latest,
+        'enabled':settings.enabled, 'daily_time':settings.daily_time,
+        'failed':run and run.status=='failed' and run.date==today,
+        'old':latest and latest.date<today, 'history':reports[:10],
+    }
+    if latest:
+        def selected(report):
+            return [r for r in report.rows if not country or r['code']==country]
+        rows = selected(latest)
+        start = today-timedelta(days=29)
+        totals = {p.date:sum(row['trucks'] for row in selected(p)) for p in reports.filter(date__range=(start, today))}
+        scale = max(1, max(totals.values(), default=0))
+        series = []
+        for i in range(30):
+            day = start+timedelta(days=i)
+            count = totals.get(day)
+            height = max(2, round(100*count/scale)) if count is not None else None
+            series.append(dict(day=day, count=count, height=height))
+        ctx.update(rows=rows, total=sum(row['trucks'] for row in rows), clock=times(latest.run.fetched_at),
+                   series=series, start=start, today=today, days=len(totals), direction=COUNTRIES.get(country,'全部方向'))
+    return render(request,'europe_borders/queue.html',ctx)

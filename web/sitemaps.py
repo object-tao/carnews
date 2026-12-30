@@ -15,7 +15,8 @@ class Pages(Sitemap):
         if public_articles().filter(kind='news').exists(): pages.append('news')
         if public_articles().filter(kind='resources').exists() or Route.objects.filter(published=True).exists(): pages.append('resources')
         if public_rates().exists() or public_articles().filter(kind='news',category='参考运价').exists(): pages.append('prices')
-        if public_articles().filter(Q(cgr_report__run__status='success')|Q(horgos_report__run__status='success')|Q(europe_report__isnull=False)).exists(): pages.append('border-updates')
+        if public_articles().filter(Q(cgr_report__run__status='success')|Q(horgos_report__run__status='success')|Q(europe_report__isnull=False)|Q(zone_report__isnull=False)).exists(): pages.append('border-updates')
+        if public_articles().filter(zone_report__isnull=False).exists(): pages.append('belarus-queue')
         if Observation.objects.filter(checkpoint__enabled=True).exists(): pages.append('europe-border-updates')
         rules = list(Guide.public())
         if rules:
@@ -35,6 +36,8 @@ class Pages(Sitemap):
             return max(filter(None, stamps), default=None)
         if item == 'border-updates':
             return public_articles().filter(category='口岸动态').aggregate(value=Max('updated_at'))['value']
+        if item=='belarus-queue':
+            return public_articles().filter(zone_report__isnull=False).aggregate(value=Max('updated_at'))['value']
         if item=='europe-border-updates':
             from europe_borders.models import Observation
             return Observation.objects.filter(checkpoint__enabled=True).aggregate(value=Max('first_seen'))['value']

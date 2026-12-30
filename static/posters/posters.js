@@ -29,6 +29,7 @@ function filename(card) {
     const title = card.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
     return reportName(card) + '_' + title + '_预约日' + card.day;
   }
+  if (card.queue) return '白俄罗斯口岸货车排队日报_' + config.date;
   if (isReport) return '霍尔果斯口岸【' + config.date + '】放行报告';
   return config.date + '_' + config.origin + '至' + card.country + '_' + card.vehicle;
 }
@@ -129,7 +130,7 @@ async function select() {
   const caption = isReservation
     ? card.title
     : isReport
-      ? '放行与预约汇总'
+      ? (card.queue ? '七口岸排队汇总' : '放行与预约汇总')
       : card.prices.length + ' 城 · ' + config.currency + '/' + config.unit;
   $('caption').textContent = caption + ' · 1600 × 2400 像素';
   message('');
