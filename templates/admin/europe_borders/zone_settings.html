@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<script defer src="{% static 'queue-input.js' %}"></script>{% endblock %}
+{% block field_sets %}
+<fieldset class="module aligned" data-queue-admin>
+  {{ queue_names|json_script:'queue-names' }}
+  <h2>官网数据导入</h2>
+  <div class="form-row">
+    <p><a href="https://mon.declarant.by/#/zone" rel="noopener noreferrer" target="_blank">打开白俄罗斯电子排队官网 ↗</a>　
+    <a href="{% url 'belarus-queue-check' %}" rel="noopener noreferrer" target="_blank">打开可分享的核对页 ↗</a></p>
+    <p>粘贴核对页生成的清单，或带有货车列和表头的官网汇总表。识别后请核对七项货车数和时间。截图未注明时区时，勾选“使用官网截图原时间”。粘贴的原文不会上传。</p>
+    <textarea id="queue-paste" maxlength="12000" rows="5" cols="72" aria-label="官网清单"></textarea>
+    <p><button id="queue-parse" type="button" class="button">填入核录表</button></p>
+    <p id="queue-message" role="status"></p>
+  </div>
+</fieldset>
+{{ block.super }}
+{% endblock %}

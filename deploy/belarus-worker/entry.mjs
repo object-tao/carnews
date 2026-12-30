@@ -25,7 +25,7 @@ async function collect(env, ports) {
   try {
     browser = await puppeteer.launch(env.BROWSER);
     const page = await browser.newPage();
-    const res = await page.goto('https://mon.declarant.by/zone',{waitUntil:'domcontentloaded', timeout:30000});
+    const res = await page.goto('https://mon.declarant.by/#/zone',{waitUntil:'domcontentloaded', timeout:30000});
     if (!res?.ok() || new URL(page.url()).origin !== 'https://mon.declarant.by') return {error:'access'};
     for (let i=0; i<7; i++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
@@ -43,10 +43,10 @@ async function collect(env, ports) {
 export default {
   async scheduled(event, env) {
     if (!env.RELAY) throw new Error('Queue relay is not configured');
-    const {id,ports} = await send(env.RELAY, 'start', {});
+    const {id,ports,officialOnly} = await send(env.RELAY, 'start', {});
     if (!id) return;
     let result = await collect(env, ports);
-    if (result.error) {
+    if (result.error && !officialOnly) {
       const primary = result.error;
       try {
         result = {...await archiveSnapshot(ports), primary};

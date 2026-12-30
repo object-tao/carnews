@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {readArchive,readSummary,send} from './queue.mjs';
+import {readArchive,readSummary,send,tableSummary} from './queue.mjs';
 
 test('uses countTruck exclusively and preserves zero',()=>{
   const ports = ['А','Б'];
@@ -48,4 +48,34 @@ test('reject yesterday, duplicate slots, inconsistent labels or missing data',()
     assert.throws(()=>readArchive(data,ports,midnight+5*60000));
   }
   assert.throws(()=>readArchive(fixture(),ports,midnight+7200000),/archive_pending/);
+});
+
+test('official zone hash page needs an identifiable truck icon and consistent totals',()=>{
+  const ports = ['Бенякони','Берестовица','Брест','Брузги','Григоровщина','Каменный Лог','Козловичи'];
+  const counts = [448,0,0,0,295,436,297];
+  const cell = v=>({innerText:String(v),colSpan:1,querySelectorAll:()=>[],getAttribute:()=>null});
+  const row = values=>({cells:values.map(cell),getClientRects:()=>[1],querySelector:()=>false});
+  const header = row(['Наименование','','','','','Всего ТС в ЗО','Приоритет']);
+  header.querySelector = ()=>true;
+  const icon = {getAttribute:key=>key==='class' ? 'fa fa-truck' : null};
+  header.cells[2].querySelectorAll = ()=>[icon];
+  const rows = [header, ...ports.map((name,i)=>row([name,i,counts[i],1,0,counts[i]+i+1,20]))];
+  globalThis.location = new URL('https://mon.declarant.by/#/zone');
+  globalThis.document = {querySelectorAll:()=>[{rows,getClientRects:()=>[1]}]};
+  try {
+    assert.deepEqual(readSummary(tableSummary(ports),ports).map(r=>r.trucks),counts);
+    globalThis.location.hash = '#/other';
+    assert.equal(tableSummary(ports),null);
+    globalThis.location = new URL('https://mon.declarant.by/zone');
+    rows[1].cells[5].innerText='0';
+    assert.equal(tableSummary(ports),null);
+    rows[1].cells[5].innerText='449';
+    header.cells[2].querySelectorAll=()=>[];
+    assert.equal(tableSummary(ports),null);
+    header.cells[2].innerText='Грузовые';
+    assert.equal(tableSummary(ports).result.length,7);
+  } finally {
+    delete globalThis.location;
+    delete globalThis.document;
+  }
 });

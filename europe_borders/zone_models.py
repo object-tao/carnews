@@ -11,7 +11,7 @@ class ZoneSettings(models.Model):
     enabled = models.BooleanField('启用 Cloudflare 采集', default=True)
     auto_publish = models.BooleanField('校验通过后发布', default=True)
     daily_time = models.TimeField('明斯克采集时间', default=time(0, 5), help_text='按 5 分钟设置，明斯克比北京晚 5 小时。')
-    requested = models.BooleanField('申请下次轮询时采集一次', default=False, help_text='约 5 分钟内执行，当天已有完整报告时跳过。')
+    requested = models.BooleanField('申请下次轮询时采集一次', default=False, help_text='约 5 分钟内执行。已有边防转载时仅补采官网，当天已有官网数据时跳过。')
     heartbeat = models.DateTimeField('最近收到 Worker 轮询', null=True, editable=False)
 
     class Meta:
@@ -71,3 +71,20 @@ class ZoneReport(models.Model):
     @classmethod
     def public(cls):
         return cls.objects.filter(article__published=True, article__published_at__lte=timezone.now()).select_related('article','run')
+
+
+class OfficialQueue(models.Model):
+    """A separate primary source reading when the daily article used GPK."""
+    report = models.OneToOneField(ZoneReport, on_delete=models.PROTECT, related_name='official', verbose_name='当日边防统计')
+    run = models.OneToOneField(ZoneRun, on_delete=models.PROTECT, verbose_name='官网读取记录')
+    page_time = models.CharField('官网显示时间（时区未注明）', max_length=16, blank=True)
+    rows = models.JSONField('电子等候区货车数')
+    total = models.PositiveIntegerField('七口岸合计')
+    published = models.BooleanField('在当日日报中展示', default=False)
+
+    class Meta:
+        ordering = ['-report__date']
+        verbose_name = verbose_name_plural = '白俄排队 · 官网补充记录'
+
+    def __str__(self):
+        return f'{self.report.date} · 电子等候区 {self.total:,} 辆'

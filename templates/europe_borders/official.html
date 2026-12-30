@@ -1,0 +1,9 @@
+{% if official_reading %}
+<section class="official-reading" aria-label="电子等候区官网数据">
+  <h3>电子等候区 · {% if official_reading.page_time %}官网截图核录{% elif official_reading.run.trigger == 'manual' %}人工核录{% else %}官网采集{% endif %}</h3>
+  <p>{% if official_reading.page_time %}官网显示时间　{{ official_clock }}（时区未注明）{% else %}读取时间　{{ official_clock }}{% endif %}</p>
+  <p><strong>{{ official_rows|length }} 个口岸合计 {{ official_count }} 辆</strong>　<a class="text-link" href="https://mon.declarant.by/#/zone" target="_blank" rel="noopener noreferrer">查看官网 ↗</a></p>
+  <ul>{% for row in official_rows %}<li><span>{{ row.name }}（{{ row.country }}）</span><b>{{ row.trucks }} 辆</b></li>{% endfor %}</ul>
+  <p>以上为电子等候区货车数。下方边防统计的时点和口径不同，两组数据请勿相加。</p>
+</section>
+{% endif %}

@@ -36,6 +36,12 @@
         {% endif %}
         <label class="rp-reservations">海报内容<select id="rp-sheet"></select></label>
         <div class="rp-report-meta">预约日 {{ reservation_cards.0.day }} · 北京时间 {{ reservation_cards.0.captured }} 采集</div>
+        {% elif official_reading %}
+        <label>海报数据来源<select id="rp-queue-source">
+          <option value="official">电子等候区 · {% if official_reading.page_time %}官网截图核录{% else %}官网数据{% endif %}</option>
+          <option value="gpk">边防统计 · 公开转载</option>
+        </select></label>
+        <div class="rp-report-meta" id="rp-queue-time" aria-live="polite"></div>
         {% elif report_card %}
         <div class="rp-report-meta">{% if report_card.gpk %}边防统计 · 公开转载<br>统计时间 {{ report_card.observed }}<br>采集时间 {% elif not zone_report %}数据截至北京时间 {% endif %}{{ report_card.as_of }}</div>
         {% else %}

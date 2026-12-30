@@ -23,6 +23,7 @@ urlpatterns = [
     path('news/border-updates/europe/', europe_views.dashboard, name='europe-border-updates'),
     path('europe-border-reports/<int:pk>/preview/', europe_views.preview, name='europe-border-preview'),
     path('news/border-updates/europe/queue/', zone_views.dashboard, name='belarus-queue'),
+    path('news/border-updates/europe/queue/check/', zone_views.worksheet, name='belarus-queue-check'),
     path('integrations/belarus-queue/start/', zone_views.receive, {'action':'start'}, name='queue-start'),
     path('integrations/belarus-queue/finish/', zone_views.receive, {'action':'finish'}, name='queue-finish'),
     path('integrations/europe-border/config/', europe_integration.relay_config, name='europe-relay-config'),

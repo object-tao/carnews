@@ -29,6 +29,7 @@ function filename(card) {
     const title = card.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
     return reportName(card) + '_' + title + '_预约日' + card.day;
   }
+  if (card.queue && $('queue-source')) return (card.gpk ? '白俄罗斯边防统计_' : '白俄罗斯电子等候区_') + config.date;
   if (card.queue) return '白俄罗斯口岸货车排队日报_' + config.date;
   if (isReport) return '霍尔果斯口岸【' + config.date + '】放行报告';
   return config.date + '_' + config.origin + '至' + card.country + '_' + card.vehicle;
@@ -36,6 +37,7 @@ function filename(card) {
 const byCountry = () => cards.filter((card) => card.code === country.value);
 function currentCard() {
   if (isReservation) return activeCards[$('sheet').selectedIndex];
+  if ($('queue-source')?.value === 'official') return { ...cards[0].official, image: cards[0].image };
   return isReport ? cards[0] : byCountry()[vehicle.selectedIndex];
 }
 const message = (text) => {
@@ -278,6 +280,15 @@ if (isReservation) {
   country.onchange = chooseCountry;
   vehicle.onchange = select;
   $('country-zip').onclick = () => archive(byCountry(), byCountry()[0].country);
+}
+if ($('queue-source')) {
+  const updateTime = () => {
+    const d = currentCard();
+    $('queue-time').textContent = d.gpk ? '统计时间 ' + d.observed
+      : d.page_time ? '官网显示时间 ' + d.page_time + '（时区未注明）' : '读取时间 ' + d.as_of;
+  };
+  updateTime();
+  $('queue-source').onchange = () => { updateTime(); select(); };
 }
 $('logo').onchange = select;
 $('link').onchange = select;

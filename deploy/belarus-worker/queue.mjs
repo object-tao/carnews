@@ -17,26 +17,43 @@ export function readSummary(data, ports) {
 
 // Executed in the browser. Never return other columns or individual vehicle records.
 export function tableSummary(ports) {
-  if (location.origin !== 'https://mon.declarant.by' || !/^\/zone\/?$/.test(location.pathname)) return null;
+  const zone = /^\/zone\/?$/.test(location.pathname) ||
+    (location.pathname === '/' && /^#\/zone\/?$/.test(location.hash));
+  if (location.origin !== 'https://mon.declarant.by' || !zone) return null;
   const names = new Map(ports.map(p => [p.toLowerCase(), p]));
   const clean = s => s.trim().replace(/\s+/g,' ').toLowerCase();
+  const number = s => /^\d{1,3} \d{3}$/.test(s) ? s.replace(' ','') : s;
+  const truck = /^(?:грузовые(?: автомобили| авто| тс)?|грузовики|фуры|количество грузовых автомобилей|货车|truck|trucks|local_shipping)$/;
+  function truckHeader(cell) {
+    if (truck.test(clean(cell.innerText))) return true;
+    return [cell,...cell.querySelectorAll('[title],[alt],[aria-label],[class],[data-icon],use')].some(node =>
+      ['title','alt','aria-label','class','data-icon','href'].some(key => {
+        const label = clean(node.getAttribute(key) || '');
+        return truck.test(label) || /(?:^|[\s#])(?:fa-truck|mdi-truck|icon-truck|truck-icon)(?:\s|$)/.test(label);
+      }));
+  }
   for (const table of document.querySelectorAll('table')) {
     if (!table.getClientRects().length) continue;
     const rows = [...table.rows];
     const header = rows.find(r => r.querySelector('th'));
     if (!header || [...header.cells].some(c => c.colSpan !== 1)) continue;
-    const trucks = [...header.cells].map((cell,i) => {
-      const caption = clean(cell.innerText || cell.querySelector('[alt]')?.alt || cell.title || '');
-      return /^(?:грузовые(?: автомобили| авто| тс)?|грузовики|фуры|количество грузовых автомобилей)$/.test(caption) ? i : -1;
-    }).filter(i => i >= 0);
+    const cells = [...header.cells];
+    const trucks = cells.map((cell,i)=>truckHeader(cell) ? i : -1).filter(i=>i>=0);
     if (trucks.length !== 1) continue;
+    const icons = !truck.test(clean(cells[trucks[0]].innerText));
+    if (icons && !(cells.length===7 && trucks[0]===2 &&
+        /^(名称|наименование|название|пункт пропуска)/.test(clean(cells[0].innerText)) &&
+        /zo内车辆总数|всего|общее.*тс|тс.*зо/.test(clean(cells[5].innerText)) &&
+        /优先事项|приоритет|льгот|вне очеред/.test(clean(cells[6].innerText)))) continue;
     const result = [];
     for (const r of rows) {
-      if (!r.getClientRects().length || r.cells.length !== header.cells.length) continue;
-      const matches = [...r.cells].map(c => names.get(clean(c.innerText))).filter(Boolean);
+      if (!r.getClientRects().length || r.cells.length !== cells.length) continue;
+      const values = [...r.cells].map(c=>number(clean(c.innerText)));
+      const matches = values.map(value => names.get(value)).filter(Boolean);
       if (matches.length !== 1) continue;
-      const raw = clean(r.cells[trucks[0]].innerText);
-      result.push({name:matches[0], countTruck:/^\d{1,3} \d{3}$/.test(raw) ? raw.replace(' ','') : raw});
+      if (icons && (!names.has(values[0]) || !values.slice(1,6).every(s=>/^\d{1,6}$/.test(s)) ||
+          values.slice(1,5).reduce((sum,n)=>sum+Number(n),0)!==Number(values[5]))) return null;
+      result.push({name:matches[0],countTruck:values[trucks[0]]});
     }
     if (result.length === ports.length) return {result};
   }

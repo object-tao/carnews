@@ -6,10 +6,10 @@ from django.http import JsonResponse, HttpResponseBadRequest
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .integration import verified
-from .models import ZoneReport, ZoneRun
+from .models import OfficialQueue, ZoneReport, ZoneRun
 from .zone_service import COUNTRIES, PORTS, SOURCE, MIRROR, MINSK, claim, config, finish, times, worker_key
 
 
@@ -21,7 +21,7 @@ def receive(request, action):
     now = timezone.now()
     if action == 'start':
         run = claim(now)
-        return JsonResponse({'id':str(run.pk), 'ports':list(PORTS)} if run else {'id':None})
+        return JsonResponse({'id':str(run.pk), 'ports':list(PORTS), 'officialOnly':run.official_only} if run else {'id':None})
     try:
         data = json.loads(request.body)
         if not isinstance(data, dict) or not isinstance(data.get('id'), str):
@@ -48,10 +48,11 @@ def dashboard(request):
         'canonical':canonical(request, []), 'noindex':bool(country or not latest),
         'country':country, 'countries':COUNTRIES.items(), 'source':SOURCE, 'mirror':MIRROR, 'latest':latest,
         'enabled':settings.enabled, 'daily_time':settings.daily_time,
-        'failed':run and run.status=='failed' and run.date==today,
+        'failed':run and run.status=='failed' and run.date==today and not (latest and latest.date==today),
         'old':latest and latest.date<today, 'history':reports[:10],
     }
     if latest:
+        ctx.update(official_context(latest, country))
         def selected(report):
             return [r for r in report.rows if not country or r['code']==country]
         rows = selected(latest)
@@ -76,3 +77,29 @@ def dashboard(request):
                    observed=times(latest.observed_at or latest.run.fetched_at), clock=times(latest.run.fetched_at),
                    series=series, start=start, today=today, days=len(totals), direction=COUNTRIES.get(country,'全部方向'))
     return render(request,'europe_borders/queue.html',ctx)
+
+
+def official_context(report, country=''):
+    if not report.gpk:
+        return {}
+    extra = OfficialQueue.objects.select_related('run').filter(report=report, published=True).first()
+    if not extra:
+        return {}
+    rows = [r for r in extra.rows if not country or r['code']==country]
+    total = sum(r['trucks'] for r in rows)
+    return {'official_reading':extra, 'official_rows':rows, 'official_total':total, 'official_count':f'{total:,}',
+            'official_clock':extra.page_time or times(extra.run.fetched_at)}
+
+
+@require_GET
+def worksheet(request):
+    # The public worksheet runs locally. No form submissions or third-party scripts.
+    response = render(request, 'europe_borders/worksheet.html', {
+        'ports':[(port, name, COUNTRIES[code]) for port,(name,code) in PORTS.items()], 'source':SOURCE,
+    })
+    response['X-Robots-Tag'] = 'noindex, nofollow'
+    response['Referrer-Policy'] = 'no-referrer'
+    response['Content-Security-Policy'] = (
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        "form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+    return response

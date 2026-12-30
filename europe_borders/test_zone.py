@@ -153,3 +153,93 @@ class ZoneTests(TestCase):
         self.assertEqual(second.rows[0]['delta'],'-10')
         self.assertEqual(second.rows[0]['avg'],455)
         self.assertEqual(second.rows[1]['days'],0)
+
+    def test_primary_can_supplement_fallback_without_altering_original(self):
+        from .models import OfficialQueue
+        now = timezone.now().astimezone(MINSK)
+        self.archive(now,[460,0,0,0,285,440,390])
+        report = ZoneReport.public().get()
+        article = report.article
+        config_row = config()
+        config_row.requested = True
+        config_row.save()
+        task = self.push('start',{}).json()
+        self.assertTrue(task['officialOnly'])
+        payload = dict(id=task['id'],read_at=timezone.now().isoformat(),rows=sample())
+        for _ in range(2):
+            self.assertEqual(self.push('finish',payload).json()['status'],'success')
+        self.assertEqual(ZoneReport.objects.count(),1)
+        extra = OfficialQueue.objects.get()
+        self.assertEqual(extra.total,1652)
+        self.assertEqual(extra.rows[1]['trucks'],0)
+        previous_body = article.body
+        article.refresh_from_db()
+        self.assertEqual(article.body,previous_body)
+        self.assertContains(self.client.get(article.get_absolute_url()),'电子等候区 · 官网采集')
+        selected = self.client.get(reverse('belarus-queue')+'?country=pl')
+        self.assertEqual(selected.context['official_total'],456)
+        self.assertEqual(selected.context['total'],390)
+        extra.published = False
+        extra.save()
+        self.assertNotContains(self.client.get(article.get_absolute_url()),'电子等候区 · 官网采集')
+        config_row.requested = True
+        config_row.save()
+        self.assertIsNone(claim(timezone.now()))
+
+    def test_manual_official_review_can_only_be_added_once(self):
+        from django.contrib.auth import get_user_model
+        from .models import OfficialQueue
+        user = get_user_model().objects.create_superuser(username='review')
+        settings = config()
+        settings.auto_publish = False
+        settings.save()
+        now = timezone.now().astimezone(MINSK)
+        self.archive(now,[460,0,0,0,285,440,390])
+        url = reverse('admin:europe_borders_zonesettings_change',args=[1])
+        self.assertEqual(self.client.get(url).status_code,302)
+        self.client.force_login(user)
+        page = self.client.get(url)
+        self.assertContains(page,'queue-input.js')
+        self.assertContains(page,'queue-paste')
+        data = {'daily_time':'00:05:00','enabled':'on','observed':now.strftime('%Y-%m-%d %H:%M'),
+                **{f'port_{i}':row['trucks'] for i,row in enumerate(sample())}}
+        self.assertEqual(self.client.post(url,data).status_code,200)
+        self.assertFalse(OfficialQueue.objects.exists())
+        data['confirm']='on'
+        self.assertEqual(self.client.post(url,data).status_code,302)
+        self.assertFalse(OfficialQueue.objects.get().published)
+        self.assertContains(self.client.post(url,data),'请勿重复录入')
+        self.assertFalse(ZoneReport.public().exists())
+
+    def test_screenshot_keeps_unzoned_time_and_separate_poster(self):
+        from .zone_service import add_official
+        today = timezone.now().astimezone(MINSK)
+        self.archive(today, [460,0,0,0,285,440,400])
+        report = ZoneReport.public().get()
+        run = ZoneRun.objects.create(date=report.date, trigger='manual')
+        counts = dict(zip(PORTS, [448,0,0,0,295,436,297]))
+        with self.assertRaises(ValueError):
+            add_official(report, run, counts, page_time='1995-03-25 19:56')
+        stamp = f'{report.date} 19:56'
+        extra = add_official(report, run, counts, page_time=stamp)
+        self.assertIsNone(extra.run.fetched_at)
+        page = self.client.get(report.article.get_absolute_url())
+        self.assertContains(page, stamp+'（时区未注明）')
+        self.assertContains(page, 'rp-queue-source')
+        self.assertEqual(page.context['report_card']['official']['total'],1476)
+        self.assertEqual(page.context['report_card']['total'],1585)
+        self.assertContains(page,'官网截图核录')
+        pl = self.client.get(reverse('belarus-queue')+'?country=pl')
+        self.assertEqual(pl.context['official_total'],297)
+        self.assertEqual(pl.context['total'],400)
+        self.assertContains(pl,'（波兰）</span><b>0 辆',count=3)
+        extra.published = False
+        extra.save()
+        self.assertNotContains(self.client.get(report.article.get_absolute_url()),stamp)
+
+    def test_public_worksheet_does_not_submit(self):
+        r = self.client.get(reverse('belarus-queue-check'))
+        self.assertContains(r,'data-port=',count=7)
+        self.assertIn("form-action 'none'",r['Content-Security-Policy'])
+        self.assertIn('noindex',r['X-Robots-Tag'])
+        self.assertNotContains(r,'hm.baidu.com')

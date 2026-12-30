@@ -195,14 +195,23 @@ def article(request,slug):
         schema['citation']='中国电子口岸'
     if hasattr(item, 'zone_report'):
         from europe_borders.zone_service import GPK, MIRROR, SOURCE, times
+        from europe_borders.zone_views import official_context
         report = item.zone_report
+        context.update(official_context(report))
         schema['citation'] = [GPK,MIRROR,item.source] if report.gpk else SOURCE
+        if context.get('official_reading'):
+            schema['citation'].append(SOURCE)
         context.update(zone_report=report, report_card={
             'queue':True, 'rows':report.rows, 'total':report.total,
             'gpk':report.gpk, 'coverage':report.coverage,
             'observed':times(report.observed_at or report.run.fetched_at),
             'as_of':times(report.run.fetched_at), 'manual':report.run.trigger=='manual',
         })
+        if extra := context.get('official_reading'):
+            context['report_card']['official'] = {
+                'queue':True, 'rows':extra.rows, 'total':extra.total, 'gpk':False,
+                'manual':extra.run.trigger=='manual', 'page_time':extra.page_time, 'as_of':context['official_clock'],
+            }
         qa = {'@context':'https://schema.org','@type':'FAQPage','mainEntity':[
             {'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in report.qa]}
         context['market_schema'] = json.dumps(qa,ensure_ascii=False).replace('<',r'\u003c')

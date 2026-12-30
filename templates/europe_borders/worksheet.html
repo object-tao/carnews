@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>白俄罗斯口岸 · 官网货车数核对 | 深圳昆腾</title>
+<link rel="icon" href="{% static 'logo.png' %}">
+<link rel="stylesheet" href="{% static 'queue-check.css' %}">
+<script defer src="{% static 'queue-input.js' %}"></script>
+</head>
+<body>
+<header><div><a href="{% url 'belarus-queue' %}">← 返回排队日报</a><strong>Quantum · 深圳昆腾</strong></div></header>
+<main data-queue-sheet>
+  <div class="intro"><p class="eyebrow">BELARUS　/　电子等候区</p>
+    <h1>官网货车数核对</h1>
+    <p>从白俄罗斯电子排队官网读取 <b lang="ru">Грузовые</b>（货车）一列。如表头为图标，请核对小汽车右侧的货车图标。请勿填写小客车、放行量或车牌。</p>
+    <a href="{{ source }}" target="_blank" rel="noopener noreferrer" class="cta">打开白俄罗斯官网 ↗</a>
+  </div>
+  <section>
+    <h2>核对七个口岸</h2>
+    <p>请在官网确认数据后填写。所有操作都在本机完成，本站不会自动发布或收到您填写的内容。</p>
+    <details><summary>粘贴带表头的官网汇总表</summary>
+      <textarea id="queue-paste" rows="5" maxlength="12000" aria-label="官网表格" placeholder="仅粘贴口岸汇总表。支持用制表符分列的俄文或中文表格。"></textarea>
+      <button id="queue-parse" type="button">识别货车列</button>
+      <p id="queue-message" role="status"></p>
+    </details>
+    <p>请填看到官网数据的实际时间。若官网未标时区，请勿将页面显示时间当作明斯克时间。</p>
+    <label for="queue-time">官网读取时间（明斯克时间）</label>
+    <div class="time">
+      <input id="queue-time" type="datetime-local" required>
+      <button id="queue-now" type="button">使用当前时间</button>
+    </div>
+    <p id="queue-beijing"></p>
+    <table>
+      <thead><tr><th>白俄口岸</th><th>前往</th><th>货车（辆）</th></tr></thead>
+      <tbody>{% for port,name,country in ports %}
+      <tr><th><label for="truck-{{ forloop.counter0 }}">{{ name }}<small lang="ru">{{ port }}</small></label></th>
+        <td>{{ country }}</td><td><input id="truck-{{ forloop.counter0 }}" inputmode="numeric" required maxlength="6" data-port="{{ port }}" data-cn="{{ name }}" placeholder="待填写"></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="sum"><b id="queue-count"></b><strong id="queue-total"></strong></div>
+    <p>只有官网明确显示 0 时才填 0。七项和时间核对完整后，可复制汇总文字，发给管理员审核。</p>
+    <button id="queue-copy" type="button" class="cta" disabled>复制核对清单</button>
+    <p id="queue-result" role="status"></p>
+    <textarea id="queue-share" hidden readonly rows="10" aria-label="核对清单"></textarea>
+  </section>
+</main>
+</body></html>

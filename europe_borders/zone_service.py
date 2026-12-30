@@ -6,11 +6,11 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
-from .models import ZoneReport, ZoneRun, ZoneSettings
+from .models import OfficialQueue, ZoneReport, ZoneRun, ZoneSettings
 
 MINSK = ZoneInfo('Europe/Minsk')
 BEIJING = ZoneInfo('Asia/Shanghai')
-SOURCE = 'https://mon.declarant.by/zone'
+SOURCE = 'https://mon.declarant.by/#/zone'
 GPK = 'https://gpk.gov.by/situation-at-the-border/arkhiv-ocheredey/'
 MIRROR = 'https://roshansky.github.io/belarus-border-queue/'
 COUNTRIES = {'lt': '立陶宛', 'pl': '波兰', 'lv': '拉脱维亚'}
@@ -61,7 +61,10 @@ def claim(now):
     manual = settings.requested
     if manual:
         ZoneSettings.objects.filter(pk=1).update(requested=False)
-    if ZoneReport.objects.filter(date=today).exists() or ZoneRun.objects.filter(status='running').exists():
+    existing = ZoneReport.objects.filter(date=today).first()
+    if existing and (not existing.gpk or hasattr(existing,'official')):
+        return None
+    if ZoneRun.objects.filter(status='running').exists():
         return None
     # Schedule against local calendar days. Missed ticks within a window can catch up.
     if not manual:
@@ -72,7 +75,9 @@ def claim(now):
         offset = max(m for m in (0, 10, 30) if m <= minutes)
         if ZoneRun.objects.filter(date=today, started_at__gte=target+timedelta(minutes=offset)).exists():
             return None
-    return ZoneRun.objects.create(date=today, started_at=now, trigger='requested' if manual else 'cron')
+    run = ZoneRun.objects.create(date=today, started_at=now, trigger='requested' if manual else 'cron')
+    run.official_only = bool(existing)
+    return run
 
 
 def validate(entries, *, gpk=False):
@@ -130,6 +135,31 @@ def country_summary(rows, code, name):
         return f'{name}方向待核实'
     scope = f'（已核实 {len(values)}/{len(selected)} 个口岸）' if len(values)<len(selected) else ''
     return f'{name}方向 {sum(values):,} 辆{scope}'
+
+
+def add_official(report, run, counts, *, page_time=''):
+    # Keep the published fallback, its historical series and its poster intact.
+    counts = validate([dict(port=p, trucks=n) for p, n in counts.items()])
+    if not report.gpk or run.date != report.date:
+        raise ValueError('仅可为边防转载补充完整的官网数据。')
+    if page_time:
+        # A screenshot's wall clock has no known offset. Never turn it into a fetch timestamp.
+        if (run.trigger != 'manual' or run.fetched_at is not None or len(page_time) != 16
+                or datetime.strptime(page_time, '%Y-%m-%d %H:%M').date() != report.date):
+            raise ValueError('截图时间应与日报日期一致。')
+    elif not run.fetched_at:
+        raise ValueError('缺少官网读取时间。')
+    rows = list(snapshot(counts, report.date, 'zone'))
+    if page_time:
+        for row in rows:
+            row.update(delta='—', avg=None, days=0)
+    supplement = OfficialQueue.objects.create(report=report, run=run, rows=rows, page_time=page_time,
+        total=sum(counts.values()), published=config().auto_publish)
+    run.status = 'success'
+    run.message = f'电子等候区补充记录，7 个口岸共 {supplement.total:,} 辆。' + (
+        '已在当期报告中单独展示。' if supplement.published else '待审核。')
+    run.save()
+    return supplement
 
 
 def create_report(run, counts, now, *, observed=None, revision=None, primary=None):
@@ -235,6 +265,9 @@ def finish(run_id, data, now):
             if observed != local.replace(hour=local.hour//2*2, minute=0, second=0, microsecond=0):
                 raise ValueError
         counts = validate(data['rows'], gpk=gpk)
+        existing = ZoneReport.objects.select_for_update().filter(date=run.date).first()
+        if existing and (gpk or not existing.gpk or hasattr(existing,'official')):
+            raise ValueError
     except (ValueError, TypeError, OverflowError):
         run.status = 'failed'
         run.message = ERRORS.get(error, ERRORS['invalid']) if isinstance(error,str) else ERRORS['invalid']
@@ -243,5 +276,8 @@ def finish(run_id, data, now):
         run.save(update_fields=['status','message'])
     else:
         run.fetched_at = stamp
-        create_report(run, counts, now, observed=observed, revision=revision, primary=data.get('primary'))
+        if existing:
+            add_official(existing, run, counts)
+        else:
+            create_report(run, counts, now, observed=observed, revision=revision, primary=data.get('primary'))
     return run.status

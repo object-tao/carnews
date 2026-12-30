@@ -128,6 +128,10 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
       headline = d.gpk ? '白俄罗斯边防委员会统计 · 公开转载' : '数据来源：白俄罗斯电子排队系统';
       note = d.gpk ? d.observed.split(' · ')[0] + ' 统计 · ' + d.as_of.split(' · ')[0].slice(-5) + ' 采集'
         : d.as_of.split(' · ')[0] + (d.manual ? ' 人工核录' : ' 采集');
+      if (d.page_time) {
+        headline = '白俄罗斯电子等候区 · 官网截图核录';
+        note = '官网显示时间 ' + d.page_time + '（时区未注明）';
+      }
     } else if (d.metrics) {
       headline = '数据来源：中国电子口岸';
       note = '数据截至北京时间 ' + d.as_of;
