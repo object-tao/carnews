@@ -1,5 +1,5 @@
 import puppeteer from '@cloudflare/puppeteer';
-import {readSummary, tableSummary, send} from './queue.mjs';
+import {archiveSnapshot, readSummary, tableSummary, send} from './queue.mjs';
 
 const aggregate = 'https://belarusborder.by/info/checkpoint';
 const snapshot = rows => ({rows, read_at:new Date().toISOString()});
@@ -45,7 +45,15 @@ export default {
     if (!env.RELAY) throw new Error('Queue relay is not configured');
     const {id,ports} = await send(env.RELAY, 'start', {});
     if (!id) return;
-    const result = await collect(env, ports);
+    let result = await collect(env, ports);
+    if (result.error) {
+      const primary = result.error;
+      try {
+        result = {...await archiveSnapshot(ports), primary};
+      } catch (err) {
+        result = {primary, error:/^archive_(pending|layout|empty)$/.test(err.message) ? err.message : 'archive_network'};
+      }
+    }
     const payload = {id, ...result};
     // Lost acknowledgments are safe to retry with the original run identifier.
     try {

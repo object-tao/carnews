@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -10,6 +11,8 @@ from .models import ZoneReport, ZoneRun, ZoneSettings
 MINSK = ZoneInfo('Europe/Minsk')
 BEIJING = ZoneInfo('Asia/Shanghai')
 SOURCE = 'https://mon.declarant.by/zone'
+GPK = 'https://gpk.gov.by/situation-at-the-border/arkhiv-ocheredey/'
+MIRROR = 'https://roshansky.github.io/belarus-border-queue/'
 COUNTRIES = {'lt': '立陶宛', 'pl': '波兰', 'lv': '拉脱维亚'}
 PORTS = {
     'Бенякони': ('别尼亚科尼', 'lt'),
@@ -28,6 +31,10 @@ ERRORS = {
     'network': '来源连接或证书校验失败。',
     'timeout': '等待来源页面超时。',
     'invalid': '数据不完整、重复、时间异常或数量超出范围。',
+    'archive_pending': '边防档案尚未更新到本期统计时点，等待重试。',
+    'archive_network': '边防统计转载源暂时不可用。',
+    'archive_layout': '边防统计转载数据格式或时间标签异常。',
+    'archive_empty': '边防统计无可核实的货车数。',
     'expired': '超时未收到 Worker 回传。',
 }
 
@@ -68,7 +75,7 @@ def claim(now):
     return ZoneRun.objects.create(date=today, started_at=now, trigger='requested' if manual else 'cron')
 
 
-def validate(entries):
+def validate(entries, *, gpk=False):
     if not isinstance(entries, list) or len(entries) != len(PORTS):
         raise ValueError
     counts = {}
@@ -78,14 +85,19 @@ def validate(entries):
         port, count = row['port'], row['trucks']
         if not isinstance(port, str) or port not in PORTS or port in counts:
             raise ValueError
+        if gpk and (count is None or type(count) is int and count == 0):
+            counts[port] = None
+            continue
         if type(count) is not int or not 0 <= count <= 100000:
             raise ValueError
         counts[port] = count
+    if not any(v is not None for v in counts.values()):
+        raise ValueError
     return counts
 
 
 def change(value, previous):
-    if previous is None:
+    if previous is None or value is None:
         return '—'
     return f'{value-previous:+,}' if value != previous else '持平'
 
@@ -94,50 +106,87 @@ def times(stamp):
     return f'明斯克 {stamp.astimezone(MINSK):%Y-%m-%d %H:%M} · 北京 {stamp.astimezone(BEIJING):%Y-%m-%d %H:%M}'
 
 
-def snapshot(counts, day):
-    previous = ZoneReport.public().filter(date__range=(day-timedelta(days=6), day-timedelta(days=1)))
+def snapshot(counts, day, source_kind):
+    previous = ZoneReport.public().filter(source_kind=source_kind, date__range=(day-timedelta(days=6), day-timedelta(days=1)))
     samples = {p.date: {r['port']:r['trucks'] for r in p.rows} for p in previous}
     yesterday = samples.get(day-timedelta(days=1), {})
     for port, (name, code) in PORTS.items():
         value = counts[port]
-        week = [v[port] for v in samples.values() if port in v] + [value]
+        week = [n for n in [value, *(v.get(port) for v in samples.values())] if n is not None]
         yield dict(port=port, name=name, code=code, country=COUNTRIES[code], trucks=value,
-                   delta=change(value, yesterday.get(port)), avg=round(sum(week)/len(week), 1), days=len(week))
+                   delta=change(value, yesterday.get(port)), avg=round(sum(week)/len(week), 1) if week else None, days=len(week))
 
 
-def create_report(run, counts, now):
+def table_line(row):
+    count = f"{row['trucks']:,}" if row['trucks'] is not None else '待核实'
+    mean = f"{row['avg']:,}（{row['days']} 天）" if row['days'] else '—'
+    return f"| {row['name']} | {row['port']} | {row['country']} | {count} | {row['delta']} | {mean} |"
+
+
+def country_summary(rows, code, name):
+    selected = [r['trucks'] for r in rows if r['code'] == code]
+    values = [n for n in selected if n is not None]
+    if not values:
+        return f'{name}方向待核实'
+    scope = f'（已核实 {len(values)}/{len(selected)} 个口岸）' if len(values)<len(selected) else ''
+    return f'{name}方向 {sum(values):,} 辆{scope}'
+
+
+def create_report(run, counts, now, *, observed=None, revision=None, primary=None):
     from web.models import Article, Country
 
     day = run.date
-    rows = list(snapshot(counts, day))
-    total = sum(counts.values())
-    by_country = '、'.join(f"{name}方向 {sum(r['trucks'] for r in rows if r['code']==code):,} 辆"
-                           for code, name in COUNTRIES.items())
+    gpk = revision is not None
+    kind = 'gpk' if gpk else 'zone'
+    observed = observed or run.fetched_at
+    rows = list(snapshot(counts, day, kind))
+    known = [n for n in counts.values() if n is not None]
+    total = sum(known)
+    by_country = '、'.join(country_summary(rows, code, name) for code, name in COUNTRIES.items())
     label = f'{day:%Y年%m月%d日}'
+    clock = observed.astimezone(MINSK)
     title = f'白俄罗斯口岸货车排队日报（{label}）'
-    summary = f'{label}明斯克时间 {run.fetched_at.astimezone(MINSK):%H:%M}，白俄罗斯 7 个口岸电子等候区排队货车合计 {total:,} 辆。其中{by_country}。'
-    qa = [
-        [f'{label}白俄罗斯出口岸有多少辆货车排队？', summary],
-        ['排队数量能否直接换算成通关时间？', '不能。排队数量是采集时点的等候区存量，实际等待时间还受通行速度、放行安排等因素影响。'],
-    ]
     method = '人工核录' if run.trigger == 'manual' else '自动采集'
+    if gpk:
+        url = f'https://github.com/roshansky/belarus-border-queue/blob/{revision}/gpk_real_archive.json'
+        method_label = '白俄罗斯边防委员会（GPK）统计 · 公开转载'
+        quantity = f'7 个口岸中 {len(known)} 个有可核实数据，排队货车小计 {total:,} 辆'
+        if len(known) < len(rows):
+            quantity += f'，另有 {len(rows)-len(known)} 个口岸待核实'
+        summary = f'{label}明斯克时间 {clock:%H:%M}，据白俄罗斯边防委员会排队统计公开转载，{quantity}。{by_country}。'
+        note = ('本期采用白俄罗斯边防委员会的时点统计。转载档案对部分未提供或无法解析的货车数也可能记为 0，'
+                '因此相关口岸标为“待核实”，不计入小计。小计仅覆盖有可核实数据的口岸。')
+        sources = f'[白俄罗斯边防委员会排队档案]({GPK}) · [公开转载图表]({MIRROR}) · [本期数据文件]({url})'
+        intro = [f'**数据来源**　{method_label}', f'**统计时间**　{times(observed)}',
+                 f'**采集时间**　{times(run.fetched_at)}', note]
+    else:
+        url = SOURCE
+        quantity = f'7 个口岸电子等候区排队货车合计 {total:,} 辆'
+        summary = f'{label}明斯克时间 {clock:%H:%M}，白俄罗斯{quantity}。其中{by_country}。'
+        intro = [f'**{method}时点**　{times(observed)}',
+                 '统计范围为表中七个口岸的电子等候区。0 表示该时点排队计数为零，口岸是否开放请另查通行公告。']
+        sources = f'[白俄罗斯电子排队系统（Белтаможсервис）]({SOURCE})'
+    qa = [
+        [f'{label}白俄罗斯出境口岸有多少辆货车排队？', summary],
+        ['排队数量能否直接换算成通关时间？', '不能。排队数量是统计时点的车辆数，实际等待时间还受通行速度、放行安排等因素影响。'],
+    ]
     body = [
-        f'**{method}时点**　{times(run.fetched_at)}', '## 白俄罗斯出境货车排队情况',
+        *intro, '## 白俄罗斯出境货车排队情况',
         '| 白俄口岸 | 俄文名称 | 前往 | 排队（辆） | 较前日（辆） | 近 7 日均值（样本天数） |\n'
         '| --- | --- | --- | ---: | ---: | ---: |\n' +
-        '\n'.join(f"| {r['name']} | {r['port']} | {r['country']} | {r['trucks']:,} | {r['delta']} | {r['avg']:,}（{r['days']} 天） |" for r in rows),
-        '统计范围为表中七个口岸的电子等候区。0 表示该时点排队计数为零，口岸是否开放请另查通行公告。前一日无样本时显示“—”，均值只计入含当日在内的近七个自然日中有数据的日期。',
+        '\n'.join(table_line(r) for r in rows),
+        '仅比较同一来源的有效样本。与前一天无法比较时显示“—”，均值只计入含当日在内的近七个自然日中有数据的日期。',
         '## 常见问题',
     ]
     for question, answer in qa:
         body.extend(['### '+question, answer])
-    body.append(f'[白俄罗斯电子排队系统（Белтаможсервис）]({SOURCE}) · [查看每日趋势](/news/border-updates/europe/queue/)')
+    body.append(sources + ' · [查看每日趋势](/news/border-updates/europe/queue/)')
     publish = config().auto_publish
     article = Article(
         title=title, slug=f'belarus-queue-{day}', kind='news', category='口岸动态', summary=summary,
-        body='\n\n'.join(body), body_format='markdown', source=SOURCE, author='深圳昆腾口岸数据整理',
+        body='\n\n'.join(body), body_format='markdown', source=url, author='深圳昆腾口岸数据整理',
         seo_title=title+'｜波兰、立陶宛、拉脱维亚方向',
-        seo_keywords='白俄罗斯口岸排队,中欧卡航,波兰,立陶宛,拉脱维亚,白俄电子排队,'+','.join(r['name'] for r in rows),
+        seo_keywords='白俄罗斯口岸排队,中欧卡航,波兰,立陶宛,拉脱维亚,'+('白俄罗斯边防统计,' if gpk else '白俄电子排队,')+','.join(r['name'] for r in rows),
         published=publish, published_at=now if publish else None)
     article.full_clean()
     article.save()
@@ -145,9 +194,10 @@ def create_report(run, counts, now):
     for name, slug in [('白俄罗斯','belarus'), ('波兰','poland'), ('立陶宛','lithuania'), ('拉脱维亚','latvia')]:
         tags.append(Country.objects.get_or_create(name=name, defaults={'slug':slug})[0])
     article.countries.set(tags)
-    report = ZoneReport.objects.create(date=day, run=run, article=article, rows=rows, total=total, qa=qa)
+    report = ZoneReport.objects.create(date=day, run=run, article=article, rows=rows, total=total, qa=qa,
+                                         source_kind=kind, observed_at=observed)
     run.status = 'success'
-    run.message = f'7 个口岸，共 {total:,} 辆。' + ('已发布。' if publish else '已存为草稿。')
+    run.message = (ERRORS.get(primary,'') + f'采用边防统计转载（明斯克 {clock:%H:%M}）。' if gpk else '') + quantity + '。' + ('已发布。' if publish else '已存为草稿。')
     run.save()
     return report
 
@@ -162,18 +212,36 @@ def finish(run_id, data, now):
         if not config().enabled or now-run.started_at > timedelta(minutes=4):
             error = 'expired'
             raise ValueError
-        if error or set(data) != {'id', 'rows', 'read_at'}:
+        gpk = data.get('source') == 'gpk'
+        expected = {'id', 'rows', 'read_at'}
+        if gpk:
+            expected.update({'source','observed_at','revision','primary'})
+        if error or set(data) != expected:
             raise ValueError
         stamp = datetime.fromisoformat(data['read_at'])
         if (timezone.is_naive(stamp) or stamp.astimezone(MINSK).date()!=run.date
                 or not run.started_at-timedelta(seconds=10) <= stamp <= now+timedelta(seconds=10)):
             raise ValueError
-        counts = validate(data['rows'])
+        observed = stamp
+        revision = None
+        if gpk:
+            observed = datetime.fromisoformat(data['observed_at'])
+            revision = data['revision']
+            if (not re.fullmatch(r'main|[0-9a-f]{40}', revision) or
+                    data['primary'] not in ('verification','access','layout','browser','network','timeout') or
+                    timezone.is_naive(observed)):
+                raise ValueError
+            local = stamp.astimezone(MINSK)
+            if observed != local.replace(hour=local.hour//2*2, minute=0, second=0, microsecond=0):
+                raise ValueError
+        counts = validate(data['rows'], gpk=gpk)
     except (ValueError, TypeError, OverflowError):
         run.status = 'failed'
         run.message = ERRORS.get(error, ERRORS['invalid']) if isinstance(error,str) else ERRORS['invalid']
+        if isinstance(data.get('primary'),str):
+            run.message = ERRORS.get(data['primary'],'') + run.message
         run.save(update_fields=['status','message'])
     else:
         run.fetched_at = stamp
-        create_report(run, counts, now)
+        create_report(run, counts, now, observed=observed, revision=revision, primary=data.get('primary'))
     return run.status

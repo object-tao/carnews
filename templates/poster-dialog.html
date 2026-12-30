@@ -37,7 +37,7 @@
         <label class="rp-reservations">海报内容<select id="rp-sheet"></select></label>
         <div class="rp-report-meta">预约日 {{ reservation_cards.0.day }} · 北京时间 {{ reservation_cards.0.captured }} 采集</div>
         {% elif report_card %}
-        <div class="rp-report-meta">{% if not zone_report %}数据截至北京时间 {% endif %}{{ report_card.as_of }}</div>
+        <div class="rp-report-meta">{% if report_card.gpk %}边防统计 · 公开转载<br>统计时间 {{ report_card.observed }}<br>采集时间 {% elif not zone_report %}数据截至北京时间 {% endif %}{{ report_card.as_of }}</div>
         {% else %}
         <label>目的国家<select id="rp-country"></select></label>
         <label>运输车型<select id="rp-vehicle"></select></label>

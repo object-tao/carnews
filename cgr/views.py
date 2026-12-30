@@ -121,7 +121,7 @@ def dashboard(request):
     highlights = []
     if history.number == 1 and not (q or country or source or selected):
         for key, label, meaning in [
-            ('zone', '白俄罗斯电子排队', '明斯克日期，七个口岸电子等候区货车数量。'),
+            ('zone', '白俄罗斯货车排队日报', '按明斯克日期查看，统计来源及时间见各期日报。'),
             ('europe', '白俄罗斯出境至欧盟', '通报时点的货车排队量。过境量须另看统计时段。'),
             ('horgos', '霍尔果斯口岸', '当日车辆预约与放行汇总，分别统计整车与重车。'),
             ('cgr', '哈萨克斯坦与周边口岸', '按方向、预约日期和档位查看名额，不能据此推算通行量。'),

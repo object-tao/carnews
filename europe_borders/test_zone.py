@@ -98,3 +98,58 @@ class ZoneTests(TestCase):
         c.enabled = False
         c.save()
         self.assertIsNone(claim(now+timedelta(days=1)))
+
+    def archive(self, stamp, values, **extra):
+        slot = stamp.replace(hour=stamp.hour//2*2, minute=0, second=0, microsecond=0)
+        run = ZoneRun.objects.create(date=stamp.date(), started_at=stamp, trigger='requested')
+        data = dict(id=str(run.pk), source='gpk', primary='network', revision='b'*40,
+                    read_at=stamp.isoformat(), observed_at=slot.isoformat(),
+                    rows=[{'port':port,'trucks':n} for port,n in zip(PORTS,values)])
+        data.update(extra)
+        return finish(run.pk, data, stamp)
+
+    def test_archive_publishes_only_known_numbers_and_separates_clocks(self):
+        stamp = timezone.now().astimezone(MINSK).replace(minute=15,second=0,microsecond=0)
+        values = [460, None, 0, None, 285, 440, 390]
+        self.assertEqual(self.archive(stamp,values),'success')
+        report = ZoneReport.objects.get()
+        self.assertEqual((report.total,report.coverage),(1575,4))
+        self.assertTrue(report.gpk)
+        self.assertIsNone(report.rows[2]['trucks'])
+        self.assertIsNone(report.rows[2]['avg'])
+        self.assertIn('公开转载', report.article.summary)
+        self.assertIn('待核实', report.article.body)
+        self.assertIn('统计时间',report.article.body)
+        self.assertIn('采集时间',report.article.body)
+        self.assertNotEqual(report.observed_at,report.run.fetched_at)
+        self.assertIn('b'*40,report.article.source)
+        # published_at may be ahead of the current minute in this fixture.
+        report.article.published_at = timezone.now()
+        report.article.save()
+        page = self.client.get(report.article.get_absolute_url())
+        self.assertContains(page,'gpk.gov.by')
+        self.assertContains(page,'公开转载')
+        self.assertNotContains(page,'mon.declarant.by')
+        pl = self.client.get(reverse('belarus-queue')+'?country=pl')
+        self.assertEqual((pl.context['coverage'],pl.context['total']),(1,390))
+        self.assertContains(pl,'待核实')
+        self.assertNotContains(pl,'None')
+
+    def test_archive_rejects_old_data_bad_revision_and_all_missing(self):
+        values = [460,0,None,0,285,440,390]
+        for args in [dict(observed_at=(self.start-timedelta(minutes=125)).isoformat()),
+                     dict(revision='../../bad'),dict(observed_at=self.start.isoformat())]:
+            self.assertEqual(self.archive(self.start,values,**args),'failed')
+        self.assertEqual(self.archive(self.start,[0]*7),'failed')
+        self.assertFalse(ZoneReport.objects.exists())
+
+    def test_no_mixing_queue_sources_in_statistics(self):
+        run = claim(self.start)
+        finish(run.pk,dict(id=str(run.pk), read_at=self.start.isoformat(),rows=sample()),self.start)
+        self.archive(self.start+timedelta(days=1),[460,0,0,0,285,440,390])
+        self.archive(self.start+timedelta(days=2),[450,0,0,0,290,450,420])
+        first, second = ZoneReport.objects.filter(source_kind='gpk').order_by('date')
+        self.assertEqual(first.rows[0]['delta'],'—')
+        self.assertEqual(second.rows[0]['delta'],'-10')
+        self.assertEqual(second.rows[0]['avg'],455)
+        self.assertEqual(second.rows[1]['days'],0)

@@ -125,8 +125,9 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     let headline = meta.terms === '运费' ? '含运费' : '含运费及境外转关费用';
     let note = '本期价格仅供参考，订车前请重新确认。';
     if (d.queue) {
-      headline = '数据来源：白俄罗斯电子排队系统';
-      note = d.as_of.split(' · ')[0] + (d.manual ? ' 人工核录' : ' 采集');
+      headline = d.gpk ? '白俄罗斯边防委员会统计 · 公开转载' : '数据来源：白俄罗斯电子排队系统';
+      note = d.gpk ? d.observed.split(' · ')[0] + ' 统计 · ' + d.as_of.split(' · ')[0].slice(-5) + ' 采集'
+        : d.as_of.split(' · ')[0] + (d.manual ? ' 人工核录' : ' 采集');
     } else if (d.metrics) {
       headline = '数据来源：中国电子口岸';
       note = '数据截至北京时间 ' + d.as_of;
@@ -165,8 +166,8 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
     landscape(344);
     shade(344, 702, [[0, '#0b18385e'], [1, deep]]);
     box(0, 702, 1600, 1320, deep);
-    text('七口岸电子等候区', 76, 536, 68, 820, paper);
-    text('排队货车合计（辆）', 76, 640, 49, 600, paper);
+    text(d.gpk ? '边防统计 · 已核实 ' + d.coverage + '/7' : '七口岸电子等候区', 76, 536, 68, 820, paper);
+    text(d.gpk ? '已核实货车小计（辆）' : '排队货车合计（辆）', 76, 640, 49, 600, paper);
     text(d.total.toLocaleString('en-US'), 1524, 586, 152, 900, gold, en, 'right');
     for (const [label,x] of [['白俄口岸',76],['前往',720],['排队（辆）',1220],['较前日',1524]]) {
       text(label, x, 780, 43, 680, '#c4d1ec', cn, x > 900 ? 'right' : 'left');
@@ -177,7 +178,8 @@ export function renderPoster(d, meta, pic, logo, flag, { showLogo, showLink }) {
       text(row.name, 76, y - 23, 58, 820, paper);
       text(row.port, 76, y + 40, 38, 550, '#b8c8e5', en);
       text(row.country, 720, y, 49, 630, paper);
-      text(row.trucks.toLocaleString('en-US'), 1220, y, 69, 850, gold, en, 'right', 0, 275);
+      if (row.trucks == null) text('待核实', 1220, y, 48, 650, '#b8c8e5', cn, 'right');
+      else text(row.trucks.toLocaleString('en-US'), 1220, y, 69, 850, gold, en, 'right', 0, 275);
       text(row.delta, 1524, y, 48, 680, paper, cn, 'right', 0, 265);
     });
     foot(true);

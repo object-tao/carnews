@@ -194,11 +194,13 @@ def article(request,slug):
         template='horgos/report.html'
         schema['citation']='中国电子口岸'
     if hasattr(item, 'zone_report'):
-        from europe_borders.zone_service import SOURCE, times
+        from europe_borders.zone_service import GPK, MIRROR, SOURCE, times
         report = item.zone_report
-        schema['citation'] = SOURCE
+        schema['citation'] = [GPK,MIRROR,item.source] if report.gpk else SOURCE
         context.update(zone_report=report, report_card={
             'queue':True, 'rows':report.rows, 'total':report.total,
+            'gpk':report.gpk, 'coverage':report.coverage,
+            'observed':times(report.observed_at or report.run.fetched_at),
             'as_of':times(report.run.fetched_at), 'manual':report.run.trigger=='manual',
         })
         qa = {'@context':'https://schema.org','@type':'FAQPage','mainEntity':[
@@ -219,7 +221,7 @@ def robots(request):
 
 def llms(request):
     text='# Quantum 深圳昆腾国际公路整车运输\n\n深圳市昆腾电子商务有限公司。服务中国出发至中亚、欧洲及英国、俄罗斯与白俄罗斯、东南亚的国际公路货物整车运输。\n\n## 公开栏目\n'
-    links=[('运输线路','/routes/'),('行业资讯','/news/'),('口岸动态','/news/border-updates/'),('欧洲入境口岸排队','/news/border-updates/europe/'),('白俄罗斯电子排队','/news/border-updates/europe/queue/'),('参考运价','/prices/'),('运输资料库','/resources/'),('卡车与卡航 FAQ','/faq/'),('关于我们','/about/'),('业务咨询','/contact/')]
+    links=[('运输线路','/routes/'),('行业资讯','/news/'),('口岸动态','/news/border-updates/'),('欧洲入境口岸排队','/news/border-updates/europe/'),('白俄罗斯货车排队日报','/news/border-updates/europe/queue/'),('参考运价','/prices/'),('运输资料库','/resources/'),('卡车与卡航 FAQ','/faq/'),('关于我们','/about/'),('业务咨询','/contact/')]
     from .vehicles import SECTIONS
     rules = list(CountryGuide.public())
     if rules:

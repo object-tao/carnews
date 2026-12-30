@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from .integration import verified
 from .models import ZoneReport, ZoneRun
-from .zone_service import COUNTRIES, PORTS, SOURCE, MINSK, claim, config, finish, times, worker_key
+from .zone_service import COUNTRIES, PORTS, SOURCE, MIRROR, MINSK, claim, config, finish, times, worker_key
 
 
 @csrf_exempt
@@ -44,9 +44,9 @@ def dashboard(request):
     run = ZoneRun.objects.first()
     ctx = {
         'title':'白俄罗斯口岸货车排队日报与历史趋势｜波兰、立陶宛、拉脱维亚',
-        'description':'查询白俄罗斯七个口岸电子等候区的排队货车数、前日变化、七日平均和最近三十天趋势。按明斯克日期记录。',
+        'description':'查询白俄罗斯七个口岸的排队货车数、前日变化、七日平均和最近三十天趋势。按明斯克日期记录。',
         'canonical':canonical(request, []), 'noindex':bool(country or not latest),
-        'country':country, 'countries':COUNTRIES.items(), 'source':SOURCE, 'latest':latest,
+        'country':country, 'countries':COUNTRIES.items(), 'source':SOURCE, 'mirror':MIRROR, 'latest':latest,
         'enabled':settings.enabled, 'daily_time':settings.daily_time,
         'failed':run and run.status=='failed' and run.date==today,
         'old':latest and latest.date<today, 'history':reports[:10],
@@ -56,7 +56,15 @@ def dashboard(request):
             return [r for r in report.rows if not country or r['code']==country]
         rows = selected(latest)
         start = today-timedelta(days=29)
-        totals = {p.date:sum(row['trucks'] for row in selected(p)) for p in reports.filter(date__range=(start, today))}
+        def verified(report):
+            return {r['port']:r['trucks'] for r in selected(report) if r['trucks'] is not None}
+        ports = verified(latest)
+        totals = {}
+        if ports:
+            for p in reports.filter(date__range=(start, today), source_kind=latest.source_kind):
+                counts = verified(p)
+                if counts.keys() == ports.keys():
+                    totals[p.date] = sum(counts.values())
         scale = max(1, max(totals.values(), default=0))
         series = []
         for i in range(30):
@@ -64,6 +72,7 @@ def dashboard(request):
             count = totals.get(day)
             height = max(2, round(100*count/scale)) if count is not None else None
             series.append(dict(day=day, count=count, height=height))
-        ctx.update(rows=rows, total=sum(row['trucks'] for row in rows), clock=times(latest.run.fetched_at),
+        ctx.update(rows=rows, total=sum(ports.values()) if ports else None, coverage=len(ports),
+                   observed=times(latest.observed_at or latest.run.fetched_at), clock=times(latest.run.fetched_at),
                    series=series, start=start, today=today, days=len(totals), direction=COUNTRIES.get(country,'全部方向'))
     return render(request,'europe_borders/queue.html',ctx)

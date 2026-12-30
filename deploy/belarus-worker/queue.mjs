@@ -58,3 +58,62 @@ export async function send(secret, step, payload) {
   if (!res.ok) throw new Error('Queue relay '+step+' HTTP '+res.status);
   return res.json();
 }
+
+// Keys published by roshansky/belarus-border-queue. Only the trucks series
+// is relevant. Their importer can coerce an unparseable field to zero.
+const archiveKeys = {
+  'Бенякони':'benekainys', 'Берестовица':'berestovitsa', 'Брест':'brest',
+  'Брузги':'bruzgi', 'Григоровщина':'grigorov', 'Каменный Лог':'stone_log',
+  'Козловичи':'kozlovichi',
+};
+const hour = 3600000;
+const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const pad = value => String(value).padStart(2,'0');
+
+export function readArchive(data, ports, now) {
+  if (ports.length !== 7 || new Set(ports).size !== 7) throw new Error('archive_layout');
+  // GPK publishes at even hours in Minsk. Wait for the new slot at midnight
+  // instead of presenting the previous day's 22:00 as today's data.
+  const local = new Date(now + 3*hour);
+  local.setUTCHours(local.getUTCHours() - local.getUTCHours()%2, 0, 0, 0);
+  const target = local.getTime() - 3*hour;
+  const label = pad(local.getUTCDate())+' '+months[local.getUTCMonth()]+', '+pad(local.getUTCHours())+':00';
+  const rows = ports.map(port=>{
+    const series = data?.[archiveKeys[port]];
+    if (!series || !['timestamps','labels','trucks'].every(k => Array.isArray(series[k])) ||
+        series.labels.length !== series.timestamps.length || series.trucks.length !== series.timestamps.length) {
+      throw new Error('archive_layout');
+    }
+    const i = series.timestamps.lastIndexOf(target);
+    if (i === -1) throw new Error('archive_pending');
+    if (series.timestamps.indexOf(target) !== i || series.labels[i] !== label) throw new Error('archive_layout');
+    const count = series.trucks[i];
+    if (count === null || count === 0) return {port,trucks:null};
+    if (!Number.isSafeInteger(count) || count < 0 || count > 100000) throw new Error('archive_layout');
+    return {port,trucks:count};
+  });
+  if (!rows.some(row=>row.trucks!==null)) throw new Error('archive_empty');
+  return {rows, source:'gpk', observed_at:new Date(target).toISOString()};
+}
+
+export async function archiveSnapshot(ports) {
+  const repo = 'roshansky/belarus-border-queue';
+  const file = 'gpk_real_archive.json';
+  const get = (url, timeout) => fetch(url, {redirect:'error', signal:AbortSignal.timeout(timeout),
+    headers:{'User-Agent':'Quantum-Border-Reports/1.0 (+https://truck.diwuzhou.cn/)'}});
+  // Prefer an immutable citation. The public raw file stays available even when
+  // the unauthenticated GitHub API quota on a shared egress IP is exhausted.
+  let revision = 'main';
+  try {
+    const commits = await get('https://api.github.com/repos/'+repo+'/commits?sha=main&path='+file+'&per_page=1',8000);
+    if (commits.ok) {
+      const sha = (await commits.json())?.[0]?.sha;
+      if (/^[a-f0-9]{40}$/.test(sha)) revision=sha;
+    }
+  } catch { /* use main */ }
+  const raw = await get('https://raw.githubusercontent.com/'+repo+'/'+revision+'/'+file, 23000);
+  if (!raw.ok || Number(raw.headers.get('content-length')) > 12000000) throw new Error('archive_network');
+  const data = await raw.json();
+  const now = Date.now();
+  return {...readArchive(data,ports,now), revision, read_at:new Date(now).toISOString()};
+}

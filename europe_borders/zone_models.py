@@ -46,16 +46,27 @@ class ZoneReport(models.Model):
     date = models.DateField('明斯克日期', unique=True)
     run = models.OneToOneField(ZoneRun, on_delete=models.PROTECT, verbose_name='采集任务')
     article = models.OneToOneField('web.Article', related_name='zone_report', on_delete=models.PROTECT, verbose_name='日报')
+    source_kind = models.CharField('统计口径', max_length=10, default='zone', choices=[
+        ('zone','电子等候区'), ('gpk','白俄罗斯边防委员会统计（公开转载）')])
+    observed_at = models.DateTimeField('统计时间', null=True, blank=True)
     rows = models.JSONField('各口岸货车数量')
-    total = models.PositiveIntegerField('排队货车合计')
+    total = models.PositiveIntegerField('已确认货车数小计')
     qa = models.JSONField('问答')
 
     class Meta:
         ordering = ['-date']
         verbose_name = verbose_name_plural = '白俄排队 · 每日报告'
 
+    @property
+    def coverage(self):
+        return sum(row['trucks'] is not None for row in self.rows)
+
+    @property
+    def gpk(self):
+        return self.source_kind == 'gpk'
+
     def __str__(self):
-        return f'{self.date} · {self.total:,} 辆'
+        return f'{self.date} · {self.get_source_kind_display()} · 已核实 {self.coverage} 个口岸'
 
     @classmethod
     def public(cls):

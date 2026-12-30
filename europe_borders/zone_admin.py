@@ -93,9 +93,9 @@ class RunAdmin(ReadOnlyAdmin):
 
 @admin.register(ZoneReport)
 class ReportAdmin(ReadOnlyAdmin):
-    list_display = ['date','total','run','article_link']
+    list_display = ['date','source_kind','observed_at','total','run','article_link']
     list_select_related = ['article','run']
-    list_filter = ['article__published','date']
+    list_filter = ['source_kind','article__published','date']
 
     @admin.display(description='日报')
     def article_link(self, obj):
