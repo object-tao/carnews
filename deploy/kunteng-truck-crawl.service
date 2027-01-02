@@ -1,0 +1,21 @@
+[Unit]
+Description=Read only truck.diwuzhou.cn access logs for the admin crawl monitor
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Root opens the fixed log files. Parsing, checks and writes run as kunteng-crawl.
+ExecStart=/usr/bin/python3 -ISB /usr/local/lib/kunteng-truck-crawl.py
+UMask=0027
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/kunteng-truck-crawl
+InaccessiblePaths=-/opt/kunteng-truck -/opt/imt
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+TimeoutStartSec=4min
+Nice=10
+MemoryMax=256M

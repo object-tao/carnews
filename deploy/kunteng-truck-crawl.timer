@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh truck search and AI monitoring data every five minutes
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=5min
+AccuracySec=10s
+Unit=kunteng-truck-crawl.service
+
+[Install]
+WantedBy=timers.target

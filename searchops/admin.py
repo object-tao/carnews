@@ -3,11 +3,13 @@ from django import forms
 from django.utils import timezone
 from django.conf import settings
 from django.contrib import admin
+from django.urls import path
 from django.db.models import F, Q, Sum
 from django.utils.html import format_html
 
 from .models import Citation, Page, Receipt, Review, SearchConfig, Traffic
 from .platforms import cipher
+from .monitor import dashboard
 
 
 class SearchForm(forms.ModelForm):
@@ -104,6 +106,13 @@ class ReceiptAdmin(EvidenceAdmin):
 
 @admin.register(Traffic)
 class TrafficAdmin(EvidenceAdmin):
+    def get_urls(self):
+        return [path('monitor/', self.admin_site.admin_view(self.monitor),
+                     name='searchops_monitor')] + super().get_urls()
+
+    def monitor(self, request):
+        return dashboard(self,request)
+
     list_display = ('day', 'source', 'purpose', 'identity', 'group', 'method', 'hits', 'pages',
                     'client_errors', 'server_errors', 'timed', 'slow')
     list_filter = ('purpose', 'identity', 'source', 'group', 'day')

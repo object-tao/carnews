@@ -1,6 +1,7 @@
 {% extends 'admin/change_list.html' %}
 {% block content_title %}
   {{ block.super }}
+  {% if user.is_superuser %}<p><a href="{% url 'admin:searchops_monitor' %}">查看搜索与 AI 抓取监测、路径及访问明细 →</a></p>{% endif %}
   <section aria-label="最近七日请求概况" style="background:white;border:1px solid #d6e0ef;padding:16px 22px;margin:0 0 18px;border-radius:12px">
     <h2>全站近七日 · {{ period_start|date:'m月d日' }}至{{ period_end|date:'m月d日' }}</h2>
     <p>通过身份核验的抓取 <strong>{{ totals.verified }}</strong>　身份未核验 <strong>{{ totals.claimed }}</strong>　AI 来源请求 <strong>{{ totals.referrals }}</strong>　服务端错误 <strong>{{ totals.errors }}</strong></p>

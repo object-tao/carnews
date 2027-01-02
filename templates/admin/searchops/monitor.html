@@ -1,0 +1,104 @@
+{% extends "admin/base_site.html" %}{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'crawl-monitor.css' %}">{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="cm">
+  <header class="cm-head">
+    <div><span>SEARCH &amp; AI CRAWLING</span><h1>搜索与 AI 抓取监测</h1>
+      <p>查看搜索引擎、AI 服务和 AI 来源访问的日志记录。时间统一为北京时间。</p></div>
+    <a href="{{ request.get_full_path }}" class="cm-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 6 6L3 9m0-6v6h6M4 13a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg>重新读取</a>
+  </header>
+  <aside class="cm-panel cm-info">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+    <div><strong>抓取、收录与引用分别判断</strong>
+    <p>访问成功只能说明服务器返回了响应。搜索收录和 AI 引用需要另外核对。AI 来源访问按来源标头或 UTM 标记识别，可能包含转发，无法据此推算独立访客数。</p></div>
+  </aside>
+  <form class="cm-panel" method="get">
+    <div class="cm-fields">{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+    {{ form.non_field_errors }}
+    <input type="hidden" name="size" value="{{ size }}">
+    <div class="cm-tools">
+      <button class="cm-button cm-main" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查询记录</button>
+      <button class="cm-button" name="range" value="7" formnovalidate>最近 7 天</button>
+      <button class="cm-button" name="range" value="30" formnovalidate>最近 30 天</button>
+      <button class="cm-button" name="range" value="all" formnovalidate>日志全部时间</button>
+      <a class="cm-button" href="{% url 'admin:searchops_monitor' %}">重置筛选</a>
+    </div>
+  </form>
+  <section class="cm-panel cm-status">
+    <div><strong>数据来源　truck.diwuzhou.cn 服务器访问日志</strong>
+    {% if synced %}<p>日志覆盖　{{ first|date:"Y/m/d H:i:s" }} 至 {{ last|date:"Y/m/d H:i:s" }}</p>
+    <p>最近同步　{{ synced|date:"Y/m/d H:i:s" }}　·　约每 5 分钟同步。重新读取只刷新已保存的数据。</p>
+    {% else %}<p>监测库暂不可用，请检查日志同步任务和只读权限。</p>{% endif %}
+    {% if stale %}<p class="cm-caution">最近一次同步已超过 20 分钟，以下显示已保存的数据。</p>{% endif %}
+    {% if warnings %}<p class="cm-caution">有 {{ warnings }} 份日志未完整读取，部分统计可能缺失。</p>{% endif %}</div>
+    {% if unavailable or not synced %}<span class="cm-pill cm-mismatch">待接入</span>
+    {% elif stale or warnings %}<span class="cm-pill cm-declared">同步需检查</span>
+    {% else %}<span class="cm-pill cm-verified">已接入</span>{% endif %}
+  </section>
+  <p class="cm-note">仅统计可识别的请求。日志保留前、缓存命中或缺少来源标记的访问可能无法追溯。客户端按网段脱敏，内部路径已隐藏。</p>
+  {% if counts %}
+  <section class="cm-cards" aria-label="筛选结果概况">
+    {% for name,value in cards %}<div class="cm-panel"><span>{{ name }}</span><b>{{ value }}</b></div>{% endfor %}
+  </section>
+  <section class="cm-panel">
+    <h2>访问趋势</h2><p>按北京时间汇总，点击日期可查看当日明细。只绘制有记录的日期。</p>
+    {% if days %}<div class="cm-chart">
+      {% for day in days %}<a class="cm-day" href="{% querystring start=day.day end=day.day range=None page=None %}#events"
+         title="{{ day.day }}　请求 {{ day.hits }}　爬虫网页 {{ day.pages }}　4xx {{ day.client_errors }}　5xx {{ day.server_errors }}">
+        <b>{{ day.hits }}</b><i style="height:{{ day.height }}px"></i><span>{{ day.day|slice:"5:" }}</span></a>{% endfor %}
+    </div>{% else %}<p class="cm-empty">当前条件下没有符合的请求。</p>{% endif %}
+  </section>
+  <section class="cm-panel">
+    <h2>平台分布</h2><p>网页统计排除 AI 来源访客和静态资源。独立路径按页面去重，成功路径只计算 HTTP 2xx。点击平台可筛选记录。</p>
+    <div class="cm-scroll"><table>
+      <thead><tr><th>平台</th><th>总请求</th><th>爬虫网页</th><th>独立 / 成功路径</th><th>已核验</th><th>仅声明</th><th>不匹配</th><th>AI 来源</th><th>4xx / 5xx</th><th>最近访问</th></tr></thead>
+      <tbody>{% for p in platforms %}<tr><td><a href="{% querystring platform=p.platform page=None %}">{{ p.platform }}</a></td><td>{{ p.hits }}</td><td>{{ p.pages }}</td><td>{{ p.paths }} / {{ p.success }}</td>
+        <td>{{ p.verified }}</td><td>{{ p.declared }}</td><td>{{ p.mismatch }}</td><td>{{ p.referrals }}</td>
+        <td>{{ p.client_errors }} / {{ p.server_errors }}</td><td>{{ p.last_at|date:"m-d H:i:s" }}</td></tr>
+      {% empty %}<tr><td colspan="10">暂无平台记录</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section class="cm-panel">
+    <h2>异常请求 <small>前 30 项 · 服务端错误优先</small></h2>
+    {% if errors %}<div class="cm-scroll"><table>
+      <thead><tr><th>平台</th><th>路径</th><th>资源类型</th><th>状态码</th><th>请求数</th><th>最近访问</th></tr></thead>
+      <tbody>{% for e in errors %}<tr><td>{{ e.platform }}</td><td class="cm-path">{{ e.path }}</td><td>{{ e.resource_label }}</td>
+        <td><span class="cm-pill cm-mismatch">{{ e.status }}</span></td><td>{{ e.hits }}</td><td>{{ e.last_at|date:"Y-m-d H:i:s" }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p>当前范围没有 4xx 或 5xx 记录。</p>{% endif %}
+  </section>
+  <section class="cm-panel">
+    <h2>访问最多的路径 <small>前 30 项</small></h2>
+    <div class="cm-scroll"><table>
+      <thead><tr><th>路径</th><th>资源类型</th><th>请求数</th><th>4xx 与 5xx 合计</th><th>最近访问</th></tr></thead>
+      <tbody>{% for p in paths %}<tr><td class="cm-path">{% if p.path|length <= 200 %}<a href="{% querystring q=p.path page=None %}#events">{{ p.path }}</a>{% else %}{{ p.path }}{% endif %}</td>
+        <td>{{ p.resource_label }}</td><td>{{ p.hits }}</td><td>{{ p.errors }}</td><td>{{ p.last_at|date:"Y-m-d H:i:s" }}</td></tr>
+      {% empty %}<tr><td colspan="5">暂无路径记录</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section class="cm-panel" id="events">
+    <h2>访问明细</h2><p>按访问时间倒序。身份核验反映核验时点的证据。字节跳动标识不能单独证明豆包搜索或引用。</p>
+    <nav class="cm-pages" aria-label="访问明细分页">
+      <span>共 {{ counts.hits }} 条{% if events %}　·　第 {{ page.start_index }}–{{ page.end_index }} 条{% endif %}</span>
+      <div class="cm-tools">每页{% for n in sizes %}<a class="cm-button {% if size == n %}cm-main{% endif %}" href="{% querystring page=None size=n %}#events">{{ n }}</a>{% endfor %}
+      {% if page.has_previous %}<a class="cm-button" href="{% querystring page=1 %}#events">首页</a><a class="cm-button" href="{% querystring page=page.previous_page_number %}#events">上一页</a>{% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="cm-button" href="{% querystring page=page.next_page_number %}#events">下一页</a><a class="cm-button" href="{% querystring page=page.paginator.num_pages %}#events">末页</a>{% endif %}</div>
+    </nav>
+    <div class="cm-scroll"><table>
+      <thead><tr><th>访问时间</th><th>平台 / 标识</th><th>访问类型</th><th>访问路径</th><th>状态码</th><th>身份与证据</th></tr></thead>
+      <tbody>{% for e in events %}<tr>
+        <td>{{ e.at|date:"Y-m-d" }}<small>{{ e.at|date:"H:i:s" }}</small></td>
+        <td><b>{{ e.platform }}</b><small>{{ e.agent }}</small></td>
+        <td>{{ e.purpose_label }}<small>{{ e.resource_label }}</small></td>
+        <td class="cm-path">{{ e.path }}<small>{{ e.method }}{% if e.origin %} · 来源 {{ e.origin }}{% endif %}</small></td>
+        <td><span class="cm-pill {% if e.status >= 400 %}cm-mismatch{% endif %}">{{ e.status }}</span></td>
+        <td><span class="cm-pill cm-{{ e.identity }}">{{ e.identity_label }}</span><details><summary>查看证据</summary>
+          <p>{{ e.reason }}</p><p>核验时间　{{ e.checked|date:"Y-m-d H:i:s"|default:"—" }}</p>
+          <p>客户端网段　{{ e.mask }}</p></details></td>
+      </tr>{% empty %}<tr><td colspan="6">没有符合筛选条件的访问记录。</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

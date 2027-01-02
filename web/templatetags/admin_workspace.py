@@ -23,6 +23,13 @@ def workspace_navigation(available_apps, request):
             url = model.get('admin_url') or model.get('add_url')
             if url:
                 items.append({'name': model['name'], 'url': url, 'active': request.path.startswith(url), 'icon': ICONS.get(app['app_label'], 'grid')})
+        if app['app_label']=='searchops' and request.user.is_superuser:
+            monitor=reverse('admin:searchops_monitor')
+            if request.path==monitor:
+                for entry in items:
+                    entry['active']=False
+            groups.insert(0,{'name':'站点监测','items':[{'name':'搜索与 AI 抓取监测','url':monitor,
+                            'active':request.path==monitor,'icon':'globe'}]})
         if app['app_label']=='newsdesk' and request.user.has_perm('newsdesk.view_item'):
             url=reverse('admin:newsdesk_desk')
             board=reverse('admin:newsdesk_board')
