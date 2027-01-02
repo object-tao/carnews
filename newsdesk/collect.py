@@ -39,6 +39,30 @@ def reason(exc):
     return type(exc).__name__+'，暂未取得有效内容'
 
 
+# Navigation pages and institutional profiles can have a current footer date.
+SECTIONS = re.compile(r'/(?:topic|membership|training|services|getting_around|komite|customs-info|about-us|what-we-do|comission/direction|zwfw|information/transport)(?:/|$)',re.I)
+DETAIL_PREFIXES = {
+    'www.iru.org':'/news-resources/newsroom/',
+    'www.ela.europa.eu':'/en/news/',
+    'transport.ec.europa.eu':'/news-events/news/',
+    'taxation-customs.ec.europa.eu':'/news/',
+    'www.lta.gov.sg':'/content/ltagov/en/newsroom/',
+    'eec.eaeunion.org':'/news/',
+    'www.asmap.ru':'/detail-news/',
+    'bamap.org':'/information/news/',
+    'fiata.org':'/n/',
+}
+
+
+def section(url):
+    parsed=urlsplit(url)
+    path=parsed.path
+    prefix=DETAIL_PREFIXES.get(parsed.hostname)
+    if prefix:
+        return not path.startswith(prefix) or path==prefix
+    return (not path.strip('/') and not parsed.query) or bool(SECTIONS.search(path))
+
+
 def classify(item, settings):
     item.content_hash=digest(normalize(item.raw))
     item.retry_at=None
@@ -47,14 +71,19 @@ def classify(item, settings):
     item.status='queue'
     include,exclude=filters(settings)
     text=item.raw_title+' '+item.raw
-    if len(clean(item.raw))<100:
-        item.status,item.note='failed','正文不足，可能为动态页面或附件。请核对原文后手动补录。'
+    if not item.manual and (section(item.url) or NON_NEWS.search(item.raw_title)):
+        item.status,item.note='skip','来源栏目、服务页或无关内容'
+    elif not item.manual and item.posted and not timezone.localdate()-timedelta(days=settings.lookback-1)<=item.posted<=timezone.localdate():
+        item.status,item.note='skip','日期不在采集窗口'
+    elif len(clean(item.raw))<100:
+        if not item.manual and len(clean(item.raw))>=35:
+            item.status,item.note='review','短公告或附件，需核对原文'
+        else:
+            item.status,item.note='failed','正文不足，可能为动态页面或附件。请核对原文后手动补录。'
     elif Item.objects.filter(content_hash=item.content_hash).exclude(pk=item.pk).exclude(status__in=['failed','skip','duplicate']).exists():
         item.status,item.note='duplicate','同一正文已入库'
     elif not item.manual and (matches(item.raw_title,exclude) or not matches(text,include)):
         item.status,item.note='skip','未通过关键词过滤'
-    elif not item.manual and item.posted and not timezone.localdate()-timedelta(days=settings.lookback-1)<=item.posted<=timezone.localdate():
-        item.status,item.note='skip','日期不在采集窗口'
     elif not item.manual and item.source.grade=='D':
         item.status,item.note='review','D 级仅作为选题线索'
     elif warning:
@@ -71,6 +100,7 @@ def classify(item, settings):
 # Reject recurring navigation, job adverts and passenger-only announcements before spending AI tokens.
 NON_NEWS=re.compile(
     r'国际道路运输分会$|物流企业家年会|新年贺词|临时用工|招聘|招录|人员公示|聘用|干部公示|新年寄语|团拜|走访|入围名单|客运班车|客运航线|跨境支付|考察交流|'
+    r'常务理事会|年度工作会议|考核工作的公告|跨境电子商务公共服务平台|shipping a car from the us|logistics employment map|'
     r'awards|webinar|newsletter|press releases$|cross-border (?:coach|remote work)|'
     r'contact us|careers|employment by|upskill|yearbook|warehousing and|about us|inland waterway|'
     r'ассоциация международных автомобильных перевозчиков$|вакансии|трудоустройств',re.I)
@@ -85,7 +115,7 @@ def select_links(source, reader, seen, settings):
     candidates=[]
     today=timezone.localdate()
     for url,title,stamp in options:
-        if digest(url) in seen or matches(title,exclude) or NON_NEWS.search(title):
+        if section(url) or digest(url) in seen or matches(title,exclude) or NON_NEWS.search(title):
             continue
         hint=stamp or when(urlsplit(url).path)
         if hint and not today-timedelta(days=settings.lookback-1)<=hint<=today:

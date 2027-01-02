@@ -208,6 +208,21 @@ class NewsTests(TestCase):
         self.assertIn('不一致',self.item.note)
         self.assertEqual(self.item.posted,stamp)
 
+    def test_short_old_notice_and_sections(self):
+        self.item.raw='交通运输短公告'
+        self.item.posted=timezone.localdate()-timedelta(days=120)
+        classify(self.item,self.cfg)
+        self.assertEqual(self.item.status,'skip')
+        self.item.posted=timezone.localdate()
+        self.item.url='https://en.vietnamplus.vn/topic/green-transition-152.vnp'
+        self.item.raw=BODY
+        classify(self.item,self.cfg)
+        self.assertEqual(self.item.status,'skip')
+        self.item.url=self.url
+        self.item.raw=RAW*2
+        classify(self.item,self.cfg)
+        self.assertEqual(self.item.status,'review')
+
     def test_digest_only_once(self):
         from datetime import time
         self.cfg.digest_time=time(0)
