@@ -14,6 +14,8 @@ def country_link(item,country):
         names.update({'中国':'cn','哈萨克斯坦':'kz','波兰':'pl','拉脱维亚':'lv','白俄罗斯':'by'})
         code=country.slug.removeprefix('cgr-') if country.slug.startswith('cgr-') else names.get(country.name,'')
         return '/news/border-updates/'+('?' + urlencode({'country':code}) if code else '')
+    if item.kind=='news' and item.category!='参考运价':
+        return '/news/?'+urlencode({'country':country.slug})
     return ('/prices/' if item.kind=='news' and item.category=='参考运价' else '/resources/')+'?'+urlencode({'country':country.slug})
 
 @register.filter

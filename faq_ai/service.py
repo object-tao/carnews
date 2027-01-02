@@ -24,14 +24,14 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs): return None
 
 
-def api_json(url, payload=None, *, bearer='', method='POST', timeout=90):
+def api_json(url, payload=None, *, bearer='', method='POST', timeout=90, max_bytes=1024*1024):
     headers = {'Content-Type': 'application/json; charset=utf-8'}
     if bearer: headers['Authorization'] = 'Bearer ' + bearer
     request = Request(url, data=json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None, headers=headers, method=method)
     try:
         with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
-            body = response.read(1024 * 1024 + 1)
-        if len(body) > 1024 * 1024: raise IntegrationError('接口返回过大，请缩短输入后重试。')
+            body = response.read(max_bytes + 1)
+        if len(body) > max_bytes: raise IntegrationError('接口返回过大，请缩短输入后重试。')
         data = json.loads(body)
         if not isinstance(data, dict): raise ValueError()
         return data

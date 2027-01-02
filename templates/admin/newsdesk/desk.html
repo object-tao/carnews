@@ -1,0 +1,40 @@
+{% extends 'admin/base_site.html' %}{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'newsdesk.css' %}">{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="nd">
+  <div class="nd-top">
+    <div><small>QUANTUM　/　国际公路运输</small><h1>新闻采编工作台</h1>
+    <p>北京时间 · {% if config.enabled %}每 {{ config.interval }} 小时采集{% else %}已暂停{% endif %} · {{ sources }} 个来源 · {{ bad }} 个异常 · 最近轮询 {{ config.heartbeat|date:'m-d H:i'|default:'等待首次执行' }}</p></div>
+    {% if user.is_superuser %}<form method="post">{% csrf_token %}<button type="submit" name="action" value="collect">立即申请采集</button></form>{% endif %}
+  </div>
+  <section class="nd-stats">{% for name,value in stats %}<div><b>{{ value }}</b> {{ name }}</div>{% endfor %}</section>
+  <nav class="nd-links">
+    <a href="{% url 'admin:newsdesk_item_changelist' %}">原始新闻库</a>
+    <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=queue">等待 AI（{{ pending }}）</a>
+    <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=review">待审核</a>
+    <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=live">已发布</a>
+    <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=failed">失败记录</a>
+    <a href="{% url 'admin:newsdesk_source_changelist' %}">新闻来源 ↗</a>
+  </nav>
+  <div class="nd-cols"><div>
+  <section class="nd-panel"><h2>最近入库</h2>
+    {% for n in latest %}<a class="nd-item" href="{% url 'admin:newsdesk_item_change' n.pk %}"><strong>{{ n }}</strong><span>{{ n.region }}　·　{{ n.source|default:'人工导入' }}　·　{{ n.created|date:'m-d H:i' }}</span><b>{{ n.get_status_display }}</b></a>
+    {% empty %}<p>暂无新闻。可先导入一篇文章，或等待下一轮采集。</p>{% endfor %}
+  </section>
+  <section class="nd-panel"><h2>运行动态</h2>{% for log in recent %}<p>{{ log.created|date:'m-d H:i' }}　{{ log.action }}　{{ log.detail }}</p>{% empty %}<p>等待任务运行。</p>{% endfor %}</section>
+  </div><div>
+  <section class="nd-panel"><h2>接入与用量</h2>
+    <p>豆包　{% if ready %}已配置{% else %}<b>待配置密钥和模型</b>{% endif %}　·　飞书　{% if notify %}已配置{% else %}未启用{% endif %}</p>
+    <p>今日调用 {{ calls }} / {{ config.calls }} 次　·　{{ tokens }} Token</p>
+    <p>{% if config.unit_in and config.unit_out %}今日费用预估 ¥{{ cost|floatformat:4 }}{% else %}单价未设置，暂仅统计调用及 Token{% endif %}</p>
+    <p>{% if config.auto %}普通可信新闻每天最多自动发布 {{ config.daily }} 篇{% else %}所有稿件须人工审核{% endif %}</p>
+    {% if user.is_superuser %}<a href="{% url 'admin:faq_ai_configuration_changelist' %}">接口凭证 ↗</a>　<a href="{% url 'admin:newsdesk_settings_change' 1 %}">采编设置 ↗</a>{% endif %}
+  </section>
+  {% if perms.newsdesk.add_item %}<section class="nd-panel" id="nd-import"><h2>导入新闻</h2>
+    <p>填写网址或粘贴原文。两者都填时，以粘贴内容为准。人工导入的稿件须审核后发布。</p>
+    <form method="post" action="#nd-import">{% csrf_token %}{{ form.as_p }}<button type="submit">加入采编队列</button></form>
+  </section>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

@@ -25,7 +25,7 @@ def public_topics():
     ).annotate(last_update=Max('articles__updated_at')).order_by('order', 'pk')
 def home(request):
     from searchops.platforms import verification_tags
-    return render(request,'home.html',{'verification_tags':verification_tags(),'title':'国际公路整车运输｜中亚、欧洲及英国卡车服务','routes':Route.objects.filter(published=True)[:4],'articles':public_articles()[:3]})
+    return render(request,'home.html',{'verification_tags':verification_tags(),'title':'国际公路整车运输｜中亚、欧洲及英国卡车服务','routes':Route.objects.filter(published=True)[:4],'articles':public_articles().filter(story__isnull=True)[:3], 'headlines':public_articles().filter(story__isnull=False).prefetch_related('countries')[:3]})
 def about(request): return render(request,'about.html',{'title':'关于我们'})
 def contact(request):
     choices = Route.objects.filter(published=True)
@@ -87,6 +87,25 @@ def articles(request, kind, topic=None):
         code=country.removeprefix('cgr-')
         if code in dict(COUNTRIES): return redirect('/news/border-updates/?country='+code,permanent=True)
     if country and not Country.objects.filter(slug=country).exists(): raise Http404
+    news_regions=[]
+    news_region=since=''
+    if kind=='news':
+        from datetime import timedelta
+        from newsdesk.models import Region
+        news_regions=list(Region.objects.all())
+        news_region=request.GET.get('region','')
+        since=request.GET.get('since','')
+        if news_region:
+            if news_region=='all-news':
+                items=items.filter(story__isnull=False)
+            elif news_region in {r.slug for r in news_regions}:
+                items=items.filter(story__region__slug=news_region)
+            else:
+                raise Http404
+        if since:
+            if since not in ('1','7','30','90'):
+                raise Http404
+            items=items.filter(published_at__date__gte=timezone.localdate()-timedelta(days=int(since)-1))
     category_items = items.filter(resource_type__slug=resource_type) if resource_type and resource_type != 'routes' else items
     categories = sorted(set(category_items.values_list('category',flat=True)))
     knowledge_guide = None
@@ -137,9 +156,10 @@ def articles(request, kind, topic=None):
     return render(request,'articles.html',{
         'title':base_title+(f' · 第{page.number}页' if page.number>1 else ''), 'page':page,'q':q,'kind':kind,
         'topic':topic, 'description':TOPICS.get(topic),
+        'news_regions':news_regions,'news_region':news_region,'since':since,
         'breadcrumbs':crumbs, 'breadcrumb_schema':breadcrumb_schema(crumbs) if topic else '',
-        'canonical':canonical(request, ([] if topic else ['type']) + ['country','category','q','page']),
-        'noindex':bool(q or category or country or (resource_type and not topic) or not (page.paginator.count or (kind=='resources' and not resource_type and route_items.exists()))),
+        'canonical':canonical(request, ([] if topic else ['type']) + ['country','category','q','page','region','since']),
+        'noindex':bool(news_region or since or q or category or country or (resource_type and not topic) or not (page.paginator.count or (kind=='resources' and not resource_type and route_items.exists()))),
         'category':category,'categories':categories,'countries':Country.objects.all(),'country':country,
         'resource_types':ResourceType.objects.all(),'resource_type':resource_type,'knowledge_guide':knowledge_guide,
         'vehicle_guide':vehicle_guide,
@@ -173,6 +193,11 @@ def article(request,slug):
     if slug.endswith('-heavy-haul-transport-rules'):
         context['oversize_guide'] = CountryGuide.public().filter(live__data__code=slug.split('-')[0].upper()).first()
     template='article.html'
+    if item.kind=='news' and hasattr(item,'story'):
+        schema['@type']='NewsArticle'
+        schema['about']=item.story.region.name
+        context['news_story']=item.story
+        context['news_assisted']=item.story.log_set.filter(action__in=['AI 撰稿','示范稿']).exists()
     if item.kind == 'news' and item.category == '参考运价' and item.quote_date and item.body_format == 'markdown':
         from .rate_posters import poster_catalog
         from .templatetags.content import article_body

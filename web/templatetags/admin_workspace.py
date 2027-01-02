@@ -4,9 +4,9 @@ from django.apps import apps
 from django.urls import reverse
 
 register = template.Library()
-ORDER = ['faq_ai', 'web', 'oversize', 'faq', 'searchops', 'europe_borders', 'cgr', 'horgos', 'auth']
+ORDER = ['newsdesk', 'faq_ai', 'web', 'oversize', 'faq', 'searchops', 'europe_borders', 'cgr', 'horgos', 'auth']
 LABELS = {'searchops': 'SEO 与 AI 引用', 'faq_ai': 'AI 与飞书', 'web': '内容与资源', 'faq': '卡车 / 卡航 FAQ', 'europe_borders':'欧洲入境口岸', 'cgr': '口岸动态', 'horgos': '霍尔果斯采集', 'auth': '用户与权限'}
-ICONS = {'oversize': 'globe', 'searchops': 'globe', 'faq_ai': 'spark', 'web': 'document', 'faq': 'message', 'europe_borders':'globe', 'cgr': 'globe', 'horgos': 'truck', 'auth': 'users'}
+ICONS = {'newsdesk':'document', 'oversize': 'globe', 'searchops': 'globe', 'faq_ai': 'spark', 'web': 'document', 'faq': 'message', 'europe_borders':'globe', 'cgr': 'globe', 'horgos': 'truck', 'auth': 'users'}
 
 
 @register.simple_tag
@@ -23,6 +23,15 @@ def workspace_navigation(available_apps, request):
             url = model.get('admin_url') or model.get('add_url')
             if url:
                 items.append({'name': model['name'], 'url': url, 'active': request.path.startswith(url), 'icon': ICONS.get(app['app_label'], 'grid')})
+        if app['app_label']=='newsdesk' and request.user.has_perm('newsdesk.view_item'):
+            url=reverse('admin:newsdesk_desk')
+            if request.path==url or request.GET.get('status__exact') in ('review','live'):
+                for entry in items:
+                    entry['active']=False
+            items.insert(0,{'name':'采编工作台','url':url,'active':request.path==url,'icon':'document'})
+            for name, status in [('待审核文章','review'),('已发布文章','live')]:
+                items.append({'name':name,'url':reverse('admin:newsdesk_item_changelist')+'?status__exact='+status,
+                              'active':request.path.startswith('/admin/newsdesk/') and request.GET.get('status__exact')==status,'icon':'document'})
         if items: groups.append({'name': LABELS.get(app['app_label'], app['name']), 'items': items})
     return groups
 
