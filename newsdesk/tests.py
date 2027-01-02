@@ -16,6 +16,9 @@ from .net import Reader, canonical, addresses
 from .models import Item, Source, Settings, Log, Region
 from .collect import classify, digest, scan, submit
 from .parsing import listing, Page, when
+from .language import needs_translation
+from .translation import translate_pending
+from .models import Translation
 
 RAW='霍尔果斯公路口岸新增跨境货车服务区，场内设有停车位和驾驶员休息室。'
 BODY=RAW+'当地交通部门介绍了新服务区的停车、休息和咨询功能，面向跨境公路运输企业开放。'*4
@@ -233,3 +236,100 @@ class NewsTests(TestCase):
             worker.digest(self.cfg)
             worker.digest(self.cfg)
             send.assert_called_once()
+
+    def test_translation_preserves_source_and_review_status(self):
+        for text in ('New road freight route opens','Грузовики на границе','ขนส่งทางถนน',
+                     '道路运输の通行情報','中国公路运输\nCargo regulations'):
+            self.assertTrue(needs_translation(text))
+        self.assertFalse(needs_translation('中国至中亚 TIR 整车运输（FTL）'))
+        raw='В Алматы появился новый пункт отдыха для водителей грузовиков.'
+        Item.objects.update(status='review',raw_title='Сервис для грузовиков',raw=raw,note='日期待核')
+        original=Item.objects.get()
+        result={'title':'货车服务','body':'阿拉木图新增货车司机休息站。'}
+        with patch.object(editor,'provider',return_value=('test','stub')),patch.object(
+                editor,'api_json',return_value=reply(result)) as api:
+            translate_pending(self.cfg,float('inf'))
+            translate_pending(self.cfg,float('inf'))
+            api.assert_called_once()
+            payload=json.loads(api.call_args.args[1]['input'][1]['content'])
+            self.assertEqual(payload['规范名词']['Алматы'],'阿拉木图')
+        self.assertEqual(editor.spent()[:2],(1,870))
+        item=Item.objects.get()
+        self.assertEqual((item.raw,item.note,item.changed,item.status),(raw,'日期待核',original.changed,'review'))
+        self.assertEqual(str(item),result['title'])
+        self.client.force_login(self.staff)
+        review=self.client.get(reverse('admin:newsdesk_item_change',args=[item.pk]))
+        for word in (result['body'],raw,'查看原文对照'):
+            self.assertContains(review,word)
+        self.assertFalse(Article.objects.exists())
+
+    def test_translation_resumes_with_budget_and_retries_bad_result(self):
+        raw='Trucks arrive at the border. '*174
+        Item.objects.update(raw=raw,raw_title='Border crossing')
+        self.cfg.calls=1
+        with patch.object(editor,'provider',return_value=('test','stub')),patch.object(
+                editor,'api_json',side_effect=[reply({'title':'Border','body':'English'}),
+                reply({'title':'边境口岸','body':'货车抵达边境。'*52}),reply({'title':'','body':'货车抵达边境。'*52})]) as api:
+            translate_pending(self.cfg,float('inf'))
+            self.assertEqual(Translation.objects.get().failures,1)
+            Translation.objects.update(retry_at=None)
+            translate_pending(self.cfg,float('inf'))
+            self.assertEqual(api.call_count,1)
+            self.cfg.calls=3
+            translate_pending(self.cfg,float('inf'))
+            self.assertFalse(Translation.objects.get().complete)
+            translate_pending(self.cfg,float('inf'))
+            self.assertTrue(Translation.objects.get().complete)
+            self.assertEqual(Translation.objects.get().offset,len(raw))
+            self.assertEqual(Translation.objects.get().title,'边境口岸')
+            inputs=[json.loads(c.args[1]['input'][1]['content'])['正文'] for c in api.call_args_list[1:]]
+            self.assertEqual(''.join(inputs),raw)
+
+    def test_foreign_draft_never_published(self):
+        self.assertEqual(self.generate({**RESULT,'facts':'Trucks arrive at the border.'}),1)
+        self.assertIn('中文翻译待核',self.item.note)
+        self.assertEqual(self.item.status,'review')
+        with self.assertRaises(ValidationError):
+            editor.publish(self.item.pk)
+        self.assertFalse(Article.objects.exists())
+
+    def test_review_board_translation_preview_and_publish(self):
+        self.cfg.auto=False
+        self.item.raw_title='A new freight hub'
+        self.item.save()
+        self.generate({**RESULT,'topic':'unknown'})
+        self.assertEqual(self.item.status,'review')
+        Translation.objects.create(item=self.item,title='新货运枢纽',body='仅后台可见的译文',complete=True)
+        other=submit(self.region,raw=BODY+'更多信息',raw_title='待核对的新闻素材')
+        Item.objects.filter(pk=other.pk).update(status='review')
+        board=reverse('admin:newsdesk_board')
+        preview=reverse('admin:newsdesk_preview',args=[self.item.pk])
+        self.assertEqual(self.client.get(preview).status_code,302)
+        self.client.force_login(self.staff)
+        for query in ('新货运枢纽','agency.example','公路口岸'):
+            listing=self.client.get(board,{'q':query,'region':'asia'})
+            self.assertContains(listing,'新闻审核发布')
+            self.assertContains(listing,RESULT['title'])
+        self.assertNotContains(self.client.get(board,{'stage':'raw'}),RESULT['title'])
+        self.assertNotContains(self.client.get(board,{'q':'不存在'}),RESULT['title'])
+        page=self.client.get(preview)
+        for word in (RESULT['title'],'仅后台可见的译文','A new freight hub','处理记录','确认发布到行业资讯'):
+            self.assertContains(page,word)
+        self.assertIn('no-cache',page.headers['Cache-Control'])
+        data={'version':self.item.changed.isoformat(),'topic':'行业动态'}
+        self.client.post(preview,data)
+        self.client.post(preview,{**data,'version':'old','confirmed':'on'})
+        self.assertFalse(Article.objects.exists())
+        self.assertEqual(self.client.post(preview,{**data,'confirmed':'on'}).status_code,302)
+        self.client.post(preview,{**data,'confirmed':'on'})
+        public=self.client.get(Article.objects.get().get_absolute_url())
+        self.assertContains(public,'新货运枢纽')
+        self.assertNotContains(public,'A new freight hub')
+        self.assertNotContains(public,'仅后台可见的译文')
+        self.assertContains(self.client.get(board,{'stage':'live'}),RESULT['title'])
+
+    def test_translation_no_cost_for_chinese(self):
+        with patch.object(editor,'api_json') as api:
+            translate_pending(self.cfg,float('inf'))
+            api.assert_not_called()
+        self.assertEqual(Item.objects.get().translation_label,'中文原文')

@@ -2,12 +2,24 @@
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'newsdesk.css' %}">{% endblock %}
 {% block content %}
 <div class="nd">
-  <div class="nd-top"><a href="{% url 'admin:newsdesk_desk' %}">← 采编工作台</a><strong>{{ story.get_status_display }}　{{ story.note }}</strong></div>
+  <div class="nd-top"><a href="{% url 'admin:newsdesk_board' %}">← 新闻审核发布</a><strong>{{ story.get_status_display }}　{{ story.note }}</strong>
+    {% if story.has_draft %}<a href="{% url 'admin:newsdesk_preview' story.pk %}">预览与审核 ↗</a>{% endif %}
+  </div>
   <div class="nd-cols">
-    <section class="nd-panel nd-read"><small>01　/　原始材料</small><h2>{{ story.raw_title|default:'原文' }}</h2>
+    <section class="nd-panel nd-read"><small>01　/　原始材料{% if foreign %} · 中文译文{% endif %}</small><h2>{{ story.translated_title|default:story.source_title|default:'原文' }}</h2>
       <p>{{ story.source|default:'人工导入' }}　{{ story.posted|date:'Y-m-d'|default:'原文日期待核' }}　
       {% if story.url %}<a href="{{ story.url }}" target="_blank" rel="noopener noreferrer">原文 ↗</a>{% endif %}</p>
-      <div class="nd-pre">{{ story.raw|default:'等待提取正文' }}</div>
+      {% if foreign %}
+        {% if story.translation.failures >= 3 %}<p>翻译多次失败，请核对原文。</p>
+        {% elif story.translation_label == '翻译中' or story.translation_label == '待翻译' %}
+          <p>{% if story.translation.offset %}已翻译部分摘录，剩余内容等待续译。{% else %}等待翻译，当前可先查看原文。{% endif %}</p>
+        {% endif %}
+        {% if story.translation.body %}<p>机器翻译，仅供核对。请以原文为准。</p>{% endif %}
+        <details{% if not story.translation.body %} open{% endif %}><summary>查看原文对照</summary>
+          <h3>{{ story.raw_title }}</h3><div class="nd-pre">{{ story.raw|default:'等待提取正文' }}</div>
+        </details>
+        <div class="nd-pre">{{ story.translation.body }}</div>
+      {% else %}<div class="nd-pre">{{ story.raw|default:'等待提取正文' }}</div>{% endif %}
     </section>
     <section class="nd-panel nd-read"><small>02　/　已保存稿件</small>
       {% if story.headline %}<h2>{{ story.headline }}</h2><p>{{ story.summary }}</p>{{ story|article_body }}
@@ -16,6 +28,10 @@
     </section>
   </div>
   {% if can_edit %}<form method="post" class="nd-actions">{% csrf_token %}<input type="hidden" name="version" value="{{ version }}">
+    {% if foreign and story.raw and not story.translation.complete %}
+      {% if story.translation.failures >= 3 %}<button name="decision" value="translate">重试翻译</button>
+      {% elif not story.translation %}<button name="decision" value="translate">申请翻译原文</button>{% endif %}
+    {% endif %}
     {% if story.status == 'live' %}<a href="{{ story.article.get_absolute_url }}" target="_blank" rel="noopener">查看报道 ↗</a>
     {% if can_publish %}<button name="decision" value="withdraw">撤回报道</button>{% endif %}
     {% elif story.status != 'processing' and story.status != 'fetch' %}

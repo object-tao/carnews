@@ -25,13 +25,12 @@ def workspace_navigation(available_apps, request):
                 items.append({'name': model['name'], 'url': url, 'active': request.path.startswith(url), 'icon': ICONS.get(app['app_label'], 'grid')})
         if app['app_label']=='newsdesk' and request.user.has_perm('newsdesk.view_item'):
             url=reverse('admin:newsdesk_desk')
-            if request.path==url or request.GET.get('status__exact') in ('review','live'):
+            board=reverse('admin:newsdesk_board')
+            if request.path==url or request.path.startswith(board):
                 for entry in items:
                     entry['active']=False
             items.insert(0,{'name':'采编工作台','url':url,'active':request.path==url,'icon':'document'})
-            for name, status in [('待审核文章','review'),('已发布文章','live')]:
-                items.append({'name':name,'url':reverse('admin:newsdesk_item_changelist')+'?status__exact='+status,
-                              'active':request.path.startswith('/admin/newsdesk/') and request.GET.get('status__exact')==status,'icon':'document'})
+            items.insert(1,{'name':'新闻审核发布','url':board,'active':request.path.startswith(board),'icon':'document'})
         if items: groups.append({'name': LABELS.get(app['app_label'], app['name']), 'items': items})
     return groups
 

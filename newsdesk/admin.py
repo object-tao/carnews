@@ -1,18 +1,20 @@
 from django import forms
 from django.contrib import admin,messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404,redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 from faq_ai.credentials import credentials
 
-from .models import Region,Source,Glossary,Item,Settings,Log
+from .models import Region,Source,Glossary,Item,Settings,Log,Translation,TOPICS
 from .worker import summary
 from .collect import submit
 from .editor import spent,provider,publish,withdraw
+from .language import needs_translation
 
 
 @admin.register(Region)
@@ -94,8 +96,8 @@ class Intake(forms.ModelForm):
 class DeskAdmin(admin.ModelAdmin):
     list_display=['title_link','status','region','source','posted','note_short','created']
     list_filter=['status','region','topic','manual','created']
-    search_fields=['raw_title','headline','url','raw','summary']
-    list_select_related=['source','region']
+    search_fields=['raw_title','headline','url','raw','summary','translation__title','translation__body']
+    list_select_related=['source','region','translation']
     formfield_overrides={models.DateField:{
         'widget':forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'})}}
     filter_horizontal=['countries']
@@ -112,7 +114,11 @@ class DeskAdmin(admin.ModelAdmin):
         return obj.note[:60]
 
     def get_urls(self):
-        return [path('desk/',self.admin_site.admin_view(self.desk),name='newsdesk_desk')]+super().get_urls()
+        return [
+            path('desk/',self.admin_site.admin_view(self.desk),name='newsdesk_desk'),
+            path('publish/',self.admin_site.admin_view(self.board),name='newsdesk_board'),
+            path('publish/<int:pk>/',self.admin_site.admin_view(self.preview),name='newsdesk_preview'),
+        ]+super().get_urls()
 
     def has_delete_permission(self,request,obj=None):
         return False
@@ -127,6 +133,77 @@ class DeskAdmin(admin.ModelAdmin):
 
     def can_publish(self,request):
         return request.user.has_perms(('newsdesk.change_item','web.change_article','web.add_article'))
+
+    def board(self,request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        Q=models.Q
+        complete=~(Q(headline='')|Q(summary='')|Q(body=''))
+        stages={
+            'draft':('待发布',Q(status='review')&complete),
+            'raw':('待处理素材',Q(status='review')&~complete),
+            'working':('加工中',Q(status__in=['fetch','queue','processing'])),
+            'live':('已发布',Q(status='live')),
+            'hold':('已撤稿',Q(status='hold')),
+            'failed':('失败',Q(status='failed')),
+        }
+        stage=request.GET.get('stage','draft')
+        if stage not in stages:
+            stage='draft'
+        q=request.GET.get('q','').strip()[:180]
+        topic=request.GET.get('topic','')
+        region=request.GET.get('region','')
+        rows=Item.objects.all()
+        if q:
+            rows=rows.filter(Q(headline__icontains=q)|Q(raw_title__icontains=q)|Q(url__icontains=q)|
+                             Q(source__name__icontains=q)|Q(translation__title__icontains=q)|Q(keywords__icontains=q))
+        if topic in TOPICS:
+            rows=rows.filter(topic=topic)
+        if region:
+            rows=rows.filter(region__slug=region)
+        counts=rows.aggregate(**{k:models.Count('pk',filter=cond) for k,(_,cond) in stages.items()})
+        tabs=[(k,label,counts[k]) for k,(label,_) in stages.items()]
+        size=request.GET.get('size','20')
+        size=int(size) if size in ('20','50','100') else 20
+        rows=rows.filter(stages[stage][1]).select_related('translation','region','article','source').order_by('-changed','-pk')
+        page=Paginator(rows,size).get_page(request.GET.get('page'))
+        return TemplateResponse(request,'admin/newsdesk/board.html',{
+            **self.admin_site.each_context(request),'title':'新闻审核发布','page':page,'q':q,
+            'stage':stage,'tabs':tabs,'regions':Region.objects.all(),'region':region,'topic':topic,
+            'topics':TOPICS,'sizes':[20,50,100],'size':size,'can_publish':self.can_publish(request),
+            'auto':Settings.objects.get(pk=1).auto})
+
+    def preview(self,request,pk):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        board=reverse('admin:newsdesk_board')+'?'+request.GET.urlencode()
+        if request.method=='POST':
+            if not self.can_publish(request):
+                raise PermissionDenied
+            try:
+                with transaction.atomic():
+                    item=get_object_or_404(Item.objects.select_for_update(),pk=pk)
+                    if request.POST.get('version')!=item.changed.isoformat():
+                        raise ValidationError('稿件已更新，请重新核对。')
+                    if not request.POST.get('confirmed'):
+                        raise ValidationError('请先核对来源、时间和稿件内容。')
+                    if not item.topic:
+                        item.topic=request.POST.get('topic','')
+                        if item.topic not in TOPICS:
+                            raise ValidationError('请选择新闻主题。')
+                        item.save(update_fields=['topic'])
+                    publish(item.pk,actor=request.user.get_username())
+            except ValidationError as exc:
+                messages.error(request,'、'.join(exc.messages))
+            else:
+                messages.success(request,'已发布《'+item.headline+'》')
+                return redirect(board)
+        item=get_object_or_404(Item.objects.select_related('source','region','article','translation'),pk=pk)
+        return TemplateResponse(request,'admin/newsdesk/preview.html',{
+            **self.admin_site.each_context(request),'title':'新闻预览与审核','story':item,'board':board,
+            'version':item.changed.isoformat(),'topics':TOPICS,'history':Log.objects.filter(item=item)[:40],
+            'foreign':needs_translation(item.raw_title+'\n'+item.raw),
+            'can_publish':self.can_publish(request) and item.has_draft and item.status in ('review','hold')})
 
     def desk(self,request):
         if not self.has_view_permission(request):
@@ -165,7 +242,7 @@ class DeskAdmin(admin.ModelAdmin):
             'ready':ready,'notify':notify,'sources':Source.objects.filter(enabled=True).count(),
             'bad':Source.objects.filter(enabled=True,failures__gt=0).count(),
             'pending':Item.objects.filter(status='queue').count(),
-            'latest':Item.objects.exclude(status__in=['duplicate','skip']).select_related('source','region')[:10],
+            'latest':Item.objects.exclude(status__in=['duplicate','skip']).select_related('source','region','translation')[:10],
             'recent':Log.objects.exclude(action='来源异常')[:6]})
 
     def changeform_view(self,request,object_id=None,form_url='',extra_context=None):
@@ -190,6 +267,12 @@ class DeskAdmin(admin.ModelAdmin):
                             publish(obj.pk,actor=request.user.get_username())
                         else:
                             withdraw(obj.pk,request.user.get_username())
+                    elif action=='translate' and obj.raw and needs_translation(obj.raw_title+'\n'+obj.raw):
+                        copy,_=Translation.objects.get_or_create(item=obj)
+                        if not copy.complete:
+                            Translation.objects.filter(pk=copy.pk,complete=False).update(failures=0,retry_at=None)
+                            messages.info(request,'已申请翻译，将按采编额度处理。')
+                        return redirect('admin:newsdesk_item_change',obj.pk)
                     elif action in ('retry','ignore') and obj.status not in ('live','processing','fetch'):
                         if action=='retry' and obj.article_id:
                             raise ValidationError('曾发布的稿件请在此处手动校订。')
@@ -209,6 +292,7 @@ class DeskAdmin(admin.ModelAdmin):
                     messages.success(request,'稿件状态已更新。')
                 return redirect('admin:newsdesk_item_change',obj.pk)
         context={'can_publish':self.can_publish(request),'can_edit':request.user.has_perm('newsdesk.change_item'),
+                 'foreign':needs_translation(obj.raw_title+'\n'+obj.raw),
                  'story':obj,'version':obj.changed.isoformat(),'show_save_and_continue':True}
         return super().changeform_view(request,object_id,form_url,context)
 
@@ -217,6 +301,7 @@ class DeskAdmin(admin.ModelAdmin):
         obj.status='review'
         obj.note='编辑已保存，请核对后签发'
         super().save_model(request,obj,form,change)
+        Log.objects.create(action='保存草稿',item=obj,detail=request.user.get_username())
 
     def response_change(self,request,obj):
         messages.success(request,'已保存草稿，请核对预览后发布。')

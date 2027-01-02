@@ -12,8 +12,8 @@
   <nav class="nd-links">
     <a href="{% url 'admin:newsdesk_item_changelist' %}">原始新闻库</a>
     <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=queue">等待 AI（{{ pending }}）</a>
-    <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=review">待审核</a>
-    <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=live">已发布</a>
+    <a href="{% url 'admin:newsdesk_board' %}">新闻审核发布</a>
+    <a href="{% url 'admin:newsdesk_board' %}?stage=live">已发布</a>
     <a href="{% url 'admin:newsdesk_item_changelist' %}?status__exact=failed">失败记录</a>
     <a href="{% url 'admin:newsdesk_source_changelist' %}">新闻来源 ↗</a>
   </nav>
@@ -27,6 +27,7 @@
   <section class="nd-panel"><h2>接入与用量</h2>
     <p>豆包　{% if ready %}已配置{% else %}<b>待配置密钥和模型</b>{% endif %}　·　飞书　{% if notify %}已配置{% else %}未启用{% endif %}</p>
     <p>今日调用 {{ calls }} / {{ config.calls }} 次　·　{{ tokens }} Token</p>
+    <p>外文新闻自动译成简体中文，原文和译文可在稿件中对照查看。翻译计入每日调用限额。</p>
     <p>{% if config.unit_in and config.unit_out %}今日费用预估 ¥{{ cost|floatformat:4 }}{% else %}单价未设置，暂仅统计调用及 Token{% endif %}</p>
     <p>{% if config.auto %}普通可信新闻每天最多自动发布 {{ config.daily }} 篇{% else %}所有稿件须人工审核{% endif %}</p>
     {% if user.is_superuser %}<a href="{% url 'admin:faq_ai_configuration_changelist' %}">接口凭证 ↗</a>　<a href="{% url 'admin:newsdesk_settings_change' 1 %}">采编设置 ↗</a>{% endif %}

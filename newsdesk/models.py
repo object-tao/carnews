@@ -143,11 +143,49 @@ class Item(models.Model):
     retry_at = models.DateTimeField(null=True,editable=False)
 
     def __str__(self):
-        return (self.headline or self.raw_title or self.url or self.raw)[:100]
+        return (self.headline or self.translated_title or self.raw_title or self.url or self.raw)[:100]
+
+    @property
+    def translated_title(self):
+        return getattr(getattr(self,'translation',None),'title','')
+
+    @property
+    def source_title(self):
+        from .language import needs_translation
+        if not needs_translation(self.raw_title):
+            return self.raw_title
+        return self.translated_title or '外文原文'
+
+    @property
+    def has_draft(self):
+        return bool(self.headline and self.body and self.summary)
+
+    @property
+    def translation_label(self):
+        from .language import needs_translation
+        copy=getattr(self,'translation',None)
+        if copy and copy.complete:
+            return '已翻译' if copy.title or copy.body else '中文原文'
+        if not needs_translation(self.raw_title+'\n'+self.raw):
+            return '中文原文'
+        if copy and copy.failures>=3:
+            return '翻译失败'
+        return '翻译中' if copy and copy.offset else '待翻译'
 
     class Meta:
         verbose_name = verbose_name_plural = '原始新闻与稿件'
         ordering = ['-created','-pk']
+
+
+class Translation(models.Model):
+    """Private reading copy. Background updates must never overwrite an editor's draft."""
+    item = models.OneToOneField(Item,on_delete=models.CASCADE,related_name='translation')
+    title = models.CharField('原文标题中译',max_length=300,blank=True)
+    body = models.TextField('原文摘录中译',blank=True)
+    offset = models.PositiveIntegerField(default=0)
+    complete = models.BooleanField(default=False)
+    failures = models.PositiveSmallIntegerField(default=0)
+    retry_at = models.DateTimeField(null=True)
 
 
 class Log(models.Model):

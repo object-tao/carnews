@@ -21,4 +21,43 @@
 .nd-actions{justify-content:start}
 .nd-read{max-height:66vh;overflow:auto;overflow-wrap:anywhere}
 .nd-pre{white-space:pre-wrap;line-height:1.9;font-size:14px}
+.nd-read details{background:#f2f6fb;border-radius:8px;padding:12px 15px;margin:12px 0}
+.nd-read summary{color:#204680;font-weight:600;cursor:pointer}
+.nb .nd-top h1{font-size:26px;font-weight:700}
+.nb .nd-top span,.nb-pages,.nb-source{font-size:13px;color:#586c89}
+.nb-tabs,.nb-pages,.nb-actions,.nb-check{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nb .nb-actions :is(a,button){display:inline-flex;align-items:center;border:1px solid #c5d1e6;border-radius:7px;background:white;color:var(--ink);padding:8px 12px;font:600 13px/1.5 var(--font-family-primary);white-space:nowrap}
+.nb .nb-actions .nb-main{background:#1a2a56;color:white;border-color:#1a2a56}
+.nb .nb-actions :is(a,button):hover{background:#eef3fc;color:#183969}
+.nb-tabs{gap:6px 22px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.nb-tabs a{padding:6px 2px 14px;color:#485b7a;border-bottom:3px solid transparent;font-weight:600}
+.nb-tabs a[aria-current]{color:var(--ink);border-color:#c51e38}
+.nb-tabs b{margin-left:4px;padding:2px 7px;background:#eef2f8;border-radius:6px;font-size:12px}
+.nb-find{display:grid;grid-template-columns:minmax(190px,2fr) 1fr 1fr 104px auto;align-items:end;gap:14px}
+.nb-find label{font-weight:600;color:#34496d;font-size:13px}
+.nb .nd-panel :is(input[type=search],select){margin-bottom:0;height:40px;padding:8px 12px;background:#fff;border:1px solid #b5c4db;border-radius:7px;font-size:14px}
+.nb-pages{justify-content:space-between;margin:22px 0 12px}
+.nb-list{width:100%;border-collapse:collapse}
+.nb-list :is(th,td){text-align:left;padding:16px 12px;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--ink);font:14px/1.65 var(--font-family-primary)}
+.nb-list th{background:#edf2f9;font-weight:600;font-size:13px}
+.nb-list tr:nth-child(even){background:#f8faff}
+.nb-list td:first-child{width:40%;overflow-wrap:anywhere}
+.nb-link{font-size:15px;font-weight:650}
+.nb-source,.nb-warn{display:block;margin-top:5px;line-height:1.6}
+.nb .nb-warn{font-size:13px;color:#985316}
+.nb-pill{display:inline-block;white-space:nowrap;color:#81480c;background:#fff6e4;border:1px solid #efdbb1;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:600}
+.nb-live{color:#14604a;background:#e8f7f0;border-color:#bce5cf}
+.nb-list .nb-empty{padding:48px 0;text-align:center}
+.nb-copy,.nb-compare>*{min-width:0;overflow-wrap:anywhere}
+.nb-copy h1{font-size:26px;line-height:1.5;font-weight:700}
+.nb-copy p,.nb-copy li{font-size:16px;line-height:1.95;color:var(--ink)}
+.nb-copy .nb-intro{background:#f2f6fb;border-left:3px solid #344f83;padding:12px 16px}
+.nb-copy h2{margin:28px 0 8px!important}
+.nb-proof{max-height:75vh;overflow:auto}
+.nb-proof summary{cursor:pointer;color:#203d75;font-weight:600;margin:18px 0}
+.nb .nb-check{margin:18px 0}
+.nb .nb-check input{width:17px;height:17px;margin:0}
+@media(max-width:1390px){.nb-list td:first-child{width:33%}.nb-list :is(th,td){padding:12px 8px}.nb-list td:last-child{width:172px}}
+@media(max-width:1140px){.nb-find{grid-template-columns:1fr 1fr}.nb-list,.nb-list tbody,.nb-list tr{display:block}.nb-list thead{display:none}.nb-list tr{padding:12px 0;border-top:1px solid var(--line)}.nb-list td,.nb-list td:first-child,.nb-list td:last-child{display:block;width:100%;border:none;padding:6px 10px}.nb-list td[data-label]{display:inline-block;width:auto;font-size:13px}.nb-list td[data-label] .nb-source{display:inline;margin-left:6px}.nb-list td[data-label]::before{content:attr(data-label) "　";color:#6b7992}.nb-actions{margin-top:8px}}
+@media(max-width:620px){.nb-find label:first-child,.nb-find .nb-actions{grid-column:1/-1}.nb-tabs{gap:2px 12px}.nb-tabs a{padding-bottom:8px}.nb .nb-copy h1{font-size:21px}.nb-check{align-items:start;display:grid;grid-template-columns:auto 1fr}}
 @media(max-width:900px){.nd-cols{display:block}.nd .nd-panel,.nd-stats div{padding:14px}.nd .nd-top{display:block}.nd-read{max-height:42vh}}

@@ -11,6 +11,7 @@ from .collect import classify, fetch, reason, scan
 from .editor import draft, Limit, provider
 from .models import Settings, Log, Item, Source
 from .net import Reader
+from .translation import translate_pending
 
 
 def summary():
@@ -98,6 +99,7 @@ def process(cfg):
         else:
             item.refresh_from_db()
             Log.objects.create(action='加工完成',item=item,detail=item.note[:440])
+    translate_pending(cfg,start+300)
     return '处理完成'
 
 

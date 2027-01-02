@@ -1,0 +1,57 @@
+{% extends 'admin/base_site.html' %}{% load static content %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'newsdesk.css' %}">{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="nd nb">
+  <header class="nd-top">
+    <div><a href="{{ board }}">← 返回新闻审核发布</a><h1>新闻预览与审核</h1></div>
+    <div class="nb-actions">
+      {% if story.status == 'live' %}<a href="{{ story.article.get_absolute_url }}" target="_blank" rel="noopener">查看前台 ↗</a>{% endif %}
+      <a href="#history">处理记录</a><a href="{% url 'admin:newsdesk_item_change' story.pk %}">{% if perms.newsdesk.change_item and story.status != 'live' %}编辑稿件{% else %}查看详情{% endif %}</a>
+      {% if can_publish %}<a class="nb-main" href="#confirm">去确认发布 ↓</a>{% endif %}
+    </div>
+  </header>
+  <div class="nd-cols nb-compare">
+    <div>
+      <article class="nd-panel nb-copy">
+        <small>成稿预览　/　{{ story.get_status_display }}</small>
+        {% if story.headline %}
+          <h1>{{ story.headline }}</h1>
+          <p>{{ story.region }}　·　{{ story.topic|default:'主题待选' }}　·　深圳昆腾编辑部</p>
+          <p class="nb-intro">{{ story.summary }}</p>{{ story|article_body }}
+          <hr><p><b>SEO 标题</b>　{{ story.seo|default:story.headline }}</p>
+          <p><b>关键词</b>　{{ story.keywords|default:'待补充' }}</p>
+        {% else %}<p>尚未生成完整稿件，请核对右侧素材和提示。</p>{% endif %}
+      </article>
+      {% if can_publish %}<form id="confirm" method="post" class="nd-panel">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ version }}">
+        <h2>确认发布</h2><p class="nb-warn">{{ story.note }}</p>
+        {% if not story.topic %}<label>新闻主题<select name="topic" required><option value="">请选择主题</option>{% for t in topics %}<option>{{ t }}</option>{% endfor %}</select></label>{% endif %}
+        <label class="nb-check"><input name="confirmed" type="checkbox" required>我已核对来源、日期、译文及稿件内容，确认对外发布</label>
+        <div class="nb-actions"><button class="nb-main" type="submit">确认发布到行业资讯</button><a href="{{ board }}">暂不发布</a></div>
+      </form>{% endif %}
+    </div>
+    <aside>
+      <section class="nd-panel nb-proof">
+        <small>来源核对　/　{{ story.translation_label }}</small>
+        <h2>{{ story.source_title|default:'原始材料' }}</h2>
+        <p>{{ story.source|default:'人工导入' }}　·　{{ story.posted|date:'Y-m-d'|default:'原文日期待核' }}
+          {% if story.url %}　<a href="{{ story.url }}" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>{% endif %}</p>
+        <div class="nb-warn">{{ story.note }}</div>
+        {% if foreign %}
+          {% if story.translation.body %}<h3>中文译文{% if not story.translation.complete %}（部分）{% endif %}</h3>
+            <div class="nd-pre">{{ story.translation.body }}</div>
+          {% elif perms.newsdesk.change_item and story.raw %}<form method="post" action="{% url 'admin:newsdesk_item_change' story.pk %}">{% csrf_token %}
+            <input type="hidden" name="version" value="{{ version }}"><button class="nd-alt" name="decision" value="translate">申请翻译原文</button></form>{% endif %}
+          <details {% if not story.translation.body %}open{% endif %}><summary>外文原文</summary><h3>{{ story.raw_title }}</h3><div class="nd-pre">{{ story.raw }}</div></details>
+        {% else %}<div class="nd-pre">{{ story.raw }}</div>{% endif %}
+        {% if story.evidence %}<h3>原文引证与复核</h3><div class="nd-pre">{{ story.evidence }}</div>{% endif %}
+      </section>
+      <section id="history" class="nd-panel"><h2>处理记录</h2>
+        {% for log in history %}<p>{{ log.created|date:'m/d H:i' }}　<b>{{ log.action }}</b>　{{ log.detail }}</p>{% endfor %}
+        <p>{{ story.created|date:'m/d H:i' }}　素材入库</p>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
